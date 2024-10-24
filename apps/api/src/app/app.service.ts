@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { takbir } from '@eoussama/core';
 
 @Injectable()
 export class AppService {
   getData(): { message: string } {
-    return ({ message: 'Hello API' });
+    return ({ message: takbir() });
   }
 }
