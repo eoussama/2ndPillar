@@ -15,6 +15,7 @@
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
+      "@eoussama/adhan": ["libs/adhan/src/index.ts"],
       "@eoussama/core": ["libs/core/src/index.ts"]
     }
   },

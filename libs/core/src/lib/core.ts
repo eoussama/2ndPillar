@@ -1,7 +1,8 @@
 export * from './types';
+import { adhan } from '@eoussama/adhan';
 
-export function takbir(): string {
-  return 'Allahu Akbar';
+export function test(): string {
+  return adhan();
 }
 
 // import { TPrayerTimes } from "./core/types/prayer-times.type"
