@@ -13,9 +13,13 @@ describe('AppService', () => {
     service = app.get<AppService>(AppService);
   });
 
-  describe('getData', () => {
-    it('should return "Hello API"', () => {
-      expect(service.getData()).toEqual({message: 'Hello API'});
+  describe('index', () => {
+    it('should return the correct', () => {
+      const index = service.index();
+
+      expect(Object.keys(index).length).toEqual(4);
+      expect(index.name).toEqual('The Second Pillar');
+      expect(index.description).toEqual('إِنَّ ٱلصَّلَوٰةَ كَانَتۡ عَلَى ٱلۡمُؤۡمِنِينَ كِتَٰبٗا مَّوۡقُوتٗا');
     });
   });
 });

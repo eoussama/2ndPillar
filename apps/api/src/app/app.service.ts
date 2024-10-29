@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { TIndex } from '../core';
+
+
 @Injectable()
 export class AppService {
 
@@ -10,9 +13,9 @@ export class AppService {
 
   //#endregion
 
-  //#region Methods
+  //#region Methodsi
 
-  async index(): Promise<any> {
+  index(): TIndex {
     return {
       description: 'إِنَّ ٱلصَّلَوٰةَ كَانَتۡ عَلَى ٱلۡمُؤۡمِنِينَ كِتَٰبٗا مَّوۡقُوتٗا',
       version: this.configService.get('API_VERSION'),
