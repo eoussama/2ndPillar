@@ -4,10 +4,19 @@ import { AppService } from './app.service';
 
 @Controller()
 export class AppController {
+
+  //#region Constructor
+
   constructor(private readonly appService: AppService) { }
 
+  //#endregion
+
+  //#region Routes
+
   @Get()
-  async getData(): Promise<any> {
-    return this.appService.getData();
+  async index() {
+    return this.appService.index();
   }
+
+  //#endregion
 }
