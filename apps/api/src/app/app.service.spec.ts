@@ -1,4 +1,5 @@
 import { Test } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 
 import { AppService } from './app.service';
 
@@ -7,7 +8,7 @@ describe('AppService', () => {
 
   beforeAll(async () => {
     const app = await Test.createTestingModule({
-      providers: [AppService],
+      providers: [AppService, ConfigService],
     }).compile();
 
     service = app.get<AppService>(AppService);

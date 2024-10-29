@@ -6,8 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
-import { getEnvConfig } from '../core/config/env.config';
-import { getThrottlerConfig, throttlerProvider } from '../core/config/throttler.config';
+import { getEnvConfig, getThrottlerConfig, throttlerProvider } from '../core';
 
 @Module({
   imports: [
