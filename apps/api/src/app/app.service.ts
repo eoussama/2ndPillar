@@ -13,7 +13,7 @@ export class AppService {
 
   //#endregion
 
-  //#region Methodsi
+  //#region Methods
 
   index(): TIndex {
     return {
