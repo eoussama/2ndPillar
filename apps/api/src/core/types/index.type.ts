@@ -12,7 +12,7 @@ export type TIndex = {
 
   /**
    * @description
-   * Source of the API.
+   * The link to the home of the API.
    */
   home: string
 
