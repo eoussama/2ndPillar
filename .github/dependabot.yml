@@ -1,0 +1,30 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # These have to be upgraded together.
+      nestjs:
+        patterns: ["@nestjs/*"]
+      nx:
+        patterns: [nx, "@nx/*"]
+      jest:
+        patterns: [jest, "jest-*", ts-jest, "@types/jest"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /infra
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule:
+      interval: weekly
