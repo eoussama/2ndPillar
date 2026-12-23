@@ -1,5 +1,8 @@
-import { THabousMonth } from '@eoussama/adhan';
-import { HijriCalendar, THijriAnchor } from '@eoussama/core';
+import { THabousMonth } from "@2ndpillar/adhan";
+
+import { HijriCalendar, THijriAnchor } from "@2ndpillar/core";
+
+
 
 /**
  * @description
@@ -12,8 +15,8 @@ export const NOW = Date.UTC(2026, 11, 23, 10, 30);
  * Hijri month starts, as announced by the Ministry of Habous.
  */
 export const anchors: THijriAnchor[] = [
-  { year: 1448, month: 6, start: '2026-11-11', length: 30 },
-  { year: 1448, month: 7, start: '2026-12-11', length: null }
+  { year: 1448, month: 6, start: "2026-11-11", length: 30 },
+  { year: 1448, month: 7, start: "2026-12-11", length: null },
 ];
 
 export const calendar = new HijriCalendar(anchors);
@@ -40,10 +43,11 @@ export const hijriSource = `
  * @param year The Gregorian year.
  * @param month The Gregorian month, starting from 1.
  * @param length The number of published days.
+ * @returns The month.
  */
 export function buildMonth(year = 2026, month = 12, length = 31): THabousMonth {
   const days = (hour: number) => Array.from({ length }, (_, index) => {
-    const minutes = String(index + 1).padStart(2, '0');
+    const minutes = String(index + 1).padStart(2, "0");
 
     return {
       fajr: `0${hour}:${minutes}`,
@@ -51,18 +55,18 @@ export function buildMonth(year = 2026, month = 12, length = 31): THabousMonth {
       dhuhr: `12:${minutes}`,
       asr: `15:${minutes}`,
       maghrib: `17:${minutes}`,
-      isha: `19:${minutes}`
+      isha: `19:${minutes}`,
     };
   });
 
   return {
     year,
     month,
-    timezone: 'GMT',
+    timezone: "GMT",
     cities: [
-      { id: 1, name: 'الرباط', days: days(5) },
-      { id: 94, name: 'تاهلة', days: days(6) }
-    ]
+      { id: 1, name: "الرباط", days: days(5) },
+      { id: 94, name: "تاهلة", days: days(6) },
+    ],
   };
 }
 
@@ -72,6 +76,7 @@ export function buildMonth(year = 2026, month = 12, length = 31): THabousMonth {
  *
  * @param year The Gregorian year.
  * @param month The Gregorian month, starting from 1.
+ * @returns The content of the file.
  */
 export function buildMonthSource(year = 2026, month = 12): string {
   const data = buildMonth(year, month);
@@ -80,12 +85,12 @@ export function buildMonthSource(year = 2026, month = 12): string {
     annee: data.year,
     mois: data.month,
     fuseau: data.timezone,
-    cols: ['Fajr', 'Chorouq', 'Dhuhr', 'Asr', 'Maghrib', 'Ishae'],
+    cols: ["Fajr", "Chorouq", "Dhuhr", "Asr", "Maghrib", "Ishae"],
     villes: data.cities.map(city => ({
       c: city.id,
       n: city.name,
-      h: city.days.map(day => [day.fajr, day.sunrise, day.dhuhr, day.asr, day.maghrib, day.isha])
-    }))
+      h: city.days.map(day => [day.fajr, day.sunrise, day.dhuhr, day.asr, day.maghrib, day.isha]),
+    })),
   };
 
   return `(window.HORAIRES_MOIS=window.HORAIRES_MOIS||[]).push(${JSON.stringify(payload)});\n`;
