@@ -1,0 +1,59 @@
+import { TCity } from "./city.type"
+import { TMonth } from "./month.type"
+import { TPrayerTimes } from "./prayer-times.type"
+
+/**
+ * @description
+ * Prayer times of a city for a specific date.
+ */
+export type TDayTimings = TPrayerTimes & {
+
+  /**
+   * @description
+   * The city.
+   */
+  city: TCity
+
+  /**
+   * @description
+   * Time zone the times are expressed in.
+   */
+  timezone: string
+}
+
+/**
+ * @description
+ * Prayer times of a city for a whole Gregorian month.
+ */
+export type TTimingTable = {
+
+  /**
+   * @description
+   * The city.
+   */
+  city: TCity
+
+  /**
+   * @description
+   * Time zone the times are expressed in.
+   */
+  timezone: string
+
+  /**
+   * @description
+   * Gregorian year.
+   */
+  year: number
+
+  /**
+   * @description
+   * Gregorian month.
+   */
+  month: TMonth
+
+  /**
+   * @description
+   * Prayer times of every day of the month.
+   */
+  days: TPrayerTimes[]
+}

@@ -9,6 +9,12 @@ export type TTarikhDetail = {
 
   /**
    * @description
+   * The date as YYYY-MM-DD.
+   */
+  date: string
+
+  /**
+   * @description
    * Year.
    */
   year: number

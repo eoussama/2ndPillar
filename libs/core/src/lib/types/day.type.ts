@@ -8,7 +8,7 @@ export type TDay = {
 
   /**
    * @description
-   * Day of the week.
+   * Day of the week, from 0 (Sunday) to 6 (Saturday).
    */
   weekDay: number
 

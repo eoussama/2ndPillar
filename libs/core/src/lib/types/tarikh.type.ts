@@ -8,9 +8,16 @@ export type TTarikh = {
 
   /**
    * @description
-   * Unix timestamp.
+   * Unix timestamp (seconds) of the date at midnight UTC.
    */
   timestamp: number
+
+  /**
+   * @description
+   * Whether the Hijri date was calculated rather than taken
+   * from an officially announced month start.
+   */
+  estimated: boolean
 
   /**
    * @description
