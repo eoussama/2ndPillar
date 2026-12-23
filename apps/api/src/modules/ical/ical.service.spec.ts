@@ -1,0 +1,140 @@
+import type { HabousService } from "../habous";
+import { Language } from "@2ndpillar/core";
+import { BadGatewayException } from "@nestjs/common";
+import ICAL from "ical.js";
+import { buildMonth, calendar, NOW } from "../../testing";
+import { DateService } from "../date";
+import { TimingsService } from "../timings";
+import { IcalService } from "./ical.service";
+
+
+
+const parse = (content: string) => new ICAL.Component(ICAL.parse(content));
+const eventsOf = (content: string) => parse(content).getAllSubcomponents("vevent").map(event => new ICAL.Event(event));
+
+describe("icalService", () => {
+  let service: IcalService;
+  let getMonth: jest.Mock;
+
+  beforeEach(() => {
+    jest.spyOn(Date, "now").mockReturnValue(NOW);
+
+    getMonth = jest.fn(async (year: number, month: number) => {
+      if (year === 2026 && month === 12) {
+        return buildMonth();
+      }
+
+      return null;
+    });
+
+    const habousService = { getMonth, getCalendar: async () => calendar } as unknown as HabousService;
+    const dateService = new DateService(habousService);
+
+    service = new IcalService(dateService, new TimingsService(dateService, habousService));
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  describe("getTimings", () => {
+    it("should place every prayer of the month at its time", async () => {
+      const events = eventsOf(await service.getTimings({ city: 1, lang: Language.English }));
+
+      expect(events.length).toEqual(31 * 5);
+      expect(events.slice(0, 5).map(event => event.summary)).toEqual(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]);
+      expect(events[0].startDate.toJSDate()).toEqual(new Date(Date.UTC(2026, 11, 1, 5, 1)));
+      expect(events[0].endDate.toJSDate()).toEqual(new Date(Date.UTC(2026, 11, 1, 5, 16)));
+      expect(events[0].location).toEqual("Rabat");
+      expect(events[0].description).toEqual("21 Jumada al-Akhirah 1448");
+    });
+
+    it("should be named after the city, in the requested language", async () => {
+      const arabic = parse(await service.getTimings({ city: 94, lang: Language.Arabic }));
+      const french = parse(await service.getTimings({ city: 94, lang: Language.French }));
+
+      expect(arabic.getFirstPropertyValue("x-wr-calname")).toEqual("مواقيت الصلاة · تاهلة");
+      expect(french.getFirstPropertyValue("x-wr-calname")).toEqual("Horaires de prière · Tahla");
+      expect(french.getFirstPropertyValue("x-published-ttl")).toEqual("PT6H");
+    });
+
+    it("should name the Friday prayer", async () => {
+      const events = eventsOf(await service.getTimings({ lang: Language.English }));
+      const fridays = events.filter(event => event.summary === "Jumuah").map(event => event.startDate.day);
+
+      expect(fridays).toEqual([4, 11, 18, 25]);
+    });
+
+    it("should follow the time zone the times are published in", async () => {
+      getMonth.mockResolvedValueOnce({ ...buildMonth(), timezone: "GMT+1" });
+
+      const [fajr] = eventsOf(await service.getTimings({ lang: Language.English }));
+
+      expect(fajr.startDate.toJSDate()).toEqual(new Date(Date.UTC(2026, 11, 1, 4, 1)));
+    });
+
+    it("should only remind of prayers when asked to", async () => {
+      const without = await service.getTimings({ lang: Language.English });
+      const [fajr, sunrise] = parse(await service.getTimings({ lang: Language.English, alarm: 10, sunrise: true })).getAllSubcomponents("vevent");
+      const [now] = parse(await service.getTimings({ lang: Language.English, alarm: 0 })).getAllSubcomponents("vevent");
+
+      expect(without).not.toContain("VALARM");
+      expect(String(fajr.getFirstSubcomponent("valarm")?.getFirstPropertyValue("trigger"))).toEqual("-PT10M");
+      expect(Number((now.getFirstSubcomponent("valarm")?.getFirstPropertyValue("trigger") as ICAL.Duration).toSeconds())).toBeCloseTo(0);
+      expect(sunrise.getFirstPropertyValue("summary")).toEqual("Sunrise");
+      expect(sunrise.getFirstSubcomponent("valarm")).toBeNull();
+    });
+
+    it("should result in the same calendar no matter when it is asked for", async () => {
+      const first = await service.getTimings({ lang: Language.Arabic });
+
+      jest.spyOn(Date, "now").mockReturnValue(NOW + 5_000_000);
+
+      expect(await service.getTimings({ lang: Language.Arabic })).toEqual(first);
+    });
+
+    it("should identify every event", async () => {
+      const ids = eventsOf(await service.getTimings({ lang: Language.English, sunrise: true })).map(event => event.uid);
+
+      expect(new Set(ids).size).toEqual(31 * 6);
+      expect(ids[0]).toEqual("2026-12-01-fajr-1@2ndpillar");
+    });
+
+    it("should include the following month once it is published", async () => {
+      getMonth.mockImplementation(async (year: number, month: number) => buildMonth(year, month));
+
+      const events = eventsOf(await service.getTimings({ lang: Language.English }));
+
+      expect(getMonth.mock.calls).toEqual([[2026, 12], [2027, 1]]);
+      expect(events.length).toEqual(62 * 5);
+      expect(events.at(-1)?.startDate.toJSDate()).toEqual(new Date(Date.UTC(2027, 0, 31, 19, 31)));
+    });
+
+    it("should report what does not exist or could not be loaded", async () => {
+      await expect(service.getTimings({ city: 999, lang: Language.English })).rejects.toThrow("City 999 does not exist");
+
+      getMonth.mockRejectedValue(new BadGatewayException());
+      await expect(service.getTimings({ lang: Language.English })).rejects.toThrow(BadGatewayException);
+    });
+  });
+
+  describe("getEvents", () => {
+    it("should list the notable dates of two years as whole days", async () => {
+      const events = eventsOf(await service.getEvents(Language.English));
+      const eid = events.find(event => event.uid === "1448-eid-al-fitr@2ndpillar");
+
+      expect(events.length).toEqual(20);
+      expect(eid?.startDate.isDate).toBe(true);
+      expect(eid?.duration.toSeconds()).toEqual(86400);
+      expect(eid?.summary).toEqual("Eid al-Fitr");
+    });
+
+    it("should tell apart the dates that were not announced yet", async () => {
+      const components = parse(await service.getEvents(Language.English)).getAllSubcomponents("vevent");
+      const find = (id: string) => components.find(event => event.getFirstPropertyValue("uid") === `${id}@2ndpillar`);
+
+      expect(find("1448-isra-miraj")?.getFirstPropertyValue("status")).toEqual("CONFIRMED");
+      expect(find("1448-isra-miraj")?.getFirstPropertyValue("dtstart")?.toString()).toEqual("2027-01-06");
+      expect(find("1449-ramadan")?.getFirstPropertyValue("status")).toEqual("TENTATIVE");
+      expect(find("1449-ramadan")?.getFirstPropertyValue("description")).toContain("Calculated date");
+    });
+  });
+});
