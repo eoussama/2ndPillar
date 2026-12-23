@@ -17,14 +17,22 @@ export { now };
  * @returns What stops it.
  */
 export function startClock(): () => void {
-  const tick = () => void setNow(Date.now());
-  const timer = setInterval(tick, 1_000);
+  let timer: ReturnType<typeof setTimeout>;
+
+  // At the beginning of each second, for none of them to be skipped.
+  const tick = () => {
+    clearTimeout(timer);
+    setNow(Date.now());
+    timer = setTimeout(tick, 1_000 - Date.now() % 1_000);
+  };
+
+  tick();
 
   // Timers are paused along with the page.
   document.addEventListener("visibilitychange", tick);
 
   return () => {
-    clearInterval(timer);
+    clearTimeout(timer);
     document.removeEventListener("visibilitychange", tick);
   };
 }

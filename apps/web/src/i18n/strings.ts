@@ -28,6 +28,7 @@ const en = {
   skip: "Skip to the prayer times",
 
   timeLeft: "in {time}",
+  now: "Now",
   tomorrow: "Tomorrow",
   changeCity: "Change city",
   chooseCity: "Choose your city",
@@ -126,6 +127,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     skip: "انتقل إلى مواقيت الصلاة",
 
     timeLeft: "بعد {time}",
+    now: "الآن",
     tomorrow: "غدًا",
     changeCity: "تغيير المدينة",
     chooseCity: "اختر مدينتك",
@@ -211,6 +213,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     skip: "سير نيشان لأوقات الصلاة",
 
     timeLeft: "باقي {time}",
+    now: "دابا",
     tomorrow: "غدا",
     changeCity: "بدّل المدينة",
     chooseCity: "ختار المدينة ديالك",
@@ -296,6 +299,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     skip: "Aller aux horaires de prière",
 
     timeLeft: "dans {time}",
+    now: "Maintenant",
     tomorrow: "Demain",
     changeCity: "Changer de ville",
     chooseCity: "Choisissez votre ville",
@@ -381,6 +385,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     skip: "Ir a los horarios de oración",
 
     timeLeft: "en {time}",
+    now: "Ahora",
     tomorrow: "Mañana",
     changeCity: "Cambiar de ciudad",
     chooseCity: "Elige tu ciudad",

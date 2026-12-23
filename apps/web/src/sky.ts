@@ -40,3 +40,83 @@ export function getHeight(hour: number, sunrise: number, sunset: number): number
 
   return -DEPTH * Math.tanh(height / DEPTH);
 }
+
+/**
+ * @description
+ * How far from the middle of the sun the time is written, in pixels.
+ */
+const GAP = 26;
+
+/**
+ * @description
+ * How much farther it goes when there is no room that close, in pixels.
+ */
+const FARTHER = [0, 12, 24, 36, 48, 60];
+
+/**
+ * @description
+ * How much room is kept around what is already there, in pixels.
+ */
+const MARGIN = 4;
+
+/**
+ * @description
+ * Some room on the page, in pixels.
+ */
+export type TBox = { left: number; top: number; width: number; height: number };
+
+/**
+ * @description
+ * Gets how much of a box is over another one.
+ *
+ * @param a The box.
+ * @param b The other one.
+ * @param margin How much larger the other one is taken for, on each side.
+ * @returns The area they share.
+ */
+function getOverlap(a: TBox, b: TBox, margin: number): number {
+  const width = Math.min(a.left + a.width, b.left + b.width + margin) - Math.max(a.left, b.left - margin);
+  const height = Math.min(a.top + a.height, b.top + b.height + margin) - Math.max(a.top, b.top - margin);
+
+  return Math.max(width, 0) * Math.max(height, 0);
+}
+
+/**
+ * @description
+ * Finds where to write something next to the sun without covering anything, or as little as
+ * possible when there is no such place.
+ *
+ * @param label What to write, placed as if the sun was at its top left corner.
+ * @param taken What not to cover.
+ * @param width How wide the page is, none of it going past that.
+ * @param isUp Whether the sun is up, the room being under its path by day and above it at night.
+ * @returns How far to move it from the sun.
+ */
+export function findSpot(label: TBox, taken: TBox[], width: number, isUp: boolean): { x: number; y: number } {
+  // From right in the middle to all the way to one side, a bit of the sun staying over it.
+  const over = [0.5, 0.25, 0.75, 0, 1]
+    .map(shift => (2 * shift - 1) * 16 - shift * label.width)
+    .map(x => Math.max(Math.min(x, width - label.left - label.width), -label.left));
+
+  // As high as the sun or so, for it to fit between a slope and what is under it.
+  const next = [0.5, 0.3, 0.7, 0.15, 0.85].map(shift => -shift * label.height);
+
+  const spots = FARTHER.flatMap((more) => {
+    const [above, below] = [-GAP - label.height - more, GAP + more];
+    const [before, after] = [-GAP - label.width - more, GAP + more];
+
+    return [
+      ...(isUp ? [below, above] : [above, below]).flatMap(y => over.map(x => ({ x, y }))),
+      ...next.flatMap(y => [after, before].map(x => ({ x, y }))),
+    ];
+  });
+
+  const costs = spots.map(({ x, y }) => {
+    const box = { ...label, left: label.left + x, top: label.top + y };
+    const outside = Math.max(-box.left, 0) + Math.max(box.left + box.width - width, 0);
+
+    return taken.reduce((cost, other) => cost + getOverlap(box, other, MARGIN), outside * box.height);
+  });
+
+  return spots[costs.indexOf(Math.min(...costs))];
+}

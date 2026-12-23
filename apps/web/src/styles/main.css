@@ -19,7 +19,15 @@
 
   --serif: "Newsreader Variable", "Amiri", Georgia, serif;
   --margin: 11rem;
+
+  --smooth: cubic-bezier(.2, .7, .2, 1);
+
+  /* Which way to move along the text: 1 to the right, -1 to the left. */
+  --dir: 1;
 }
+
+[dir="ltr"] { --dir: 1; }
+[dir="rtl"] { --dir: -1; }
 
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -31,6 +39,10 @@
   min-width: 0;
 }
 
+/* The window takes this from the first of the two that has it: the body only cuts what sticks
+   out, such as the glow of the sun late in the day, when both have it. */
+html, body { overflow-x: clip; }
+
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
@@ -38,7 +50,6 @@ html {
 
 body {
   margin: 0;
-  overflow-x: clip;
   background: var(--paper);
   color: var(--ink);
   font: 400 1.125rem/1.55 var(--serif);
@@ -291,9 +302,11 @@ h1 button:hover { color: var(--green); }
 
 .date small { flex-basis: 100%; }
 
+/* The path is a third as high as it is wide, wherever what is on it goes. */
 .day {
   position: relative;
   margin-top: 1rem;
+  container-type: inline-size;
 }
 
 .sky {
@@ -310,26 +323,24 @@ h1 button:hover { color: var(--green); }
   vector-effect: non-scaling-stroke;
 }
 
-.sky .light { fill: var(--glow); }
+.sky .light { fill: var(--glow); opacity: .55; }
+.sky .lit { fill: color-mix(in srgb, var(--gold) 24%, transparent); opacity: 1; }
 .sky .horizon { stroke: var(--line); }
 .sky .ahead { stroke: var(--soft); stroke-dasharray: 1 5; stroke-linecap: round; }
-.sky .passed { stroke: var(--gold); stroke-width: 2.5; }
+.sky .gone { stroke: var(--gold); stroke-width: 2.5; stroke-linecap: round; }
 
-.sun {
-  fill: var(--paper);
-  stroke: var(--gold);
-  stroke-width: 2.5;
-  vector-effect: non-scaling-stroke;
-}
-
-.sun.up { fill: var(--gold); }
+.stars { opacity: .9; transition: opacity 1s; }
+.up .stars { opacity: .2; }
+.stars path { fill: var(--gold); animation: twinkle 4s calc(var(--i) * -.7s) ease-in-out infinite; }
 
 .times { font-variant-numeric: lining-nums tabular-nums; }
+.times li { transition: color .5s; animation: fade .7s calc(var(--at) * 1.8s) backwards; }
 
 /* Once they all went by, none is worth fading. */
 .times:has(.next) .passed { color: var(--soft); }
 .times .next { color: var(--green); }
 .times .next time { font-weight: 600; }
+.times .star { animation: turn 16s linear infinite; }
 
 .dot {
   width: .5rem;
@@ -338,11 +349,79 @@ h1 button:hover { color: var(--green); }
   background: currentcolor;
 }
 
+/* Where the time is on the path, wherever it is read from. */
+.now {
+  position: absolute;
+  inset-block-start: calc(var(--y) * 33cqi);
+  inset-inline-start: calc(var(--at) * 100%);
+  z-index: 1;
+  width: 0;
+  height: 0;
+  color: var(--gold);
+}
+
+.now::before,
+.now::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.now::before {
+  inset: -3.25rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 42%, transparent), transparent);
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.now::after {
+  inset: -1rem;
+  border: 1.5px solid var(--gold);
+  animation: ring 3s ease-out infinite;
+}
+
+.orb {
+  position: absolute;
+  inset: -1.5rem;
+  width: 3rem;
+  height: 3rem;
+  overflow: visible;
+}
+
+.orb .sun, .orb .moon { fill: var(--gold); stroke: var(--paper); stroke-width: 2.5; paint-order: stroke; }
+.orb .moon { transform: rotate(-25deg); }
+.orb .rays { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; animation: turn 24s linear infinite; }
+
+.now-time {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: .4rem;
+  padding: .1rem .7rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, var(--line));
+  border-radius: 1rem;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 1rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .5s, translate .6s var(--smooth);
+}
+
+.settled .now-time { opacity: 1; }
+.now-time span { color: var(--soft); font-size: .9375rem; font-style: italic; }
+[dir="rtl"] .now-time span { font-style: normal; }
+.now-time time { font-weight: 600; }
+.now-time small { color: var(--soft); font-size: .8em; font-weight: 400; }
+
 @media (width > 48rem) {
   .times li {
     position: absolute;
-    inset-block-start: var(--y);
-    inset-inline-start: var(--x);
+    inset-block-start: calc(var(--y) * 33cqi);
+    inset-inline-start: calc(var(--at) * 100%);
     display: grid;
     line-height: 1.25;
     white-space: nowrap;
@@ -352,18 +431,15 @@ h1 button:hover { color: var(--green); }
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    translate: -50% -50%;
+    translate: calc(-50% * var(--dir)) -50%;
   }
-
-  [dir="rtl"] .times li > :is(.dot, .star) { translate: 50% -50%; }
 
   .times .star { width: 1.5rem; height: 1.5rem; }
   .times time { font-size: 1.5rem; }
 
   /* Each one goes where the path leaves room for it. */
   .times .dhuhr { translate: 0 -100%; }
-  .times .dhuhr > :is(span, time) { justify-self: start; translate: -50% -.9rem; }
-  [dir="rtl"] .times .dhuhr > :is(span, time) { translate: 50% -.9rem; }
+  .times .dhuhr > :is(span, time) { justify-self: start; translate: calc(-50% * var(--dir)) -1.3rem; }
   .times .dhuhr > :is(.dot, .star) { inset-block-start: 100%; }
 
   .times :is(.fajr, .isha) { padding-block-start: .6rem; }
@@ -374,22 +450,26 @@ h1 button:hover { color: var(--green); }
   .times :is(.asr, .maghrib, .sunrise) > :is(.dot, .star) { inset-block-start: 100%; }
 
   .times :is(.sunrise, .isha) {
-    inset-inline: auto calc(100% - var(--x));
+    inset-inline: auto calc(100% - var(--at) * 100%);
     padding-inline-end: 1rem;
     text-align: end;
   }
 
   .times :is(.sunrise, .isha) > :is(.dot, .star) {
     inset-inline: auto 0;
-    translate: 50% -50%;
+    translate: calc(50% * var(--dir)) -50%;
   }
-
-  [dir="rtl"] .times :is(.sunrise, .isha) > :is(.dot, .star) { translate: -50% -50%; }
 }
 
 @media (width <= 48rem) {
   .hero { min-height: 44rem; }
-  .times { margin-top: 1rem; }
+  .day { margin-top: 3.25rem; }
+  .times { margin-top: 1.75rem; }
+  .orb { scale: .8; }
+  .now::before { inset: -2.5rem; }
+
+  /* Only read out: without it, the time fits closer to the sun. */
+  .now-time span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   .times li {
     display: grid;
@@ -648,9 +728,34 @@ dialog::backdrop { background: rgb(12 18 14 / 45%); }
   .week-day { display: none; }
 }
 
+/* #region Motion */
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes turn { to { rotate: 1turn; } }
+@keyframes breathe { 50% { opacity: .55; scale: .88; } }
+@keyframes twinkle { 50% { opacity: .25; } }
+
+@keyframes ring {
+  from { opacity: .8; scale: .8; }
+  70%, to { opacity: 0; scale: 2.2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+    animation: none !important;
+  }
+
+  .now::after { content: none; }
 }
+
+/* #endregion */
 
 @media print {
   @page { margin: 1.2cm; }
