@@ -1,22 +1,24 @@
+const { join } = require("node:path");
+const { NxAppWebpackPlugin } = require("@nx/webpack/app-plugin");
 
-const { NxAppWebpackPlugin } = require('@nx/webpack/app-plugin');
-const { join } = require('path');
+
 
 module.exports = {
   output: {
-    path: join(__dirname, '../../dist/apps/api'),
+    path: join(__dirname, "../../dist/apps/api"),
   },
   plugins: [
     new NxAppWebpackPlugin({
-      target: 'node',
-      compiler: 'tsc',
-      main: './src/main.ts',
-      tsConfig: './tsconfig.app.json',
-      assets: ["./src/assets"],
+      target: "node",
+      compiler: "tsc",
+      main: "./src/main.ts",
+      additionalEntryPoints: [{ entryName: "openapi", entryPath: "./src/openapi.ts" }],
+      tsConfig: "./tsconfig.app.json",
+      // `pnpm typecheck` checks everything at once, tests included.
+      skipTypeChecking: true,
       optimization: false,
-      outputHashing: 'none',
+      outputHashing: "none",
       generatePackageJson: true,
-    })
+    }),
   ],
 };
-
