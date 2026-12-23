@@ -51,7 +51,7 @@ const en = {
   addApple: "Add to iPhone, iPad or Mac",
   addGoogle: "Add to Google Calendar",
   copyLink: "Copy the link",
-  copied: "Link copied",
+  copied: "Copied",
   copyFailed: "Copy this link:",
   googleNote: "On Android, Google Calendar only adds calendars from its website: open this page on a computer, or ask your browser for the desktop site. It then shows up on your phone. Google refreshes it about once a day and leaves reminders out: set them for the calendar in the app.",
 
@@ -150,7 +150,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     addApple: "إضافة إلى آيفون أو آيباد أو ماك",
     addGoogle: "إضافة إلى تقويم جوجل",
     copyLink: "نسخ الرابط",
-    copied: "نُسخ الرابط",
+    copied: "تم النسخ",
     copyFailed: "انسخ هذا الرابط:",
     googleNote: "على أندرويد، لا يضيف تقويم جوجل التقاويم إلا من موقعه: افتح هذه الصفحة على حاسوب، أو اطلب من متصفحك نسخة سطح المكتب، ثم سيظهر التقويم على هاتفك. يحدّثه جوجل مرة في اليوم تقريبًا ويتجاهل التذكيرات: اضبطها للتقويم من التطبيق.",
 
@@ -236,7 +236,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     addApple: "زيدو ف آيفون، آيباد ولا ماك",
     addGoogle: "زيدو ف تقويم جوجل",
     copyLink: "كوبي الرابط",
-    copied: "تكوبا الرابط",
+    copied: "تكوبا",
     copyFailed: "كوبي هاد الرابط:",
     googleNote: "ف أندرويد، تقويم جوجل كيزيد التقاويم غير من السيت ديالو: حل هاد الصفحة ف البيسي، ولا طلب من المتصفح نسخة الحاسوب. من بعد غادي يبان ف التيليفون ديالك. جوجل كيحينو تقريبا مرة ف النهار وما كياخدش التنبيهات: ديرهم للتقويم من التطبيق.",
 
@@ -322,7 +322,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     addApple: "Ajouter à l’iPhone, l’iPad ou au Mac",
     addGoogle: "Ajouter à Google Agenda",
     copyLink: "Copier le lien",
-    copied: "Lien copié",
+    copied: "Copié",
     copyFailed: "Copiez ce lien :",
     googleNote: "Sur Android, Google Agenda n’ajoute des calendriers que depuis son site : ouvrez cette page sur un ordinateur, ou demandez la version pour ordinateur à votre navigateur. Le calendrier apparaît ensuite sur votre téléphone. Google l’actualise environ une fois par jour et ignore les rappels : réglez-les pour ce calendrier dans l’application.",
 
@@ -408,7 +408,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     addApple: "Añadir al iPhone, iPad o Mac",
     addGoogle: "Añadir a Google Calendar",
     copyLink: "Copiar el enlace",
-    copied: "Enlace copiado",
+    copied: "Copiado",
     copyFailed: "Copia este enlace:",
     googleNote: "En Android, Google Calendar solo añade calendarios desde su sitio web: abre esta página en un ordenador o pide la versión de escritorio a tu navegador. Después aparecerá en tu teléfono. Google lo actualiza más o menos una vez al día e ignora los recordatorios: configúralos para el calendario en la aplicación.",
 

@@ -12,7 +12,7 @@ import { Hijri } from "./hijri";
 import { Month } from "./month";
 import { Qibla } from "./qibla";
 import { Subscribe } from "./subscribe";
-import { LanguageSelect, Section } from "./ui";
+import { CopyButton, LanguageSelect, Section } from "./ui";
 
 
 
@@ -26,6 +26,7 @@ const THEME_NAMES = { auto: "themeAuto", light: "themeLight", dark: "themeDark" 
  */
 export function App() {
   const today = createToday(() => preferences().city);
+  const example = () => getUrl(API_URL, "timings/next", { city: preferences().city }).href;
 
   onSettled(startClock);
 
@@ -77,7 +78,14 @@ export function App() {
         <Qibla />
         <Section id="api" title={t("developers")}>
           <p class="lead">{t("apiText")}</p>
-          <pre class="scroll" dir="ltr" tabindex="0"><code id="api-example">{`curl "${getUrl(API_URL, "timings/next", { city: preferences().city })}"`}</code></pre>
+          <div class="example">
+            <a id="api-example" class="scroll" dir="ltr" href={example()}>
+              <b>GET</b>
+              {" "}
+              <code>{example()}</code>
+            </a>
+            <CopyButton id="api-copy" link={example()} />
+          </div>
           <p class="turn">
             <a href={DOCS_URL}>{t("apiDocs")}</a>
             <a href="https://github.com/eoussama/2ndPillar">{t("apiSource")}</a>

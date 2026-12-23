@@ -17,13 +17,26 @@
   --gold: light-dark(#d8961f, #ecb94f);
   --glow: light-dark(#f6ead0, #26261b);
 
+  --tint: light-dark(#edf1e6, #1a2620);
+  --knob: light-dark(#fffefb, #34463b);
+
   --serif: "Newsreader Variable", "Amiri", Georgia, serif;
   --margin: 11rem;
 
   --smooth: cubic-bezier(.2, .7, .2, 1);
+  --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
 
   /* Which way to move along the text: 1 to the right, -1 to the left. */
   --dir: 1;
+
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M0 -11.3L3.3 -8H8V-3.3L11.3 0L8 3.3V8H3.3L0 11.3L-3.3 8H-8V3.3L-11.3 0L-8 -3.3V-8H-3.3Z'/%3E%3C/svg%3E");
+  --copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8'%3E%3Crect x='8' y='8' width='12' height='12' rx='2.5'/%3E%3Cpath d='M16 5.5A1.5 1.5 0 0 0 14.5 4h-8A2.5 2.5 0 0 0 4 6.5v8A1.5 1.5 0 0 0 5.5 16'/%3E%3C/g%3E%3C/svg%3E");
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 12.5l5 5 10-11' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --half: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8.5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3Cpath d='M12 3.5a8.5 8.5 0 0 1 0 17z'/%3E%3C/svg%3E");
+  --sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --moon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z'/%3E%3C/svg%3E");
 }
 
 [dir="ltr"] { --dir: 1; }
@@ -37,6 +50,12 @@
 ::after {
   box-sizing: border-box;
   min-width: 0;
+  scrollbar-width: thin;
+}
+
+::selection {
+  background: var(--green);
+  color: var(--on-green);
 }
 
 /* The window takes this from the first of the two that has it: the body only cuts what sticks
@@ -44,7 +63,10 @@
 html, body { overflow-x: clip; }
 
 html {
+  accent-color: var(--green);
+  caret-color: var(--green);
   scroll-behavior: smooth;
+  scrollbar-color: color-mix(in srgb, var(--green) 45%, transparent) transparent;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -96,7 +118,19 @@ a:hover,
 :focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 4px;
-  border-radius: 2px;
+}
+
+:is(a, .link):where(:focus-visible) { border-radius: 2px; }
+
+.icon,
+:is(.back, .forward)::before,
+.forward::after {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background: currentcolor;
+  mask: var(--icon) center / contain no-repeat;
 }
 
 .button {
@@ -115,26 +149,52 @@ a:hover,
   color: var(--on-green);
 }
 
+/* Both texts are in the same place, for nothing around to move. */
+.copy { display: inline-grid; grid-template-columns: auto auto; align-items: baseline; column-gap: .35rem; }
+.copy .icon { --icon: var(--copy); align-self: center; width: .9em; height: .9em; transition: rotate .4s var(--spring); }
+.copy.copied .icon { --icon: var(--check); rotate: 360deg; }
+.copy span { grid-area: 1 / 2; justify-self: start; transition: opacity .25s, translate .35s var(--smooth), visibility .25s; }
+.copy:not(.copied) span:last-child, .copy.copied span:nth-child(2) { opacity: 0; visibility: hidden; }
+.copy:not(.copied) span:last-child { translate: 0 .6em; }
+.copy.copied span:nth-child(2) { translate: 0 -.6em; }
+.copy.copied { color: var(--green); }
+
+.status { display: block; flex-basis: 100%; color: var(--green); }
+.status code { overflow-wrap: anywhere; }
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 select,
 input:not([type="checkbox"], [type="radio"]) {
   height: 2.75rem;
-  padding: 0 .1rem;
+  padding: 0 .15rem;
   border: 0;
   border-bottom: 1.5px solid var(--line);
   border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  transition: border-color .2s, color .2s;
 }
 
-select:hover,
-input:hover { border-color: var(--green); }
+select:is(:hover, :open),
+input:is(:hover, :focus) { border-color: var(--green); }
+input:focus { outline: 0; }
 
 select {
   padding-inline-end: 1.3rem;
   appearance: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889188' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right .1rem center / .7rem;
+  background: var(--arrow) no-repeat right .1rem center / .7rem;
   cursor: pointer;
+
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889188' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
 [dir="rtl"] select { background-position-x: left .1rem; }
@@ -144,13 +204,217 @@ option {
   color: var(--ink);
 }
 
-input[type="checkbox"],
-input[type="radio"] {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0;
-  accent-color: var(--green);
+/* The lists of the browsers that let a page have its own: the others keep theirs. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) { appearance: base-select; }
+
+  select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .55rem;
+    padding-inline-end: .15rem;
+    background: none;
+  }
+
+  select::picker-icon {
+    content: "";
+    width: .7rem;
+    height: .7rem;
+    background: var(--soft);
+    mask: var(--chevron) center / contain no-repeat;
+    transition: rotate .35s var(--spring), background .2s;
+  }
+
+  select:is(:hover, :open)::picker-icon { background: var(--green); }
+  select:open::picker-icon { rotate: 180deg; }
+
+  ::picker(select) {
+    min-width: max(anchor-size(width), 8rem);
+    max-height: min(22rem, 70dvh);
+    margin-block: .45rem;
+    padding: .35rem;
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    background: var(--raised);
+    box-shadow: 0 1.2rem 2.5rem -1rem rgb(12 18 14 / 35%);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 400;
+    opacity: 0;
+    translate: 0 -.5rem;
+    transition: opacity .2s, translate .3s var(--smooth), display .3s allow-discrete, overlay .3s allow-discrete;
+  }
+
+  select:open::picker(select) { opacity: 1; translate: 0; }
+
+  @starting-style {
+    select:open::picker(select) { opacity: 0; translate: 0 -.5rem; }
+  }
+
+  option {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .4rem .75rem;
+    border-radius: .55rem;
+    background: none;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+
+  option:is(:hover, :focus-visible) { background: var(--tint); outline: 0; }
+  option:checked { color: var(--green); font-weight: 600; }
+
+  option::checkmark {
+    content: "";
+    order: 1;
+    width: .7em;
+    height: .7em;
+    margin-inline-start: auto;
+    background: currentcolor;
+    mask: var(--star) center / contain no-repeat;
+  }
+
+  #theme option::before {
+    content: "";
+    width: 1em;
+    height: 1em;
+    background: currentcolor;
+    mask: var(--icon) center / contain no-repeat;
+  }
+
+  #theme option[value="auto"] { --icon: var(--half); }
+  #theme option[value="light"] { --icon: var(--sun); }
+  #theme option[value="dark"] { --icon: var(--moon); }
+
+  /* The days, a week a row. */
+  .grid:open::picker(select) { display: grid; grid-template-columns: repeat(7, 2.5rem); gap: .15rem; }
+  .grid option { justify-content: center; padding: .35rem 0; font-variant-numeric: lining-nums tabular-nums; }
+  .grid option::checkmark { display: none; }
+  .grid option:checked { background: var(--green); color: var(--on-green); }
 }
+
+/* A switch, which the sun crosses. */
+input[type="checkbox"] {
+  position: relative;
+  flex: none;
+  width: 2.6rem;
+  height: 1.5rem;
+  margin: 0;
+  border-radius: 1rem;
+  appearance: none;
+  background: var(--line);
+  cursor: pointer;
+  transition: background .3s;
+}
+
+input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  inset-block: .2rem;
+  inset-inline-start: .2rem;
+  width: 1.1rem;
+  border-radius: 50%;
+  background: light-dark(#fffefb, #aeb7ad);
+  box-shadow: 0 1px 3px rgb(12 18 14 / 30%);
+  transition: translate .5s var(--spring), background .3s;
+}
+
+input[type="checkbox"]:checked { background: var(--green); }
+input[type="checkbox"]:checked::before { background: var(--gold); translate: calc(1.1rem * var(--dir)) 0; }
+
+input[type="number"] { appearance: textfield; }
+input::-webkit-inner-spin-button { display: none; }
+
+input[type="search"]::-webkit-search-cancel-button {
+  width: 1.1rem;
+  height: 1.1rem;
+  appearance: none;
+  background: var(--soft);
+  mask: var(--cross) center / contain no-repeat;
+  cursor: pointer;
+}
+
+/* Two choices, the picked one being raised. */
+.segments {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: .6rem;
+  padding: .25rem;
+  border-radius: 2rem;
+  background: var(--tint);
+}
+
+.segments::before {
+  content: "";
+  position: absolute;
+  inset-block: .25rem;
+  inset-inline-start: .25rem;
+  width: calc(50% - .25rem);
+  border-radius: 2rem;
+  background: var(--knob);
+  box-shadow: 0 1px 4px rgb(12 18 14 / 18%);
+  transition: translate .55s var(--spring);
+}
+
+.segments:has(label:last-child :checked)::before { translate: calc(100% * var(--dir)) 0; }
+
+.segments label {
+  position: relative;
+  padding: .35rem 1.1rem;
+  color: var(--soft);
+  font-size: 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: color .25s;
+}
+
+.segments label:is(:hover, :has(:checked)) { color: var(--green); }
+.segments label:has(:focus-visible) { outline: 2px solid var(--green); border-radius: 2rem; }
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; opacity: 0; cursor: pointer; }
+
+.fields { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: .75rem; font-size: 1.25rem; }
+.fields .grid { width: 3.75rem; font-variant-numeric: lining-nums tabular-nums; }
+.fields #convert-month { min-width: 9.5rem; }
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border-bottom: 1.5px solid var(--line);
+  transition: border-color .2s;
+}
+
+.stepper:is(:hover, :focus-within) { border-color: var(--green); }
+.stepper input { width: 3.6rem; height: 2.65rem; border: 0; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
+
+.stepper button {
+  width: 1.9rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--soft);
+  font-size: .85rem;
+  cursor: pointer;
+  transition: color .2s;
+}
+
+.stepper button:hover { color: var(--green); }
+.stepper button:disabled { opacity: .3; cursor: default; }
+
+/* What goes back and forth. */
+.back::before { --icon: var(--chevron); content: ""; rotate: calc(90deg * var(--dir)); transition: translate .3s var(--smooth); }
+.stepper .forward::before { --icon: var(--chevron); content: ""; rotate: calc(-90deg * var(--dir)); transition: translate .3s var(--smooth); }
+.link.forward::after { --icon: var(--chevron); content: ""; rotate: calc(-90deg * var(--dir)); transition: translate .3s var(--smooth); }
+.link:is(.back, .forward) { display: inline-flex; align-items: center; gap: .4rem; }
+.link.back::before, .link.forward::after { width: .65em; height: .65em; }
+.link.forward::before { content: none; }
+.back:hover::before { translate: calc(-.2rem * var(--dir)) 0; }
+.link.forward:hover::after, .stepper .forward:hover::before { translate: calc(.2rem * var(--dir)) 0; }
 
 /* #endregion */
 
@@ -493,13 +757,13 @@ h1 button:hover { color: var(--green); }
 }
 
 .options label { display: grid; color: var(--soft); font-size: 1rem; }
-.options label :is(select, input) { color: var(--ink); font-size: 1.125rem; }
+.options label select { min-width: 10rem; color: var(--ink); font-size: 1.125rem; }
 .lead + .options { margin-top: 1.75rem; }
 
-.check {
+.options .check {
   grid-auto-flow: column;
   align-items: center;
-  gap: .55rem;
+  gap: .7rem;
   min-height: 2.75rem;
   cursor: pointer;
 }
@@ -513,9 +777,6 @@ h1 button:hover { color: var(--green); }
 }
 
 .links { max-width: 44rem; margin-top: 1.75rem; }
-.status { min-height: 1.55em; margin-top: .5rem; color: var(--green); }
-.status + .note { margin-top: .5rem; }
-.status code { overflow-wrap: anywhere; }
 
 /* #endregion */
 
@@ -524,24 +785,26 @@ h1 button:hover { color: var(--green); }
 .month-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: .5rem 2rem;
 }
 
 .month-head strong { font-weight: 500; }
+.month-head .lead { flex-basis: 100%; max-width: none; }
 .month-head .lead span { color: var(--soft); font-size: 1.125rem; }
 
-.turn {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25rem 1.5rem;
-}
+.turn { display: flex; align-items: center; gap: 1.5rem; }
+.pick { display: flex; gap: .75rem; font-size: 1.375rem; font-weight: 500; }
+.pick #month-pick { min-width: 9.5rem; }
+.pick #year-pick { min-width: 5.5rem; font-variant-numeric: lining-nums tabular-nums; }
 
 .print { display: inline-flex; align-items: baseline; gap: .6rem; }
 .print select { height: auto; border: 0; color: var(--soft); font-size: 1rem; }
 
 #month-table { margin-top: 1.25rem; min-height: 64rem; }
+#month-table table { transition: opacity .3s .15s; }
+#month-table.late table { opacity: .4; }
 
 table {
   width: 100%;
@@ -599,10 +862,8 @@ tbody .minor, tbody td:nth-child(2) { color: var(--soft); }
 #events em { color: var(--green); }
 #events small { display: block; color: var(--soft); }
 
-#converter .options { margin-block: .1rem .5rem; }
-#hijri-day { width: 3.5rem; }
-#hijri-year { width: 5rem; }
-#convert-result { margin-top: 1rem; min-height: 4.5rem; }
+#convert-result { margin-top: 1.1rem; min-height: 4.5rem; }
+#convert-result .lead { font-size: 1.75rem; animation: rise .5s var(--smooth); }
 #convert-result small { color: var(--soft); }
 
 /* #endregion */
@@ -625,14 +886,22 @@ tbody .minor, tbody td:nth-child(2) { color: var(--soft); }
 
 /* #region API */
 
-pre {
+.example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1.25rem;
   margin-block: 1.25rem;
-  padding: .85rem 1.1rem;
+  padding: .75rem 1.1rem;
   border: 1px solid var(--line);
-  border-radius: .4rem;
+  border-radius: .75rem;
   background: var(--raised);
+  transition: border-color .25s;
 }
 
+.example:hover { border-color: var(--green); }
+.example a { flex: 1 1 16rem; padding-block: .2rem; text-decoration: none; white-space: nowrap; }
+.example b { margin-inline-end: .5rem; color: var(--green); font: 600 .8125rem ui-monospace, "Cascadia Code", Menlo, monospace; }
 code { font: .9375rem/1.5 ui-monospace, "Cascadia Code", Menlo, monospace; }
 
 /* #endregion */
@@ -673,7 +942,6 @@ dialog::backdrop { background: rgb(12 18 14 / 45%); }
   font-size: 1.35rem;
 }
 
-#city-search:focus { border-color: var(--green); outline: 0; }
 .near { margin-block: .9rem; }
 .near small { color: var(--soft); }
 
@@ -710,6 +978,10 @@ dialog::backdrop { background: rgb(12 18 14 / 45%); }
 /* The titles go above what they are about once the margin is too narrow for them. */
 @media (width <= 60rem) {
   section:not(.hero) { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-block: 2.25rem; }
+  .month-head { column-gap: 1rem; }
+  .month-head .turn { flex-basis: 100%; }
+  .month-head .lead { flex: 1 1 9rem; }
+  .month-head .print { order: 1; }
 }
 
 @media (width <= 48rem) {
@@ -720,6 +992,17 @@ dialog::backdrop { background: rgb(12 18 14 / 45%); }
   .brand { gap: .65rem; font-size: 1.2rem; }
   .brand img { width: 2.25rem; height: 2.25rem; }
   .settings { gap: .75rem; }
+  .fields { column-gap: .75rem; }
+  .fields #convert-month { min-width: 8rem; }
+
+  /* The arrows alone say it, with the picked month between them. */
+  .turn { justify-content: space-between; gap: .5rem; }
+  .turn .link { padding: .75rem .5rem; }
+  .turn .link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .turn .link::before, .turn .link::after { width: 1.1rem; height: 1.1rem; }
+  .pick { gap: .5rem; font-size: 1.25rem; }
+  .pick #month-pick { min-width: 7rem; }
+  .pick #year-pick { min-width: 4.5rem; }
 
   /* The whole table fits, rather than scrolling sideways. */
   table { font-size: clamp(.75rem, 3.7vw, 1rem); }
@@ -730,6 +1013,7 @@ dialog::backdrop { background: rgb(12 18 14 / 45%); }
 
 /* #region Motion */
 
+@keyframes rise { from { opacity: 0; translate: 0 .9rem; } }
 @keyframes fade { from { opacity: 0; } }
 @keyframes turn { to { rotate: 1turn; } }
 @keyframes breathe { 50% { opacity: .55; scale: .88; } }
@@ -752,6 +1036,9 @@ dialog::backdrop { background: rgb(12 18 14 / 45%); }
     animation: none !important;
   }
 
+  /* On its own, as a browser that does not know it leaves out the whole rule. */
+  ::picker(select) { transition-duration: 1ms !important; }
+
   .now::after { content: none; }
 }
 
@@ -762,7 +1049,7 @@ dialog::backdrop { background: rgb(12 18 14 / 45%); }
 
   :root, :root[data-theme] { color-scheme: light; }
   body { background: #fff; color: #000; }
-  header, footer, main > section:not(#month), h2, .turn { display: none !important; }
+  header, footer, main > section:not(#month), h2, .turn, .print { display: none !important; }
   #app { max-width: none; padding: 0; }
   section:not(.hero) { display: block; padding: 0; border: 0; }
   .print-only { display: inline; }

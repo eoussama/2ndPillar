@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import type { TQuery } from "../state/query";
-import { For, Match, Switch } from "solid-js";
+import { createSignal, For, Match, Show, Switch } from "solid-js";
 import { RequestError } from "../api";
 import { t } from "../text";
 
@@ -89,6 +89,62 @@ export function LanguageSelect<T extends string>(props: { id: string; names: Rea
         {([value, name]) => <option value={value} lang={value}>{name}</option>}
       </For>
     </select>
+  );
+}
+
+/**
+ * @description
+ * A button that copies a link, and says so for a moment. The link shows up when the browser
+ * refuses to copy it.
+ *
+ * @param props Its properties.
+ * @param props.id Its identifier.
+ * @param props.link The link.
+ * @returns The button, along with what became of it.
+ */
+export function CopyButton(props: { id: string; link: string }) {
+  const [last, setLast] = createSignal<{ link: string; failed: boolean }>();
+  let timer: ReturnType<typeof setTimeout>;
+
+  // What was copied is not worth mentioning anymore once the link is another one.
+  const status = () => last()?.link === props.link ? last() : undefined;
+  const isCopied = () => status()?.failed === false;
+
+  const copy = async (link: string) => {
+    let failed = false;
+
+    try {
+      await navigator.clipboard.writeText(link);
+    }
+    catch {
+      failed = true;
+    }
+
+    clearTimeout(timer);
+    setLast({ link, failed });
+
+    if (!failed) {
+      timer = setTimeout(setLast, 2_500, undefined);
+    }
+  };
+
+  return (
+    <>
+      <button id={props.id} type="button" class={["link", "copy", { copied: isCopied() }]} onClick={() => void copy(props.link)}>
+        <i class="icon" aria-hidden="true" />
+        <span>{t("copyLink")}</span>
+        <span>{t("copied")}</span>
+      </button>
+      <span class={status()?.failed ? "status" : "unseen"} role="status">
+        <Show when={status()}>
+          <Show when={!isCopied()} fallback={t("copied")}>
+            {t("copyFailed")}
+            {" "}
+            <code dir="ltr">{props.link}</code>
+          </Show>
+        </Show>
+      </span>
+    </>
   );
 }
 

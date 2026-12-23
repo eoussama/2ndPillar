@@ -14,6 +14,12 @@ import { LanguageSelect, Loaded, Section } from "./ui";
 
 /**
  * @description
+ * The months the API may know about, counted from the current one.
+ */
+const REACH = { before: -24, after: 12 };
+
+/**
+ * @description
  * The prayer times of a month, which can be changed and printed.
  *
  * @param props Its properties.
@@ -51,11 +57,27 @@ export function Month(props: { today: TTodayQuery }) {
     async ({ city, year, month }) => api.month(city, year, month),
   );
 
-  // The month that is on the page, whether or not it could be loaded.
-  const shown = () => {
+  // The month the table is about, undefined for as long as there is none.
+  const loaded = () => {
     const data = table.data();
 
-    return data ? { year: data.year, month: data.month.number } : target() ?? fromEpochDay(getToday());
+    return data && { year: data.year, month: data.month.number };
+  };
+
+  // The month that was picked, whether or not it is there yet.
+  const shown = () => target() ?? loaded() ?? fromEpochDay(getToday());
+
+  // The table stays until the picked month is there, and so does its title for it to be printed.
+  const titled = () => loaded() ?? shown();
+  const isLate = () => titled().month !== shown().month || titled().year !== shown().year;
+
+  // The links may go past what the API knows about, which the list follows.
+  const years = () => {
+    const today = fromEpochDay(getToday());
+    const [first, last] = [REACH.before, REACH.after].map(offset => addMonths(today, offset).year);
+    const start = Math.min(first, shown().year);
+
+    return Array.from({ length: Math.max(last, shown().year) - start + 1 }, (_, index) => start + index);
   };
 
   // The current date according to the API, as the clock of the device may be off.
@@ -68,28 +90,37 @@ export function Month(props: { today: TTodayQuery }) {
     return [...new Set(names)].filter(Boolean).join(" – ");
   };
 
-  const move = (offset: number) => setTarget(addMonths(target() ?? shown(), offset));
+  const move = (offset: number) => setTarget(addMonths(shown(), offset));
+  const pick = (changes: { year?: number; month?: number }) => setTarget({ year: shown().year, month: shown().month, ...changes });
 
   return (
     <Section id="month" title={t("monthLabel")}>
       <div class="month-head" lang={tableLang()} dir={getDirection(tableLang())}>
+        <div class="turn">
+          <button id="month-previous" type="button" class="link back" onClick={() => move(-1)}><span>{t("previousMonth")}</span></button>
+          <span class="pick">
+            <select id="month-pick" value={shown().month} aria-label={t("month")} onChange={({ currentTarget }) => pick({ month: Number(currentTarget.value) })}>
+              <For each={GREGORIAN_MONTHS} keyed={false}>{(month, index) => <option value={index + 1}>{nameOf(month())}</option>}</For>
+            </select>
+            <select id="year-pick" value={shown().year} aria-label={t("year")} onChange={({ currentTarget }) => pick({ year: Number(currentTarget.value) })}>
+              <For each={years()}>{year => <option value={year}>{year}</option>}</For>
+            </select>
+          </span>
+          <button id="month-next" type="button" class="link forward" onClick={() => move(1)}><span>{t("nextMonth")}</span></button>
+        </div>
+        <span class="print">
+          <button id="month-print" type="button" class="link" onClick={printTable}>{t("print")}</button>
+          <LanguageSelect id="print-lang" names={PAGE_LANGUAGES} value={printLang()} label={t("printLanguage")} onPick={print => setPicked({ page: lang(), print })} />
+        </span>
         <p class="lead">
-          <strong id="month-name">{`${name(GREGORIAN_MONTHS[shown().month - 1])} ${shown().year}`}</strong>
+          <strong id="month-name" class="print-only">{`${name(GREGORIAN_MONTHS[titled().month - 1])} ${titled().year}`}</strong>
           {" "}
           <span class="print-only">{table.data() ? name(table.data()!.city.names) : ""}</span>
           <span id="month-hijri">{table.data() ? nameHijri(table.data()!) : ""}</span>
         </p>
-        <p class="turn">
-          <button id="month-previous" type="button" class="link" onClick={() => move(-1)}>{t("previousMonth")}</button>
-          <button id="month-next" type="button" class="link" onClick={() => move(1)}>{t("nextMonth")}</button>
-          <span class="print">
-            <button id="month-print" type="button" class="link" onClick={printTable}>{t("print")}</button>
-            <LanguageSelect id="print-lang" names={PAGE_LANGUAGES} value={printLang()} label={t("printLanguage")} onPick={print => setPicked({ page: lang(), print })} />
-          </span>
-        </p>
       </div>
 
-      <div id="month-table" class="scroll" tabindex="0" role="region" aria-labelledby="month-title" lang={tableLang()} dir={getDirection(tableLang())}>
+      <div id="month-table" class={["scroll", { late: isLate() }]} tabindex="0" role="region" aria-labelledby="month-title" lang={tableLang()} dir={getDirection(tableLang())}>
         <Loaded query={table} missing={t("monthMissing")}>
           {data => (
             <table>
