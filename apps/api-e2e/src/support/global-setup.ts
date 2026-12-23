@@ -1,11 +1,38 @@
-/* eslint-disable */
-var __TEARDOWN_MESSAGE__: string;
+import type { ChildProcess } from "node:child_process";
+import process from "node:process";
+import { start, URL, waitUntilReady } from "./server";
 
-module.exports = async function() {
-  // Start services that that the app needs to run (e.g. database, docker-compose, etc.).
-  console.log('\nSetting up...\n');
 
-  // Hint: Use `globalThis` to pass variables to global teardown.
-  globalThis.__TEARDOWN_MESSAGE__ = '\nTearing down...\n';
-};
 
+declare global {
+  // eslint-disable-next-line vars-on-top
+  var __SERVER__: ChildProcess | undefined;
+}
+
+/**
+ * @description
+ * Starts the API, unless the tests target one that is already running.
+ *
+ * @returns A promise that resolves once it answers.
+ */
+export default async function setup() {
+  if (process.env.E2E_URL) {
+    return waitUntilReady();
+  }
+
+  const server = start({ API_PORT: new globalThis.URL(URL).port });
+
+  globalThis.__SERVER__ = server;
+  server.stderr?.pipe(process.stderr);
+
+  // What is not read would end up blocking the API.
+  server.stdout?.resume();
+
+  try {
+    await waitUntilReady(server);
+  }
+  catch (error) {
+    server.kill();
+    throw error;
+  }
+}
