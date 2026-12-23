@@ -1,18 +1,16 @@
 # Contributing to 2ndPillar
 
-Thank you for your interest in contributing to **2ndPillar**! We appreciate your help in making the project better.
-
-Before you start contributing, please take a moment to review this guide, which outlines the process for contributing and the community guidelines we follow.
+Thank you for wanting to help! Here is how to send me a change.
 
 ## Code of Conduct
 
-We have a [Code of Conduct](CODE_OF_CONDUCT.md) that we expect all contributors to adhere to. Please read it and make sure you understand and follow it in all your interactions within our project.
+This repo has a [Code of Conduct](CODE_OF_CONDUCT.md). Please read it, and follow it here.
 
 ## Getting Started
 
-- If you are new to our project, please review our [README](README.md) for an overview of the project and how to get started.
+- The [README](README.md) explains what this repo does and how to run it.
 
-- Check our [Issues](https://github.com/users/eoussama/projects/27) to find tasks that need assistance or to report any bugs or feature requests.
+- The [board](https://github.com/users/eoussama/projects/27) lists what is left to do. Found a bug, or have an idea? [Open an issue](https://github.com/eoussama/2ndPillar/issues).
 
 ## How to Contribute
 
@@ -23,3 +21,53 @@ We have a [Code of Conduct](CODE_OF_CONDUCT.md) that we expect all contributors 
    ```bash
    git checkout -b feat/your-feature-name
    ```
+
+3. Make your changes, with tests for what they add or fix. The [README](README.md#working-on-the-code) explains how to run it.
+
+4. Check everything at once, fixing what the linter can beforehand:
+
+   ```bash
+   pnpm fix
+   pnpm check
+   ```
+
+5. Commit your changes following [Conventional Commits](https://www.conventionalcommits.org), along with the number of the issue. The changelog of a release is made out of these messages:
+
+   ```bash
+   git commit -m "feat: added the Qibla, #12"
+   ```
+
+6. Open a pull request to the `develop` branch.
+
+## Maintaining the Project
+
+### Releasing
+
+Push a tag that starts with `v`, once `main` is ready:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v1.0.0-rc.1` does not replace the `latest` image.
+
+It needs GitHub Pages to be published from GitHub Actions and the `github-pages` environment to accept tags. The website it publishes calls the API on `https://2ndpillar-api.ouss.es`, which has to be up. To use another address, set the `API_URL` variable of the repository, under "Secrets and variables" then "Actions" in its settings.
+
+GitHub only lets the default branch deploy to `github-pages` at first: add a rule for the tags that match `v*` under "Deployment branches and tags", in the settings of the environment.
+
+The domain is set under "Custom domain" in the Pages settings, not in a `CNAME` file, which GitHub ignores when a workflow publishes the website. Keep "Enforce HTTPS" on: browsers only share a position and copy links on a secure page.
+
+Turn on "Private vulnerability reporting" in the security settings of the repository too, which [SECURITY.md](SECURITY.md) relies on.
+
+### Upgrading Scalar
+
+The documentation loads a single version of Scalar, whose content is checked by the browser. To upgrade it, change its version in [`docs.config.ts`](apps/api/src/core/config/docs.config.ts), then its hash:
+
+```bash
+curl --silent --fail https://cdn.jsdelivr.net/npm/@scalar/api-reference@<version>/dist/browser/standalone.js | openssl dgst -sha384 -binary | openssl base64 -A
+```
+
+### Overridden Dependencies
+
+[`pnpm-workspace.yaml`](pnpm-workspace.yaml) overrides the vulnerable versions some development tools still depend on. Remove an override once `pnpm audit` stays clean without it.

@@ -1,26 +1,163 @@
 <p align="center">
-  <img src="assets/logo.svg" width="200" />
+  <img src="assets/logo.svg" width="200" alt="The Second Pillar" />
 </p>
 <h1 align="center">The Second Pillar</h1>
 <p align="center">"إِنَّ ٱلصَّلَوٰةَ كَانَتۡ عَلَى ٱلۡمُؤۡمِنِينَ كِتَٰبٗا مَّوۡقُوتٗا"</p>
 
 ---
 
-## Description
+## About
 
-2ndPillar is a charitable collection of software committed to creating free and open-source software (FOSS) for the benefit of Muslims, driven by the spirit of Sadaqah (charitable giving). Our mission is to provide useful and high-quality software with a focus on Islamic needs, without any profit motive, tracking, or commercial use. We believe in serving the Ummah for the sake of Allah and aim to make a positive impact through ethical technology development.
+2ndPillar gives you the official prayer times of Morocco, the Hijri calendar and the direction of the Qibla. This repo has all of it:
+
+* **[Website](https://2ndpillar.ouss.es)**: today's prayer times for every city of Morocco, calendars to subscribe to, printable months, a Hijri date converter and the Qibla, in Arabic, English, French and Spanish.
+* **[API](https://2ndpillar.ouss.es/docs/)**: everything the website shows, for you to build with, on `https://2ndpillar-api.ouss.es`. No key, no account.
+
+I make it as Sadaqah, for the sake of Allah and for anyone it can help.
 
 ## Principles
 
-* **Open Source for Good**: All of our software is completely open-source and free for everyone to use, contribute to, and improve upon.
-* **No Ads, No Tracking**: We prioritize user privacy. Our apps will never contain advertisements, data collection, or tracking. We believe in ethical and transparent development.
-* **No Profit or Memberships**: All our offerings are accessible to everyone, with no hidden fees, paid memberships, or commercial purposes.
-* **Islamic Values**: Our work is centered around benefiting the Ummah and the wider community in ways that align with Islamic principles and ethics.
+* **Open source**: all the code is in this repo. Use it, change it, make it better.
+* **No ads, no tracking**: there are no ads, and nothing follows you around.
+* **Free**: no paid plan, no membership, no hidden fee.
+* **Islamic values**: I want this to be useful to the Ummah, and to stay true to Islamic principles.
 
-## Licensing
+## Try It on Your Computer
 
-All projects are licensed under the [MIT License](https://opensource.org/license/mit).
+You need [Node.js](https://nodejs.org) 24.9 or later, [pnpm](https://pnpm.io), and [Podman](https://podman.io) with a provider for `podman compose`, such as [podman-compose](https://github.com/containers/podman-compose).
+
+```bash
+pnpm install
+pnpm compose:up    # Builds and starts the website, the API and Redis
+pnpm compose:logs  # Shows what they are doing
+pnpm compose:down  # Stops everything
+```
+
+The first build takes a few minutes. Then open:
+
+| What | Address |
+| --- | --- |
+| Website | <http://localhost:5173> |
+| API | <http://localhost:3000/api/v1/timings?city=1> |
+| API docs | <http://localhost:3000/api/docs> |
+| Calendar feed | <http://localhost:3000/api/v1/ical/timings.ics?city=1&lang=en> |
+| Health check | <http://localhost:3000/healthz> |
+
+`127.0.0.1` works in place of `localhost`.
+
+### From Your Phone
+
+With `pnpm compose:up` running, start this too, until you press Ctrl+C:
+
+```bash
+pnpm dev:phone
+```
+
+It prints a "Network" address, such as `http://192.168.1.20:5174`: open it on a phone that is on the same Wi-Fi. If it doesn't load, the firewall of your computer is probably blocking Node.js.
+
+"Near me" and "Copy link" only work over HTTPS or on `localhost`. Google Calendar can't read a feed from your computer either, as Google's servers are the ones loading it.
+
+## Prayer Times in Your Calendar
+
+The website builds the link for you. To do it by hand, start from this one:
+
+```text
+https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=1&lang=en&alarm=10
+```
+
+| Parameter | Description | Default |
+| --- | --- | --- |
+| `city` | Identifier of the city, as listed by `/api/v1/timings/cities` | `1` (Rabat) |
+| `lang` | `ar`, `en`, `es` or `fr` | `ar` |
+| `alarm` | Minutes before a prayer to be reminded of it, from `0` to `60` | No reminders |
+| `sunrise` | Whether to include the sunrise | `false` |
+
+`/api/v1/ical/events.ics?lang=en` is the calendar of Ramadan, the Eids and the other notable dates.
+
+* **iPhone, iPad and Mac**: replace `https://` with `webcal://` and open the link. To keep the reminders, leave "Remove Alarms" off, or uncheck "Remove: Alerts" on a Mac.
+* **Android**: open [Google Calendar](https://calendar.google.com/calendar/r/settings/addbyurl) on a computer, paste the link under "From URL", then turn the calendar on in the settings of the app. Google refreshes it about once a day and ignores the reminders of a feed: set them for the calendar in the app.
+
+## API
+
+| Route | Description |
+| --- | --- |
+| `/api/v1/timings` | Prayer times of a day |
+| `/api/v1/timings/next` | Next prayer, and how long is left until it |
+| `/api/v1/timings/month` | Prayer times of a month |
+| `/api/v1/timings/cities` | Cities, by name (`q`) or from the nearest to the farthest (`near`) |
+| `/api/v1/date` | A date in both calendars |
+| `/api/v1/date/convert` | Conversion between the calendars |
+| `/api/v1/date/events` | Notable dates of a year |
+| `/api/v1/calendar` | Months and years of the Hijri calendar |
+| `/api/v1/qibla` | Direction of the Kaaba, from a city or from a position |
+| `/api/v1/ical/timings.ics` | Calendar feed of the prayer times |
+| `/api/v1/ical/events.ics` | Calendar feed of the notable dates |
+| `/healthz` | Health check |
+
+Every address can send 120 requests per minute to each route, and up to 20 of them within a second. Calendar feeds have a higher limit of their own. Responses say how long they can be reused through `Cache-Control`.
+
+## Hosting the API
+
+[`infra/compose.yaml`](infra/compose.yaml) is all a server needs: it runs the released image along with Redis, and there is nothing to build.
+
+**With Portainer**, add a stack, pick "Repository", then fill in:
+
+| Field | Value |
+| --- | --- |
+| Repository URL | `https://github.com/eoussama/2ndPillar` |
+| Compose path | `infra/compose.yaml` |
+
+**With a terminal**, from a copy of this repo:
+
+```bash
+podman compose -f infra/compose.yaml up --detach
+```
+
+These are the environment variables you may need, and [`.env.example`](.env.example) lists the others. In a terminal, put them in a `.env` file and add `--env-file .env` right after `podman compose`.
+
+| Variable | When to set it |
+| --- | --- |
+| `API_TRUST_PROXY` | Set it to `1` behind a reverse proxy, or to how many there are. Without it, all your visitors share the limits of a single address. |
+| `API_BIND` | The API only answers on `127.0.0.1` by default. Set it to `0.0.0.0` if your reverse proxy runs in a container or on another machine. |
+| `API_PORT` | The API uses port `3000` by default. |
+| `TAG` | Set it to a release, such as `1.0.0`, to stay on it instead of following the latest. |
+
+To update, pull the image again: "Pull and redeploy" with "Re-pull image and redeploy" in Portainer, or `podman compose -f infra/compose.yaml pull` before starting it again.
+
+The API doesn't start without Redis, which keeps the data of the ministry and counts the requests. If Redis stops later on, the API keeps answering from its memory.
+
+## Working on the Code
+
+To see your changes as you make them, run the code directly instead of `pnpm compose:up`. The addresses are the same:
+
+```bash
+pnpm dev:redis  # Starts Redis in the background, once
+pnpm dev        # Starts the API and the website, until you press Ctrl+C
+```
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev:api`, `pnpm dev:web` | Starts only the API, or only the website |
+| `pnpm check` | Everything the CI checks, besides the container and the end-to-end tests |
+| `pnpm fix` | Fixes what the linter can |
+| `pnpm e2e` | Tests the build of the API against a real Redis |
+| `pnpm site` | Builds the website and the docs into `dist/apps/web`, as they get published |
+
+The code is split into the [API](apps/api), the [website](apps/web), [what they share](libs/core) and [what reads the data of the ministry](libs/adhan). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change.
+
+## Credits
+
+* Prayer times and Hijri month starts: [Moroccan Ministry of Habous and Islamic Affairs](https://www.habous.gov.ma).
+* Coordinates of the cities: [GeoNames](https://www.geonames.org), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Support
+
+This is free and will stay free. If you want to support it, you can [leave a tip](https://to.ouss.es/tip).
+
+## License
+
+This repo is under the [MIT License](LICENSE).
 
 ## Get in Touch
 
-For any inquiries, or suggestions, or if you want to collaborate with us, feel free to reach out via: oussama.essamadi@gmail.com. May Allah reward you for your contributions and support!
+A question, an idea, or you want to help? Write to me at [hi@ouss.es](https://to.ouss.es/mail). May Allah reward you for your help!
