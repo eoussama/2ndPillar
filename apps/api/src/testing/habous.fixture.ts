@@ -64,7 +64,7 @@ export function buildMonth(year = 2026, month = 12, length = 31): THabousMonth {
     month,
     timezone: "GMT",
     cities: [
-      { id: 1, name: "الرباط", days: days(5) },
+      { id: 14, name: "طنجة", days: days(5) },
       { id: 94, name: "تاهلة", days: days(6) },
     ],
   };

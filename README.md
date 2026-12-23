@@ -38,9 +38,9 @@ The first build takes a few minutes. Then open:
 | What | Address |
 | --- | --- |
 | Website | <http://localhost:5173> |
-| API | <http://localhost:3000/api/v1/timings?city=1> |
+| API | <http://localhost:3000/api/v1/timings?city=14> |
 | API docs | <http://localhost:3000/api/docs> |
-| Calendar feed | <http://localhost:3000/api/v1/ical/timings.ics?city=1&lang=en> |
+| Calendar feed | <http://localhost:3000/api/v1/ical/timings.ics?city=14&lang=en> |
 | Health check | <http://localhost:3000/healthz> |
 
 `127.0.0.1` works in place of `localhost`.
@@ -62,12 +62,12 @@ It prints a "Network" address, such as `http://192.168.1.20:5174`: open it on a 
 The website builds the link for you. To do it by hand, start from this one:
 
 ```text
-https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=1&lang=en&alarm=10
+https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=14&lang=en&alarm=10
 ```
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `city` | Identifier of the city, as listed by `/api/v1/timings/cities` | `1` (Rabat) |
+| `city` | Identifier of the city, as listed by `/api/v1/timings/cities` | `14` (Tangier) |
 | `lang` | `ar`, `en`, `es` or `fr` | `ar` |
 | `alarm` | Minutes before a prayer to be reminded of it, from `0` to `60` | No reminders |
 | `sunrise` | Whether to include the sunrise | `false` |

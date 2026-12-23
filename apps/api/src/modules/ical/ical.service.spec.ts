@@ -37,13 +37,13 @@ describe("icalService", () => {
 
   describe("getTimings", () => {
     it("should place every prayer of the month at its time", async () => {
-      const events = eventsOf(await service.getTimings({ city: 1, lang: Language.English }));
+      const events = eventsOf(await service.getTimings({ city: 14, lang: Language.English }));
 
       expect(events.length).toEqual(31 * 5);
       expect(events.slice(0, 5).map(event => event.summary)).toEqual(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]);
       expect(events[0].startDate.toJSDate()).toEqual(new Date(Date.UTC(2026, 11, 1, 5, 1)));
       expect(events[0].endDate.toJSDate()).toEqual(new Date(Date.UTC(2026, 11, 1, 5, 16)));
-      expect(events[0].location).toEqual("Rabat");
+      expect(events[0].location).toEqual("Tangier");
       expect(events[0].description).toEqual("21 Jumada al-Akhirah 1448");
     });
 
@@ -95,7 +95,7 @@ describe("icalService", () => {
       const ids = eventsOf(await service.getTimings({ lang: Language.English, sunrise: true })).map(event => event.uid);
 
       expect(new Set(ids).size).toEqual(31 * 6);
-      expect(ids[0]).toEqual("2026-12-01-fajr-1@2ndpillar");
+      expect(ids[0]).toEqual("2026-12-01-fajr-14@2ndpillar");
     });
 
     it("should include the following month once it is published", async () => {

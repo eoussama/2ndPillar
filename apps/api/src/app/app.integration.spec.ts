@@ -170,17 +170,17 @@ describe("app", () => {
       const { status, body } = await json("/api/v1/timings/month");
 
       expect(status).toEqual(200);
-      expect(body.result.city.id).toEqual(1);
+      expect(body.result.city.id).toEqual(14);
       expect(body.result.days.length).toEqual(31);
     });
 
     it("should list the cities", async () => {
       expect((await json("/api/v1/timings/cities")).body.result).toEqual([
         {
-          id: 1,
-          name: "الرباط",
-          names: { ar: "الرباط", en: "Rabat", es: "Rabat", fr: "Rabat" },
-          coordinates: { latitude: expect.closeTo(34.01, 1), longitude: expect.closeTo(-6.83, 1) },
+          id: 14,
+          name: "طنجة",
+          names: { ar: "طنجة", en: "Tangier", es: "Tánger", fr: "Tanger" },
+          coordinates: { latitude: expect.closeTo(35.77, 1), longitude: expect.closeTo(-5.8, 1) },
         },
         expect.objectContaining({ id: 94, name: "تاهلة" }),
       ]);
@@ -191,7 +191,7 @@ describe("app", () => {
       const near = await json("/api/v1/timings/cities?near=34,-4.5");
 
       expect(search.body.result.map((city: { id: number }) => city.id)).toEqual([94]);
-      expect(near.body.result.map((city: { id: number }) => city.id)).toEqual([94, 1]);
+      expect(near.body.result.map((city: { id: number }) => city.id)).toEqual([94, 14]);
       expect(near.body.result[0].distance).toBeCloseTo(9, 0);
     });
 
@@ -237,9 +237,9 @@ describe("app", () => {
     });
 
     it("should get the direction from a city", async () => {
-      const { body } = await json("/api/v1/qibla?city=1");
+      const { body } = await json("/api/v1/qibla?city=14");
 
-      expect(body.result.city.names.en).toEqual("Rabat");
+      expect(body.result.city.names.en).toEqual("Tangier");
       expect(body.result.direction).toBeGreaterThan(90);
       expect(body.result.direction).toBeLessThan(100);
     });
@@ -255,7 +255,7 @@ describe("app", () => {
 
   describe("calendar feeds", () => {
     it("should send a calendar rather than a wrapped response", async () => {
-      const { status, headers, type, body } = await request("/api/v1/ical/timings.ics?city=1&lang=en");
+      const { status, headers, type, body } = await request("/api/v1/ical/timings.ics?city=14&lang=en");
 
       expect(status).toEqual(200);
       expect(type).toEqual("text/calendar; charset=utf-8");
@@ -264,7 +264,7 @@ describe("app", () => {
     });
 
     it("should not send a calendar that has not changed again", async () => {
-      for (const path of ["/api/v1/ical/timings.ics?city=1", "/api/v1/ical/events.ics"]) {
+      for (const path of ["/api/v1/ical/timings.ics?city=14", "/api/v1/ical/events.ics"]) {
         const etag = (await request(path)).headers.get("etag") ?? "";
 
         expect(etag).not.toEqual("");
@@ -292,7 +292,7 @@ describe("app", () => {
     });
 
     it("should follow the options", async () => {
-      const { body } = await request("/api/v1/ical/timings.ics?city=1&lang=fr&alarm=10&sunrise=true");
+      const { body } = await request("/api/v1/ical/timings.ics?city=14&lang=fr&alarm=10&sunrise=true");
       const events = new ICAL.Component(ICAL.parse(body)).getAllSubcomponents("vevent");
 
       expect(events.length).toEqual(31 * 6);

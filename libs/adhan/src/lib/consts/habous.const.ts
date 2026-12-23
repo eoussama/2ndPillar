@@ -16,9 +16,9 @@ export const HABOUS_HIJRI_PATH = "data/hijri.js";
 
 /**
  * @description
- * Identifier of the default city, Rabat.
+ * Identifier of the default city, Tangier.
  */
-export const HABOUS_DEFAULT_CITY = 1;
+export const HABOUS_DEFAULT_CITY = 14;
 
 /**
  * @description

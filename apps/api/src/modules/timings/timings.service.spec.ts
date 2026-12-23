@@ -33,13 +33,13 @@ describe("timingsService", () => {
   describe("getCities", () => {
     it("should list the cities of the current month", async () => {
       expect(await service.getCities()).toEqual([
-        expect.objectContaining({ id: 1, name: "الرباط" }),
+        expect.objectContaining({ id: 14, name: "طنجة" }),
         expect.objectContaining({ id: 94, name: "تاهلة" }),
       ]);
     });
 
     it("should search the cities by name", async () => {
-      expect((await service.getCities("rab")).map(city => city.id)).toEqual([1]);
+      expect((await service.getCities("tan")).map(city => city.id)).toEqual([14]);
       expect((await service.getCities("تاهله")).map(city => city.id)).toEqual([94]);
       expect(await service.getCities("atlantis")).toEqual([]);
     });
@@ -47,7 +47,7 @@ describe("timingsService", () => {
     it("should sort the cities by distance", async () => {
       const cities = await service.getCities(undefined, { latitude: 34, longitude: -4.5 });
 
-      expect(cities.map(city => city.id)).toEqual([94, 1]);
+      expect(cities.map(city => city.id)).toEqual([94, 14]);
       expect(cities[0]).toHaveProperty("distance", expect.closeTo(9, 0));
     });
 
@@ -81,10 +81,10 @@ describe("timingsService", () => {
   });
 
   describe("getDay", () => {
-    it("should get the prayer times of Rabat for the current date by default", async () => {
+    it("should get the prayer times of Tangier for the current date by default", async () => {
       const timings = await service.getDay();
 
-      expect(timings.city).toMatchObject({ id: 1, name: "الرباط", names: { fr: "Rabat" } });
+      expect(timings.city).toMatchObject({ id: 14, name: "طنجة", names: { fr: "Tanger" } });
       expect(timings.timezone).toEqual("GMT");
       expect(timings.date.gregorian.date).toEqual("2026-12-23");
       expect(timings.date.hijri.date).toEqual("1448-07-13");
@@ -109,17 +109,17 @@ describe("timingsService", () => {
     });
 
     it("should report a date that is not published", async () => {
-      await expect(service.getDay(1, "2027-01-05")).rejects.toThrow("Prayer times of 2027-01 are not published");
+      await expect(service.getDay(14, "2027-01-05")).rejects.toThrow("Prayer times of 2027-01 are not published");
     });
 
     it("should report a day that is not published yet", async () => {
       getMonth.mockResolvedValue(buildMonth(2026, 12, 20));
 
-      await expect(service.getDay(1, "2026-12-23")).rejects.toThrow("Prayer times of 2026-12-23 are not published yet");
+      await expect(service.getDay(14, "2026-12-23")).rejects.toThrow("Prayer times of 2026-12-23 are not published yet");
     });
 
     it("should reject a date that does not exist", async () => {
-      await expect(service.getDay(1, "2026-12-32")).rejects.toThrow(BadRequestException);
+      await expect(service.getDay(14, "2026-12-32")).rejects.toThrow(BadRequestException);
     });
 
     it("should let other failures through", async () => {
@@ -133,7 +133,7 @@ describe("timingsService", () => {
     it("should get the next prayer of the day", async () => {
       const next = await service.getNext();
 
-      expect(next).toMatchObject({ prayer: "dhuhr", time: "12:23", name: { en: "Dhuhr" }, city: { id: 1 } });
+      expect(next).toMatchObject({ prayer: "dhuhr", time: "12:23", name: { en: "Dhuhr" }, city: { id: 14 } });
       expect(next.timestamp).toEqual(Date.UTC(2026, 11, 23, 12, 23) / 1000);
       expect(next.secondsLeft).toEqual((60 + 53) * 60);
     });
@@ -169,10 +169,10 @@ describe("timingsService", () => {
   });
 
   describe("getMonth", () => {
-    it("should get the timing table of Rabat for the current month by default", async () => {
+    it("should get the timing table of Tangier for the current month by default", async () => {
       const table = await service.getMonth();
 
-      expect(table.city).toMatchObject({ id: 1, name: "الرباط" });
+      expect(table.city).toMatchObject({ id: 14, name: "طنجة" });
       expect(table.timezone).toEqual("GMT");
       expect(table.year).toEqual(2026);
       expect(table.month).toEqual({ number: 12, name: { ar: "دجنبر", en: "December", es: "Diciembre", fr: "Décembre" } });
@@ -196,8 +196,8 @@ describe("timingsService", () => {
     });
 
     it("should default the year and the month separately", async () => {
-      await expect(service.getMonth(1, undefined, 11)).rejects.toThrow("Prayer times of 2026-11 are not published");
-      await expect(service.getMonth(1, 2027)).rejects.toThrow("Prayer times of 2027-12 are not published");
+      await expect(service.getMonth(14, undefined, 11)).rejects.toThrow("Prayer times of 2026-11 are not published");
+      await expect(service.getMonth(14, 2027)).rejects.toThrow("Prayer times of 2027-12 are not published");
     });
 
     it("should report a city that does not exist", async () => {

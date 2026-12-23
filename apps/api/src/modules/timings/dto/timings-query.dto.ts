@@ -26,7 +26,7 @@ function toPosition(value: unknown): unknown {
 
 export class CityQueryDto {
   @ApiPropertyOptional({
-    description: "Identifier of the city, as listed by the cities route. Defaults to Rabat.",
+    description: "Identifier of the city, as listed by the cities route. Defaults to Tangier.",
     default: HABOUS_DEFAULT_CITY,
     example: 14,
   })
