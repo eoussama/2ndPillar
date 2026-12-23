@@ -1,19 +1,20 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { HIJRI_MAX_YEAR, HIJRI_MIN_YEAR } from "@2ndpillar/core";
+import { ApiPropertyOptional } from "@nestjs/swagger";
 
-import { HIJRI_MAX_YEAR, HIJRI_MIN_YEAR } from '@eoussama/core';
+import { IsInt, IsOptional, Max, Min } from "class-validator";
+import { ToNumber } from "../../../core";
+
+
 
 export class EventsQueryDto {
-
   @ApiPropertyOptional({
-    description: 'Hijri year, defaults to the current one.',
+    description: "Hijri year, defaults to the current one.",
     minimum: HIJRI_MIN_YEAR,
     maximum: HIJRI_MAX_YEAR,
-    example: 1448
+    example: 1448,
   })
   @IsOptional()
-  @Type(() => Number)
+  @ToNumber()
   @IsInt()
   @Min(HIJRI_MIN_YEAR)
   @Max(HIJRI_MAX_YEAR)

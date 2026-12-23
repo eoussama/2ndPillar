@@ -1,44 +1,67 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-
+import type { THabousCity, THabousMonth } from "@2ndpillar/adhan";
+import type { TCity, TCityDistance, TCoordinates, TDayTimings, TNextPrayer, TTimingTable } from "@2ndpillar/core";
+import { findCity, HABOUS_DEFAULT_CITY, searchCities, sortCitiesByDistance, toCity, toPrayerTimes } from "@2ndpillar/adhan";
 import {
-  TCity,
-  TDateParts,
-  TDayTimings,
-  TTimingTable,
+  addMonths,
   formatDate,
   fromEpochDay,
+  getDayTimes,
+  parseTimezone,
   toEpochDay,
   toGregorianMonth,
-  toTarikh
-} from '@eoussama/core';
-import { HABOUS_DEFAULT_CITY, THabousCity, THabousMonth, findCity, toPrayerTimes } from '@eoussama/adhan';
+  toTarikh,
+  toTimestamp,
+} from "@2ndpillar/core";
+import { tryCatch } from "@eoussama/core";
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { settings } from "../../core";
+import { DateService } from "../date";
+import { HabousService } from "../habous";
 
-import { DateService } from '../date';
-import { HabousService } from '../habous';
 
 
+/**
+ * @description
+ * Gets the prayer times of the cities of Morocco.
+ */
 @Injectable()
 export class TimingsService {
-
-  //#region Constructor
+  // #region Constructor
 
   constructor(
     private readonly dateService: DateService,
-    private readonly habousService: HabousService
+    private readonly habousService: HabousService,
   ) { }
 
-  //#endregion
+  // #endregion
 
-  //#region Methods
+  // #region Methods
 
   /**
    * @description
    * Lists the cities prayer times are published for.
+   *
+   * @param query Only lists the cities whose name contains this text, in any language.
+   * @param near Sorts the cities from the nearest to the farthest of this position.
+   * @returns The cities, along with their distance when there is a position.
    */
-  async getCities(): Promise<TCity[]> {
+  async getCities(query?: string, near?: TCoordinates): Promise<Array<TCity | TCityDistance>> {
     const { cities } = await this.getLatestMonth();
+    const found = query ? searchCities(cities.map(toCity), query) : cities.map(toCity);
 
-    return cities.map(({ id, name }) => ({ id, name }));
+    return near ? sortCitiesByDistance(found, near) : found;
+  }
+
+  /**
+   * @description
+   * Gets a city.
+   *
+   * @param id The identifier of the city.
+   * @returns The city.
+   * @throws {NotFoundException} When the city does not exist.
+   */
+  async getCity(id: number): Promise<TCity> {
+    return toCity(this.findCity(await this.getLatestMonth(), id));
   }
 
   /**
@@ -47,25 +70,49 @@ export class TimingsService {
    *
    * @param id The identifier of the city.
    * @param date The Gregorian date (YYYY-MM-DD), defaults to the current date in Morocco.
-   *
+   * @returns The prayer times of the day.
    * @throws {NotFoundException} When the city does not exist or the date is not published.
    */
   async getDay(id: number = HABOUS_DEFAULT_CITY, date?: string): Promise<TDayTimings> {
-    const epochDay = this.dateService.parse(date);
-    const parts = fromEpochDay(epochDay);
-    const month = await this.getPublishedMonth(parts.year, parts.month);
-    const city = this.getCity(month, id);
-    const times = city.days[parts.day - 1];
+    return this.getPublishedDay(id, this.dateService.parse(date));
+  }
 
-    if (!times) {
-      throw new NotFoundException(`Prayer times of ${formatDate(parts)} are not published yet`);
+  /**
+   * @description
+   * Gets the next prayer of a city, which is the
+   * Fajr of the following day once the Isha has passed.
+   *
+   * @param id The identifier of the city.
+   * @returns The next prayer.
+   * @throws {NotFoundException} When the city does not exist or the date is not published.
+   */
+  async getNext(id: number = HABOUS_DEFAULT_CITY): Promise<TNextPrayer> {
+    const now = Math.floor(Date.now() / 1000);
+    const today = this.dateService.getToday();
+
+    for (const epochDay of [today, today + 1]) {
+      const day = await this.getPublishedDay(id, epochDay);
+      const offset = this.getOffset(day.timezone);
+
+      for (const { id: prayer, name, time } of getDayTimes(day)) {
+        const timestamp = toTimestamp(epochDay, time, offset);
+
+        if (prayer !== "sunrise" && timestamp > now) {
+          return {
+            city: day.city,
+            timezone: day.timezone,
+            prayer,
+            name,
+            date: day.date,
+            time,
+            timestamp,
+            secondsLeft: timestamp - now,
+          };
+        }
+      }
     }
 
-    return {
-      city: { id: city.id, name: city.name },
-      timezone: month.timezone,
-      ...toPrayerTimes(await this.dateService.getTarikh(epochDay), times)
-    };
+    throw new NotFoundException("The next prayer is not published yet");
   }
 
   /**
@@ -75,23 +122,66 @@ export class TimingsService {
    * @param id The identifier of the city.
    * @param year The Gregorian year, defaults to the current one.
    * @param month The Gregorian month, defaults to the current one.
-   *
+   * @returns The prayer times of every day of the month.
    * @throws {NotFoundException} When the city does not exist or the month is not published.
    */
   async getMonth(id: number = HABOUS_DEFAULT_CITY, year?: number, month?: number): Promise<TTimingTable> {
     const today = fromEpochDay(this.dateService.getToday());
     const target = { year: year ?? today.year, month: month ?? today.month };
-    const data = await this.getPublishedMonth(target.year, target.month);
-    const city = this.getCity(data, id);
-    const calendar = await this.dateService.getCalendar();
+    const [data, calendar] = await Promise.all([
+      this.getPublishedMonth(target.year, target.month),
+      this.dateService.getCalendar(),
+    ]);
+    const city = this.findCity(data, id);
     const start = toEpochDay(data.year, data.month, 1);
 
     return {
-      city: { id: city.id, name: city.name },
+      city: toCity(city),
       timezone: data.timezone,
       year: data.year,
       month: toGregorianMonth(data.month),
-      days: city.days.map((times, index) => toPrayerTimes(toTarikh(calendar, start + index), times))
+      days: city.days.map((times, index) => toPrayerTimes(toTarikh(calendar, start + index), times)),
+    };
+  }
+
+  /**
+   * @description
+   * Gets the offset of a time zone from UTC, in minutes. Morocco moves its clocks around
+   * Ramadan, so what is published along with the times comes before what is configured.
+   *
+   * @param timezone The time zone, as published.
+   * @returns The offset, in minutes.
+   */
+  getOffset(timezone: string): number {
+    return parseTimezone(timezone) ?? settings.utcOffset;
+  }
+
+  /**
+   * @description
+   * Gets the prayer times of a city for a date.
+   *
+   * @param id The identifier of the city.
+   * @param epochDay The date, as a number of days since 1970-01-01.
+   * @returns The prayer times of the day.
+   * @throws {NotFoundException} When the city does not exist or the date is not published.
+   */
+  private async getPublishedDay(id: number, epochDay: number): Promise<TDayTimings> {
+    const parts = fromEpochDay(epochDay);
+    const [month, calendar] = await Promise.all([
+      this.getPublishedMonth(parts.year, parts.month),
+      this.dateService.getCalendar(),
+    ]);
+    const city = this.findCity(month, id);
+    const times = city.days[parts.day - 1];
+
+    if (!times) {
+      throw new NotFoundException(`Prayer times of ${formatDate(parts)} are not published yet`);
+    }
+
+    return {
+      city: toCity(city),
+      timezone: month.timezone,
+      ...toPrayerTimes(toTarikh(calendar, epochDay), times),
     };
   }
 
@@ -101,53 +191,55 @@ export class TimingsService {
    *
    * @param year The Gregorian year.
    * @param month The Gregorian month, starting from 1.
-   *
+   * @returns The prayer times of every city.
    * @throws {NotFoundException} When the month is not published.
    */
   private async getPublishedMonth(year: number, month: number): Promise<THabousMonth> {
-    try {
-      return await this.habousService.getMonth(year, month);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        throw new NotFoundException(`Prayer times of ${formatDate({ year, month, day: 1 }).slice(0, 7)} are not published`);
-      }
+    const data = await this.habousService.getMonth(year, month);
 
-      throw error;
+    if (!data) {
+      throw new NotFoundException(`Prayer times of ${formatDate({ year, month, day: 1 }).slice(0, 7)} are not published`);
     }
+
+    return data;
   }
 
   /**
    * @description
    * Gets the latest published month, starting from the current one.
-   * The Ministry of Habous may publish a month a few days late.
+   * The Ministry of Habous may publish a month a few days late, or not be reachable.
+   *
+   * @returns The prayer times of every city.
    */
   private async getLatestMonth(): Promise<THabousMonth> {
     const today = fromEpochDay(this.dateService.getToday());
-    const previous: Pick<TDateParts, 'year' | 'month'> = today.month === 1
-      ? { year: today.year - 1, month: 12 }
-      : { year: today.year, month: today.month - 1 };
+    const previous = addMonths(today, -1);
 
-    try {
-      return await this.getPublishedMonth(today.year, today.month);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        return this.getPublishedMonth(previous.year, previous.month);
-      }
+    const [error, current] = await tryCatch(this.getPublishedMonth(today.year, today.month));
 
-      throw error;
+    if (current) {
+      return current;
     }
+
+    const [, latest] = await tryCatch(this.getPublishedMonth(previous.year, previous.month));
+
+    if (latest) {
+      return latest;
+    }
+
+    throw error;
   }
 
   /**
    * @description
-   * Gets a city of a month.
+   * Finds a city of a month.
    *
    * @param month The month.
    * @param id The identifier of the city.
-   *
+   * @returns The city, along with its prayer times.
    * @throws {NotFoundException} When the city does not exist.
    */
-  private getCity(month: THabousMonth, id: number): THabousCity {
+  private findCity(month: THabousMonth, id: number): THabousCity {
     const city = findCity(month, id);
 
     if (!city) {
@@ -157,5 +249,5 @@ export class TimingsService {
     return city;
   }
 
-  //#endregion
+  // #endregion
 }
