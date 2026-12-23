@@ -1,6 +1,8 @@
-import { TPrayerTimes, TTarikh } from '@eoussama/core';
+import type { TPrayerTimes, TTarikh } from "@2ndpillar/core";
 
-import { THabousTimes } from '../types';
+import type { THabousTimes } from "../types";
+
+
 
 /**
  * @description
@@ -8,6 +10,7 @@ import { THabousTimes } from '../types';
  *
  * @param date The Tarikh (Hijri and Gregorian) of the date.
  * @param times The times of the date.
+ * @returns The prayer times of the day.
  */
 export function toPrayerTimes(date: TTarikh, times: THabousTimes): TPrayerTimes {
   const { sunrise, ...prayers } = times;

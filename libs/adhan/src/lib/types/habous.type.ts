@@ -1,4 +1,6 @@
-import { TCity, TTimings } from '@eoussama/core';
+import type { TCity, TTimings } from "@2ndpillar/core";
+
+
 
 /**
  * @description
@@ -10,21 +12,21 @@ export type THabousTimes = TTimings & {
    * @description
    * Time of the sunrise.
    */
-  sunrise: string
-}
+  sunrise: string;
+};
 
 /**
  * @description
  * Times of a city for a whole month.
  */
-export type THabousCity = TCity & {
+export type THabousCity = Pick<TCity, "id" | "name"> & {
 
   /**
    * @description
    * Times of every day of the month, starting from the first one.
    */
-  days: THabousTimes[]
-}
+  days: THabousTimes[];
+};
 
 /**
  * @description
@@ -37,23 +39,23 @@ export type THabousMonth = {
    * @description
    * Gregorian year.
    */
-  year: number
+  year: number;
 
   /**
    * @description
    * Gregorian month, starting from 1.
    */
-  month: number
+  month: number;
 
   /**
    * @description
    * Time zone the times are expressed in.
    */
-  timezone: string
+  timezone: string;
 
   /**
    * @description
    * Times of every city.
    */
-  cities: THabousCity[]
-}
+  cities: THabousCity[];
+};

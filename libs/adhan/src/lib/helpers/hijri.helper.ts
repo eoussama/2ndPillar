@@ -1,4 +1,7 @@
-import { THijriAnchor, parseGregorianDate } from '@eoussama/core';
+import type { THijriAnchor } from "@2ndpillar/core";
+import { parseGregorianDate } from "@2ndpillar/core";
+
+
 
 /**
  * @description
@@ -8,19 +11,20 @@ import { THijriAnchor, parseGregorianDate } from '@eoussama/core';
  * Entries that do not have the expected shape are skipped.
  *
  * @param source The content of the script.
+ * @returns The announced month starts.
  */
 export function parseHijri(source: string): THijriAnchor[] {
-  const code = (source ?? '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\/\/.*$/gm, '');
+  const code = (source ?? "")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "");
 
   const anchors: THijriAnchor[] = [];
 
   for (const [entry] of code.matchAll(/\{[^{}]*\}/g)) {
     const start = /\bdebut\s*:\s*['"](\d{4}-\d{2}-\d{2})['"]/.exec(entry)?.[1];
-    const month = parseInt(/\bmois\s*:\s*(\d+)/.exec(entry)?.[1] ?? '', 10);
-    const year = parseInt(/\bannee\s*:\s*(\d+)/.exec(entry)?.[1] ?? '', 10);
-    const length = parseInt(/\bduree\s*:\s*(\d+)/.exec(entry)?.[1] ?? '', 10);
+    const month = parseInt(/\bmois\s*:\s*(\d+)/.exec(entry)?.[1] ?? "", 10);
+    const year = parseInt(/\bannee\s*:\s*(\d+)/.exec(entry)?.[1] ?? "", 10);
+    const length = parseInt(/\bduree\s*:\s*(\d+)/.exec(entry)?.[1] ?? "", 10);
 
     const valid = start !== undefined
       && parseGregorianDate(start) !== null
@@ -33,7 +37,7 @@ export function parseHijri(source: string): THijriAnchor[] {
         year,
         month,
         start,
-        length: length === 29 || length === 30 ? length : null
+        length: length === 29 || length === 30 ? length : null,
       });
     }
   }

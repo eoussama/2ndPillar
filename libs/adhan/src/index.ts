@@ -1,1 +1,1 @@
-export * from './lib/adhan';
+export * from "./lib/adhan";
