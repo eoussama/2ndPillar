@@ -207,8 +207,8 @@ export function Hijri(props: { today: TTodayQuery }) {
             {data => (
               <ol id="events">
                 <For each={data()}>
-                  {event => (
-                    <li>
+                  {(event, index) => (
+                    <li style={{ "--i": index() }}>
                       <Star />
                       <strong>{nameOf(event.name)}</strong>
                       {" "}

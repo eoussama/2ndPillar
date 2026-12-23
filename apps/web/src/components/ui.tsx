@@ -1,15 +1,16 @@
 import type { JSX } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import type { TQuery } from "../state/query";
-import { createSignal, For, Match, Show, Switch } from "solid-js";
+import { createSignal, For, Match, onSettled, Show, Switch } from "solid-js";
 import { RequestError } from "../api";
+import { reveal } from "../motion";
 import { t } from "../text";
 
 
 
 /**
  * @description
- * A part of the page, whose title is in the margin.
+ * A part of the page, whose title is in the margin and which shows up once it is scrolled to.
  *
  * @param props Its properties.
  * @param props.id Its identifier.
@@ -18,8 +19,12 @@ import { t } from "../text";
  * @returns The part.
  */
 export function Section(props: { id: string; title: string; children: JSX.Element }) {
+  let section!: HTMLElement;
+
+  onSettled(() => reveal(section));
+
   return (
-    <section id={props.id} aria-labelledby={`${props.id}-title`}>
+    <section ref={section} id={props.id} aria-labelledby={`${props.id}-title`}>
       <h2 id={`${props.id}-title`}>{props.title}</h2>
       <div class="content">{props.children}</div>
     </section>

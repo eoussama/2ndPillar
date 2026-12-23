@@ -82,6 +82,8 @@ const en = {
   apiText: "Everything on this page comes from an open API: no key, no account. Its documentation lets you try every route.",
   apiDocs: "Read the documentation",
   apiSource: "Browse the source code",
+  support: "Support",
+  supportText: "This stays free, with no ads, for everyone. If it helps you, you can help me keep it going.",
   tip: "Support the project",
   credits: "Times and month starts: Ministry of Habous and Islamic Affairs of Morocco. Coordinates: GeoNames, CC BY 4.0.",
 
@@ -181,6 +183,8 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiText: "كل ما في هذه الصفحة يأتي من واجهة برمجية مفتوحة: بلا مفتاح ولا حساب. وتتيح لك وثائقها تجربة جميع المسارات.",
     apiDocs: "اقرأ الوثائق",
     apiSource: "تصفح الشفرة المصدرية",
+    support: "الدعم",
+    supportText: "سيبقى هذا الموقع مجانيًا وبلا إعلانات للجميع. وإن نفعك، فيمكنك مساعدتي على الاستمرار فيه.",
     tip: "ادعم المشروع",
     credits: "المواقيت وبدايات الشهور: وزارة الأوقاف والشؤون الإسلامية بالمغرب. الإحداثيات: GeoNames، CC BY 4.0.",
 
@@ -267,6 +271,8 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiText: "كلشي اللي ف هاد الصفحة جاي من واجهة برمجية مفتوحة: بلا مفتاح وبلا حساب. والوثائق ديالها كيخليوك تجرب كل مسار.",
     apiDocs: "قرا الوثائق",
     apiSource: "شوف الكود",
+    support: "الدعم",
+    supportText: "هاد الموقع غادي يبقى فابور وبلا إشهار لكلشي. وإلا نفعك، تقدر تعاوني باش نكمل فيه.",
     tip: "عاون المشروع",
     credits: "الأوقات وبدايات الشهور: وزارة الأوقاف والشؤون الإسلامية ف المغرب. الإحداثيات: GeoNames، CC BY 4.0.",
 
@@ -353,6 +359,8 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiText: "Tout ce que montre cette page vient d’une API ouverte : sans clé ni compte. Sa documentation permet d’essayer chaque route.",
     apiDocs: "Lire la documentation",
     apiSource: "Parcourir le code source",
+    support: "Soutenir",
+    supportText: "Ce site reste gratuit et sans publicité, pour tout le monde. S’il vous est utile, vous pouvez m’aider à le faire durer.",
     tip: "Soutenir le projet",
     credits: "Horaires et débuts de mois : ministère des Habous et des Affaires islamiques du Maroc. Coordonnées : GeoNames, CC BY 4.0.",
 
@@ -439,6 +447,8 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiText: "Todo lo que muestra esta página viene de una API abierta: sin clave ni cuenta. Su documentación permite probar cada ruta.",
     apiDocs: "Leer la documentación",
     apiSource: "Explorar el código fuente",
+    support: "Apoyar",
+    supportText: "Esta web seguirá siendo gratis y sin anuncios para todos. Si te sirve, puedes ayudarme a mantenerlo.",
     tip: "Apoyar el proyecto",
     credits: "Horarios e inicios de mes: Ministerio de Habús y Asuntos Islámicos de Marruecos. Coordenadas: GeoNames, CC BY 4.0.",
 

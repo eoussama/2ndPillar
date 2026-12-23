@@ -1,7 +1,9 @@
-import { createEffect, For, onSettled } from "solid-js";
+import type { TPreferences } from "../preferences";
+import { createEffect, flush, For, onSettled } from "solid-js";
 import logo from "../assets/logo.webp";
 import { API_URL, DOCS_URL } from "../config";
 import { getDirection, PAGE_LANGUAGES } from "../i18n";
+import { change, reveal } from "../motion";
 import { preferences, setPreferences, THEMES } from "../preferences";
 import { startClock } from "../state/clock";
 import { createToday } from "../state/today";
@@ -16,6 +18,7 @@ import { CopyButton, LanguageSelect, Section } from "./ui";
 
 
 
+const TIP_URL = "https://to.ouss.es/tip";
 const THEME_NAMES = { auto: "themeAuto", light: "themeLight", dark: "themeDark" } as const;
 
 /**
@@ -28,7 +31,16 @@ export function App() {
   const today = createToday(() => preferences().city);
   const example = () => getUrl(API_URL, "timings/next", { city: preferences().city }).href;
 
+  let footer!: HTMLElement;
+
+  // The page is another one right away, for the browser to move from what it was.
+  const restyle = (changes: Partial<TPreferences>, from?: Element) => change(() => {
+    setPreferences(changes);
+    flush();
+  }, from);
+
   onSettled(startClock);
+  onSettled(() => reveal(footer));
 
   createEffect(() => ({ lang: lang(), title: t("pageTitle") }), (page) => {
     document.documentElement.lang = page.lang;
@@ -57,13 +69,17 @@ export function App() {
           <span>{t("name")}</span>
         </a>
         <div class="settings">
-          <LanguageSelect id="language" names={PAGE_LANGUAGES} value={lang()} label={t("language")} onPick={picked => setPreferences({ lang: picked })} />
+          <a id="support-link" class="pill" href="#support" aria-label={t("support")}>
+            <i class="icon heart" aria-hidden="true" />
+            <span>{t("support")}</span>
+          </a>
+          <LanguageSelect id="language" names={PAGE_LANGUAGES} value={lang()} label={t("language")} onPick={picked => restyle({ lang: picked })} />
           <select
             id="theme"
             value={preferences().theme}
             aria-label={t("theme")}
             title={t("theme")}
-            onChange={({ currentTarget }) => setPreferences({ theme: THEMES.find(theme => theme === currentTarget.value) ?? "auto" })}
+            onChange={({ currentTarget }) => restyle({ theme: THEMES.find(theme => theme === currentTarget.value) ?? "auto" }, currentTarget)}
           >
             <For each={THEMES}>{theme => <option value={theme}>{t(THEME_NAMES[theme])}</option>}</For>
           </select>
@@ -91,12 +107,20 @@ export function App() {
             <a href="https://github.com/eoussama/2ndPillar">{t("apiSource")}</a>
           </p>
         </Section>
+        <Section id="support" title={t("support")}>
+          <div class="card">
+            <p class="lead">{t("supportText")}</p>
+            <a id="tip" class="button" href={TIP_URL}>
+              <i class="icon heart" aria-hidden="true" />
+              {t("tip")}
+            </a>
+          </div>
+        </Section>
       </main>
 
-      <footer>
+      <footer ref={footer}>
         <p>{t("tagline")}</p>
         <p>{t("credits")}</p>
-        <p><a href="https://to.ouss.es/tip">{t("tip")}</a></p>
       </footer>
     </>
   );

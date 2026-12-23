@@ -133,8 +133,8 @@ export function Month(props: { today: TTodayQuery }) {
               </thead>
               <tbody>
                 <For each={data().days} keyed={day => day.date.gregorian.date}>
-                  {day => (
-                    <tr class={{ today: day().date.gregorian.date === current(), friday: day().date.gregorian.day.weekDay === FRIDAY }}>
+                  {(day, index) => (
+                    <tr style={{ "--i": index() }} class={{ today: day().date.gregorian.date === current(), friday: day().date.gregorian.day.weekDay === FRIDAY }}>
                       <th scope="row">
                         <span class="week-day">{name(day().date.gregorian.day.name)}</span>
                         {` ${day().date.gregorian.day.monthDay}`}

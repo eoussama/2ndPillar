@@ -37,7 +37,7 @@ export function Qibla() {
               <text x="118" y="6">{t("east")}</text>
               <text y="124">{t("south")}</text>
               <text x="-118" y="6">{t("west")}</text>
-              <g id="needle" transform={`rotate(${data().direction})`}>
+              <g id="needle" style={{ "--direction": `${data().direction}deg` }}>
                 <path class="ray" d="M0 0V-62" />
                 <rect class="kaaba" x="-11" y="-86" width="22" height="22" rx="1.5" />
                 <path class="band" d="M-11 -79H11" />

@@ -37,7 +37,7 @@ export function Hero(props: { today: TTodayQuery }) {
                 <p class="headline" role="timer">
                   <strong>{nameOf(next().name)}</strong>
                   {" "}
-                  <span>{t("timeLeft", { time: left() })}</span>
+                  <Show when={left()} keyed>{time => <span>{t("timeLeft", { time })}</span>}</Show>
                 </p>
               )}
             </Show>
