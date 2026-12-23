@@ -1,0 +1,31 @@
+{
+  "name": "web",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "apps/web/src",
+  "projectType": "application",
+  "tags": [],
+  "targets": {
+    "serve": {
+      "command": "vite serve apps/web --configLoader native",
+      "continuous": true
+    },
+    "serve-phone": {
+      "command": "vite serve apps/web --configLoader native --host --port 5174 --bypass-lock",
+      "continuous": true
+    },
+    "build": {
+      "command": "vite build apps/web --configLoader native",
+      "cache": true,
+      "inputs": ["production", "^production", { "env": "VITE_API_URL" }],
+      "outputs": ["{workspaceRoot}/dist/apps/web"]
+    },
+    "container-build": {
+      "command": "podman build -f infra/Containerfile --target website -t eoussama/2ndpillar-website:dev .",
+      "dependsOn": [{ "projects": ["api"], "target": "container-build" }]
+    },
+    "compose-up": {
+      "command": "podman compose -f infra/compose.yaml -f infra/compose.dev.yaml up --detach",
+      "dependsOn": ["container-build"]
+    }
+  }
+}

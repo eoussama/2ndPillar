@@ -1,0 +1,58 @@
+import { Language } from "@2ndpillar/core";
+import { formatDuration, formatUnit, isLanguage, pickLanguage, STRINGS, translate } from ".";
+
+
+
+const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+
+describe("i18n", () => {
+  it("should have the same placeholders in every language", () => {
+    for (const lang of [Language.Arabic, Language.French, Language.Spanish]) {
+      for (const [key, text] of Object.entries(STRINGS.en)) {
+        const translation = STRINGS[lang][key as keyof typeof STRINGS.en];
+
+        expect({ key, placeholders: placeholders(translation) }).toEqual({ key, placeholders: placeholders(text) });
+        expect(translation.trim()).not.toEqual("");
+      }
+    }
+  });
+
+  it("should pick the first supported language", () => {
+    expect(pickLanguage(["de-DE", "fr-MA", "ar"])).toEqual(Language.French);
+    expect(pickLanguage(["AR-ma"])).toEqual(Language.Arabic);
+    expect(pickLanguage(["de"])).toEqual(Language.English);
+    expect(pickLanguage([])).toEqual(Language.English);
+  });
+
+  it("should not mistake what every object has for a language", () => {
+    expect(isLanguage("toString")).toBe(false);
+    expect(isLanguage(null)).toBe(false);
+    expect(isLanguage("ar")).toBe(true);
+  });
+
+  it("should fill the placeholders", () => {
+    expect(translate(Language.English, "timeLeft", { time: "1 hr" })).toEqual("in 1 hr");
+    expect(translate(Language.French, "reminderBefore", { time: "10 minutes" })).toEqual("10 minutes avant");
+    expect(translate(Language.English, "timeLeft")).toEqual("in {time}");
+  });
+
+  it("should format durations", () => {
+    expect(formatDuration(Language.English, 5_000)).toEqual("1 hr 23 min");
+    expect(formatDuration(Language.English, 3_600)).toEqual("1 hr");
+    expect(formatDuration(Language.English, 60)).toEqual("1 min");
+    expect(formatDuration(Language.English, 59.9)).toMatch(/^59 sec/);
+    expect(formatDuration(Language.English, -3)).toMatch(/^0 sec/);
+  });
+
+  it("should write quantities in full", () => {
+    expect([2, 5].map(count => formatUnit(Language.English, count, "day"))).toEqual(["2 days", "5 days"]);
+    expect([2, 5, 15].map(count => formatUnit(Language.Arabic, count, "day"))).toEqual(["يومين", "5 أيام", "15 يومًا"]);
+    expect([5, 30].map(count => formatUnit(Language.Arabic, count, "minute"))).toEqual(["5 دقائق", "30 دقيقة"]);
+    expect([2, 3, 10].map(count => formatUnit(Language.Arabic, count, "second"))).toEqual(["ثانيتين", "3 ثوان", "10 ثوان"]);
+  });
+
+  it("should write Arabic with Western digits", () => {
+    expect(formatDuration(Language.Arabic, 5_000)).toEqual("ساعة و23 دقيقة");
+    expect(formatDuration(Language.Arabic, 7_320)).toEqual("ساعتين ودقيقتين");
+  });
+});

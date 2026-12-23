@@ -1,0 +1,84 @@
+import type { Language } from "@2ndpillar/core";
+import type { TNullable } from "@eoussama/core";
+import { getUrl } from "./url";
+
+
+
+/**
+ * @description
+ * Options of the calendar of the prayer times.
+ */
+export type TFeedOptions = {
+
+  /**
+   * @description
+   * Identifier of the city.
+   */
+  city: number;
+
+  /**
+   * @description
+   * Language of the calendar.
+   */
+  lang: Language;
+
+  /**
+   * @description
+   * Number of minutes before a prayer to be reminded of it, null for no reminders.
+   */
+  alarm: TNullable<number>;
+
+  /**
+   * @description
+   * Whether to include the sunrise.
+   */
+  sunrise: boolean;
+};
+
+/**
+ * @description
+ * Gets the address of the calendar of the prayer times.
+ *
+ * @param api The address of the API.
+ * @param options The options of the calendar.
+ * @returns The address, without the options that are left to their default value.
+ */
+export function getTimingsFeed(api: string, options: TFeedOptions): string {
+  const { city, lang, alarm, sunrise } = options;
+
+  return getUrl(api, "ical/timings.ics", { city, lang, alarm, sunrise: sunrise || null }).href;
+}
+
+/**
+ * @description
+ * Gets the address of the calendar of the notable dates.
+ *
+ * @param api The address of the API.
+ * @param lang The language of the calendar.
+ * @returns The address.
+ */
+export function getEventsFeed(api: string, lang: Language): string {
+  return getUrl(api, "ical/events.ics", { lang }).href;
+}
+
+/**
+ * @description
+ * Turns the address of a calendar into one that opens the calendar application.
+ *
+ * @param feed The address of the calendar.
+ * @returns The address.
+ */
+export function toWebcal(feed: string): string {
+  return feed.replace(/^https?:/, "webcal:");
+}
+
+/**
+ * @description
+ * Turns the address of a calendar into one that adds it to Google Calendar.
+ *
+ * @param feed The address of the calendar.
+ * @returns The address.
+ */
+export function toGoogle(feed: string): string {
+  return `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(toWebcal(feed))}`;
+}
