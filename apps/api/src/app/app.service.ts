@@ -1,28 +1,31 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import type { TIndex } from "../core";
+import { Injectable } from "@nestjs/common";
+import { settings } from "../core";
 
-import { TIndex } from '../core';
 
 
+/**
+ * @description
+ * Describes the API.
+ */
 @Injectable()
 export class AppService {
+  // #region Methods
 
-  //#region Constructor
-
-  constructor(private readonly configService: ConfigService) { }
-
-  //#endregion
-
-  //#region Methods
-
+  /**
+   * @description
+   * Gets what the API is.
+   *
+   * @returns The index of the API.
+   */
   index(): TIndex {
     return {
-      description: 'إِنَّ ٱلصَّلَوٰةَ كَانَتۡ عَلَى ٱلۡمُؤۡمِنِينَ كِتَٰبٗا مَّوۡقُوتٗا',
-      version: this.configService.get('API_VERSION'),
-      home: 'https://github.com/eoussama/2ndPillar',
-      name: 'The Second Pillar',
-    }
+      description: "إِنَّ ٱلصَّلَوٰةَ كَانَتۡ عَلَى ٱلۡمُؤۡمِنِينَ كِتَٰبٗا مَّوۡقُوتٗا",
+      version: settings.version,
+      home: "https://github.com/eoussama/2ndPillar",
+      name: "The Second Pillar",
+    };
   }
 
-  //#endregion
+  // #endregion
 }
