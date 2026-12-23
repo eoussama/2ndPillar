@@ -1,5 +1,8 @@
-import { TError } from "./error.type"
-import { TNullable } from "./nullable.type"
+import type { TNullable } from "@eoussama/core";
+
+import type { TApiError } from "./error.type";
+
+
 
 /**
  * @description
@@ -11,17 +14,17 @@ export type TResponse<T = unknown> = {
    * @description
    * Whether the request succeeded.
    */
-  success: boolean
+  success: boolean;
 
   /**
    * @description
    * The error, null on success.
    */
-  error: TNullable<TError>
+  error: TNullable<TApiError>;
 
   /**
    * @description
    * The result, null on failure.
    */
-  result: TNullable<T>
-}
+  result: TNullable<T>;
+};

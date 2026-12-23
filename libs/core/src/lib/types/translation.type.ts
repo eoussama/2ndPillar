@@ -8,23 +8,23 @@ export type TTranslation = {
    * @description
    * Arabic translation.
    */
-  ar: string
+  ar: string;
 
   /**
    * @description
    * English translation.
    */
-  en: string
+  en: string;
 
   /**
    * @description
    * Spanish translation.
    */
-  es: string
+  es: string;
 
   /**
    * @description
    * French translation.
    */
-  fr: string
-}
+  fr: string;
+};

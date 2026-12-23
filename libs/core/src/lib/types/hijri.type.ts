@@ -1,4 +1,6 @@
-import { TNullable } from "./nullable.type"
+import type { TNullable } from "@eoussama/core";
+
+
 
 /**
  * @description
@@ -10,20 +12,20 @@ export type TDateParts = {
    * @description
    * Year.
    */
-  year: number
+  year: number;
 
   /**
    * @description
    * Month, starting from 1.
    */
-  month: number
+  month: number;
 
   /**
    * @description
    * Day of the month, starting from 1.
    */
-  day: number
-}
+  day: number;
+};
 
 /**
  * @description
@@ -36,8 +38,8 @@ export type THijriDate = TDateParts & {
    * Whether the date was calculated rather than taken
    * from an officially announced month start.
    */
-  estimated: boolean
-}
+  estimated: boolean;
+};
 
 /**
  * @description
@@ -49,24 +51,24 @@ export type THijriAnchor = {
    * @description
    * Hijri year.
    */
-  year: number
+  year: number;
 
   /**
    * @description
    * Hijri month, starting from 1.
    */
-  month: number
+  month: number;
 
   /**
    * @description
    * Gregorian date of the first day of the month (YYYY-MM-DD).
    */
-  start: string
+  start: string;
 
   /**
    * @description
    * Number of days of the month (29 or 30),
    * null when it is not known yet.
    */
-  length: TNullable<number>
-}
+  length: TNullable<number>;
+};

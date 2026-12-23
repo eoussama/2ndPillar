@@ -1,4 +1,6 @@
-import { TTranslation } from "./translation.type"
+import type { TTranslation } from "./translation.type";
+
+
 
 /**
  * @description
@@ -10,17 +12,17 @@ export type TDay = {
    * @description
    * Day of the week, from 0 (Sunday) to 6 (Saturday).
    */
-  weekDay: number
+  weekDay: number;
 
   /**
    * @description
    * Day of the month.
    */
-  monthDay: number
+  monthDay: number;
 
   /**
    * @description
    * Name of the day.
    */
-  name: TTranslation
-}
+  name: TTranslation;
+};

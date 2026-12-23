@@ -1,5 +1,8 @@
-import { TDay } from "./day.type"
-import { TMonth } from "./month.type"
+import type { TDay } from "./day.type";
+
+import type { TMonth } from "./month.type";
+
+
 
 /**
  * @description
@@ -11,23 +14,23 @@ export type TTarikhDetail = {
    * @description
    * The date as YYYY-MM-DD.
    */
-  date: string
+  date: string;
 
   /**
    * @description
    * Year.
    */
-  year: number
+  year: number;
 
   /**
    * @description
    * Month.
    */
-  month: TMonth
+  month: TMonth;
 
   /**
    * @description
    * Day of the month.
    */
-  day: TDay
-}
+  day: TDay;
+};

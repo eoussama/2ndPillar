@@ -1,4 +1,6 @@
-import { TTarikhDetail } from "./tarikh-detail.type"
+import type { TTarikhDetail } from "./tarikh-detail.type";
+
+
 
 /**
  * @description
@@ -10,24 +12,24 @@ export type TTarikh = {
    * @description
    * Unix timestamp (seconds) of the date at midnight UTC.
    */
-  timestamp: number
+  timestamp: number;
 
   /**
    * @description
    * Whether the Hijri date was calculated rather than taken
    * from an officially announced month start.
    */
-  estimated: boolean
+  estimated: boolean;
 
   /**
    * @description
    * Hijri date.
    */
-  hijri: TTarikhDetail
+  hijri: TTarikhDetail;
 
   /**
    * @description
    * Gregorian date.
    */
-  gregorian: TTarikhDetail
-}
+  gregorian: TTarikhDetail;
+};

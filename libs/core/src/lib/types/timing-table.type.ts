@@ -1,6 +1,9 @@
-import { TCity } from "./city.type"
-import { TMonth } from "./month.type"
-import { TPrayerTimes } from "./prayer-times.type"
+import type { TCity } from "./city.type";
+import type { TMonth } from "./month.type";
+
+import type { TPrayerTimes } from "./prayer-times.type";
+
+
 
 /**
  * @description
@@ -12,14 +15,14 @@ export type TDayTimings = TPrayerTimes & {
    * @description
    * The city.
    */
-  city: TCity
+  city: TCity;
 
   /**
    * @description
    * Time zone the times are expressed in.
    */
-  timezone: string
-}
+  timezone: string;
+};
 
 /**
  * @description
@@ -31,29 +34,29 @@ export type TTimingTable = {
    * @description
    * The city.
    */
-  city: TCity
+  city: TCity;
 
   /**
    * @description
    * Time zone the times are expressed in.
    */
-  timezone: string
+  timezone: string;
 
   /**
    * @description
    * Gregorian year.
    */
-  year: number
+  year: number;
 
   /**
    * @description
    * Gregorian month.
    */
-  month: TMonth
+  month: TMonth;
 
   /**
    * @description
    * Prayer times of every day of the month.
    */
-  days: TPrayerTimes[]
-}
+  days: TPrayerTimes[];
+};
