@@ -7,7 +7,7 @@ export default dx({
   ignores: ["**/__fixtures__/**"],
 }, {
   name: "2ndpillar/module-boundaries",
-  files: ["**/*.ts"],
+  files: ["**/*.{ts,tsx}"],
   plugins: { "@nx": nx },
   rules: {
     "@nx/enforce-module-boundaries": ["error", {

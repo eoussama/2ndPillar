@@ -1,0 +1,107 @@
+import type { JSX } from "@solidjs/web";
+import type { Accessor } from "solid-js";
+import type { TQuery } from "../state/query";
+import { For, Match, Switch } from "solid-js";
+import { RequestError } from "../api";
+import { t } from "../text";
+
+
+
+/**
+ * @description
+ * A part of the page, whose title is in the margin.
+ *
+ * @param props Its properties.
+ * @param props.id Its identifier.
+ * @param props.title Its title.
+ * @param props.children Its content.
+ * @returns The part.
+ */
+export function Section(props: { id: string; title: string; children: JSX.Element }) {
+  return (
+    <section id={props.id} aria-labelledby={`${props.id}-title`}>
+      <h2 id={`${props.id}-title`}>{props.title}</h2>
+      <div class="content">{props.children}</div>
+    </section>
+  );
+}
+
+/**
+ * @description
+ * Tells that something could not be loaded, along with a way to try again.
+ *
+ * @param props Its properties.
+ * @param props.retry What to do to try again.
+ * @returns The message.
+ */
+export function Failure(props: { retry: () => void }) {
+  return (
+    <p class="failure" role="alert">
+      {t("loadFailed")}
+      {" "}
+      <button type="button" class="link" onClick={() => props.retry()}>{t("retry")}</button>
+    </p>
+  );
+}
+
+/**
+ * @description
+ * Shows what was loaded, or why it could not be.
+ *
+ * @param props Its properties.
+ * @param props.query What is loaded.
+ * @param props.missing What to say when the API does not have it.
+ * @param props.children Shows what was loaded.
+ * @returns What to show.
+ */
+export function Loaded<T>(props: { query: TQuery<T>; missing?: string; children: (data: Accessor<NonNullable<T>>) => JSX.Element }) {
+  const isMissing = () => {
+    const error = props.query.error();
+
+    return props.missing !== undefined && error instanceof RequestError && error.status === 404;
+  };
+
+  return (
+    <Switch>
+      <Match when={isMissing()}><p class="failure" role="alert">{props.missing}</p></Match>
+      <Match when={props.query.error()}><Failure retry={props.query.retry} /></Match>
+      <Match when={props.query.data()}>{data => props.children(data)}</Match>
+    </Switch>
+  );
+}
+
+/**
+ * @description
+ * A list of languages to choose from.
+ *
+ * @param props Its properties.
+ * @param props.id Its identifier.
+ * @param props.names The names of the languages.
+ * @param props.value The chosen language.
+ * @param props.label What it is for, when no label says it.
+ * @param props.onPick What to do once one is picked.
+ * @returns The list.
+ */
+export function LanguageSelect<T extends string>(props: { id: string; names: Readonly<Record<T, string>>; value: T; label?: string; onPick: (lang: T) => void }) {
+  return (
+    <select id={props.id} value={props.value} aria-label={props.label} title={props.label} onChange={({ currentTarget }) => props.onPick(currentTarget.value as T)}>
+      <For each={Object.entries<string>(props.names)}>
+        {([value, name]) => <option value={value} lang={value}>{name}</option>}
+      </For>
+    </select>
+  );
+}
+
+/**
+ * @description
+ * The eight-pointed star that marks what matters now, the one that ends the quarters of the Quran.
+ *
+ * @returns The star.
+ */
+export function Star() {
+  return (
+    <svg class="star" viewBox="-12 -12 24 24" aria-hidden="true">
+      <path d="M0 -11.3L3.3 -8H8V-3.3L11.3 0L8 3.3V8H3.3L0 11.3L-3.3 8H-8V3.3L-11.3 0L-8 -3.3V-8H-3.3Z" />
+    </svg>
+  );
+}

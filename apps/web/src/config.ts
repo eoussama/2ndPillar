@@ -2,9 +2,9 @@ const { VITE_API_URL } = import.meta.env;
 
 /**
  * @description
- * Address of the API, empty when the website was built without one.
+ * Address of the API, the one of the website unless it was built with another.
  */
-export const API_URL = VITE_API_URL ? new URL(VITE_API_URL, location.href).origin : "";
+export const API_URL = new URL(VITE_API_URL || "/", location.href).origin;
 
 /**
  * @description

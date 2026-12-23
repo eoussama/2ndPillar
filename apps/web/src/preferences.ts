@@ -1,17 +1,25 @@
 import type { TFeedOptions } from "./feeds";
+import type { TPageLanguage } from "./i18n";
 import { HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
+import { createSignal } from "solid-js";
 import { isLanguage, pickLanguage } from "./i18n";
 
 
 
 /**
  * @description
- * What the visitor chose, which only their browser remembers: the options
- * of their calendar, whose language is also the one of the page.
+ * The themes to choose from, the first one following the browser.
  */
-export type TPreferences = TFeedOptions;
+export const THEMES = ["auto", "light", "dark"] as const;
 
-const KEY = "2ndpillar";
+/**
+ * @description
+ * What the visitor chose, which only their browser remembers: the options
+ * of their calendar, along with the language and the theme of the page.
+ */
+export type TPreferences = Omit<TFeedOptions, "lang"> & { lang: TPageLanguage; theme: typeof THEMES[number] };
+
+const KEY = "2ndpillar:preferences";
 
 /**
  * @description
@@ -34,14 +42,13 @@ function read(): TPreferences {
     city: Number.isInteger(stored.city) ? stored.city as number : HABOUS_DEFAULT_CITY,
     alarm: Number.isInteger(stored.alarm) ? stored.alarm as number : null,
     sunrise: stored.sunrise === true,
+    theme: THEMES.find(theme => theme === stored.theme) ?? "auto",
   };
 }
 
-/**
- * @description
- * What the visitor chose.
- */
-export const preferences: Readonly<TPreferences> = read();
+const [preferences, update] = createSignal(read());
+
+export { preferences };
 
 /**
  * @description
@@ -50,10 +57,10 @@ export const preferences: Readonly<TPreferences> = read();
  * @param changes What changed.
  */
 export function setPreferences(changes: Partial<TPreferences>): void {
-  Object.assign(preferences, changes);
+  const changed = update(current => ({ ...current, ...changes }));
 
   try {
-    localStorage.setItem(KEY, JSON.stringify(preferences));
+    localStorage.setItem(KEY, JSON.stringify(changed));
   }
   catch {
     // Remembered until the page is closed.

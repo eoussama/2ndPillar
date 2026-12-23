@@ -7,7 +7,7 @@ const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 
 describe("i18n", () => {
   it("should have the same placeholders in every language", () => {
-    for (const lang of [Language.Arabic, Language.French, Language.Spanish]) {
+    for (const lang of ["ar", "ary", "es", "fr"] as const) {
       for (const [key, text] of Object.entries(STRINGS.en)) {
         const translation = STRINGS[lang][key as keyof typeof STRINGS.en];
 
@@ -20,6 +20,7 @@ describe("i18n", () => {
   it("should pick the first supported language", () => {
     expect(pickLanguage(["de-DE", "fr-MA", "ar"])).toEqual(Language.French);
     expect(pickLanguage(["AR-ma"])).toEqual(Language.Arabic);
+    expect(pickLanguage(["ary-MA", "fr"])).toEqual("ary");
     expect(pickLanguage(["de"])).toEqual(Language.English);
     expect(pickLanguage([])).toEqual(Language.English);
   });
@@ -54,5 +55,12 @@ describe("i18n", () => {
   it("should write Arabic with Western digits", () => {
     expect(formatDuration(Language.Arabic, 5_000)).toEqual("ساعة و23 دقيقة");
     expect(formatDuration(Language.Arabic, 7_320)).toEqual("ساعتين ودقيقتين");
+  });
+
+  it("should write Darija with its own units", () => {
+    expect(formatDuration("ary", 5_000)).toEqual("ساعة و23 دقيقة");
+    expect(formatDuration("ary", 4 * 3_600 + 5 * 60)).toEqual("4 د السوايع و5 د الدقايق");
+    expect([1, 2, 5, 47].map(count => formatUnit("ary", count, "day"))).toEqual(["نهار", "يوماين", "5 أيام", "47 يوم"]);
+    expect(formatDuration("ary", 0)).toEqual("0 ثانية");
   });
 });
