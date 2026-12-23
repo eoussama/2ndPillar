@@ -1,0 +1,124 @@
+name: Release
+
+# Everything happens in a single workflow, as a release that is created with the token of a
+# workflow does not start the workflows that wait for one.
+on:
+  push:
+    tags: ["v*"]
+  # Only publishes the website again.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Verify
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Changelog
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The changelog is made of the commits since the previous release.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      # Both ends are given, as the commit of a release may also be the one of its last candidate.
+      - name: Write the changelog since the previous stable release
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' --exclude '*-*' HEAD^ 2> /dev/null || git rev-list --max-parents=0 HEAD | tail --lines 1)
+          pnpm exec changelogithub --from "$previous" --to "$GITHUB_REF_NAME"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  website:
+    name: Build the website
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      # The API_URL variable of the repository replaces it.
+      VITE_API_URL: ${{ vars.API_URL || 'https://2ndpillar-api.ouss.es' }}
+      # What gets published is always built here, never taken from a shared cache.
+      NX_NO_CLOUD: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - name: Name the release
+        run: echo "API_RELEASE=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - run: pnpm site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/apps/web
+
+  pages:
+    name: Publish the website
+    needs: website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  image:
+    name: Container image
+    if: github.ref_type == 'tag' && github.event_name == 'push'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/eoussama/2ndpillar
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          podman build \
+            --file infra/Containerfile \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg RELEASE="${GITHUB_REF_NAME#v}" \
+            --manifest "$IMAGE:${GITHUB_REF_NAME#v}" .
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          podman manifest push --all "$IMAGE:${GITHUB_REF_NAME#v}" "docker://$IMAGE:${GITHUB_REF_NAME#v}"
+
+          # A pre-release, such as v1.0.0-rc.1, is not what everyone should get.
+          if [[ "$GITHUB_REF_NAME" != *-* ]]; then
+            podman manifest push --all "$IMAGE:${GITHUB_REF_NAME#v}" "docker://$IMAGE:latest"
+          fi
