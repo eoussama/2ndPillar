@@ -7,28 +7,22 @@
   "targets": {
     "serve": {
       "executor": "@nx/js:node",
-      "defaultConfiguration": "development",
-      "dependsOn": [
-        "build"
-      ],
+      "dependsOn": ["build"],
       "options": {
         "buildTarget": "api:build",
         "runBuildTargetDependencies": false
-      },
-      "configurations": {
-        "development": {
-          "buildTarget": "api:build:development"
-        },
-        "production": {
-          "buildTarget": "api:build:production"
+      }
+    },
+    "test": {
+      "options": {
+        "env": {
+          "...": true,
+          "NODE_OPTIONS": "--experimental-vm-modules --disable-warning=ExperimentalWarning"
         }
       }
     },
-    "docker-build": {
-      "dependsOn": [
-        "build"
-      ],
-      "command": "docker build -f apps/api/Dockerfile . -t api"
+    "container-build": {
+      "command": "podman build -f infra/Containerfile -t eoussama/2ndpillar:dev ."
     }
   }
 }

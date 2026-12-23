@@ -1,0 +1,24 @@
+# Serves the website along with the API on a single address, whatever it is: localhost, or the
+# one of the computer for a phone on the same network.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	@api path /api/* /healthz
+	handle @api {
+		reverse_proxy api:3000
+	}
+
+	# The API serves its own documentation, GitHub Pages is where a copy of it is published.
+	redir /docs /api/docs
+	redir /docs/ /api/docs
+
+	handle {
+		root /srv
+		encode
+		file_server
+	}
+}

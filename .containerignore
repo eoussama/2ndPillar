@@ -1,0 +1,14 @@
+*
+
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!nx.json
+!tsconfig.base.json
+!apps/api
+!apps/web
+!infra/Caddyfile
+!libs
+
+**/node_modules
+**/*.spec.ts
