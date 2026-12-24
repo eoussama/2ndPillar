@@ -70,13 +70,13 @@ describe("tarikh helper", () => {
     const days = getFastingDays(calendar, 1448);
     const find = (hijri: string) => days.find(({ date }) => date.hijri.date === hijri);
 
-    it("should list the Mondays, the Thursdays and the white days, in order", () => {
+    it("should list Ashura, the Day of Arafah, the white days, the Mondays and the Thursdays, in order", () => {
       const timestamps = days.map(({ date }) => date.timestamp);
 
       expect(timestamps).toEqual([...new Set(timestamps)].sort((a, b) => a - b));
       expect(days.every(({ date, reasons }) => {
         const { monthDay, weekDay } = date.hijri.day;
-        const expected = [[13, 14, 15].includes(monthDay) && "white", weekDay === 1 && "monday", weekDay === 4 && "thursday"].filter(Boolean);
+        const expected = [date.hijri.date === "1448-01-10" && "ashura", date.hijri.date === "1448-12-09" && "arafah", [13, 14, 15].includes(monthDay) && "white", weekDay === 1 && "monday", weekDay === 4 && "thursday"].filter(Boolean);
 
         return reasons.length > 0 && JSON.stringify(reasons) === JSON.stringify(expected);
       })).toBe(true);
@@ -85,6 +85,18 @@ describe("tarikh helper", () => {
       expect(["1448-07-12", "1448-07-13", "1448-07-14", "1448-07-15", "1448-07-16"].map(date => find(date)?.reasons))
         .toEqual([undefined, ["white"], ["white", "thursday"], ["white"], undefined]);
       expect(find("1448-07-18")).toMatchObject({ date: { gregorian: { date: "2026-12-28" } }, reasons: ["monday"] });
+    });
+
+    it("should have the notable dates it is recommended to fast, every year", () => {
+      for (let year = 1440; year <= 1460; year++) {
+        const events = getEvents(calendar, year, today);
+
+        for (const id of ["ashura", "arafah"]) {
+          const { date } = events.find(event => event.id === id)!;
+
+          expect(getFastingDays(calendar, year).find(({ reasons }) => reasons[0] === id)?.date).toEqual(date);
+        }
+      }
     });
 
     it("should go from the first day of the year to the last", () => {

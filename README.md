@@ -115,7 +115,7 @@ https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=14&lang=en&alarm=10
 Two other calendars only take a `lang`:
 
 * **`/api/v1/ical/events.ics`** has Ramadan, the Eids and the other notable dates.
-* **`/api/v1/ical/fasting.ics`** has the days it is recommended to fast: the Mondays, the Thursdays, and the 13th, the 14th and the 15th of each Hijri month. It leaves out Ramadan, both Eids and the three days that follow Eid al-Adha.
+* **`/api/v1/ical/fasting.ics`** has the days it is recommended to fast: Ashura, the Day of Arafah, the Mondays, the Thursdays, and the 13th, the 14th and the 15th of each Hijri month. It leaves out Ramadan, both Eids and the three days that follow Eid al-Adha.
 
 To add a calendar to your devices:
 

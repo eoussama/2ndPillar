@@ -12,7 +12,7 @@ import type {
   TTranslation,
 } from "../types";
 import { isDefined } from "@eoussama/core";
-import { EVENTS, FASTING_WEEK_DAYS, GREGORIAN_MONTHS, HIJRI_MONTHS, NO_FASTING, WEEK_DAYS, WHITE_DAYS } from "../consts";
+import { EVENTS, FASTING_DATES, FASTING_WEEK_DAYS, GREGORIAN_MONTHS, HIJRI_MONTHS, NO_FASTING, WEEK_DAYS, WHITE_DAYS } from "../consts";
 import { Language } from "../enums";
 
 import { formatDate, fromEpochDay, getWeekDay, SECONDS_PER_DAY } from "./date.helper";
@@ -138,7 +138,11 @@ export function getFastingDays(calendar: HijriCalendar, year: number): TFastingD
       return [];
     }
 
-    const reasons = [isWithin(monthDay, WHITE_DAYS) ? "white" as const : undefined, FASTING_WEEK_DAYS[weekDay]].filter(isDefined);
+    const reasons = [
+      FASTING_DATES.find(fast => fast.month === month.number && fast.day === monthDay)?.reason,
+      isWithin(monthDay, WHITE_DAYS) ? "white" as const : undefined,
+      FASTING_WEEK_DAYS[weekDay],
+    ].filter(isDefined);
 
     return reasons.length ? [{ date, reasons }] : [];
   });

@@ -7,7 +7,7 @@ import type { TTarikh } from "./tarikh.type";
  * Why a day is one to fast: `white` stands for the 13th, the 14th and the 15th of a Hijri month,
  * the nights of which the moon is full.
  */
-export type TFastingReason = "monday" | "thursday" | "white";
+export type TFastingReason = "arafah" | "ashura" | "monday" | "thursday" | "white";
 
 /**
  * @description
@@ -23,7 +23,7 @@ export type TFastingDay = {
 
   /**
    * @description
-   * Why it is one, `white` coming first.
+   * Why it is one, from what comes once a year to what comes every week.
    */
   reasons: TFastingReason[];
 };

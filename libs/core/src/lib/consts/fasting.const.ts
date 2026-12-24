@@ -11,6 +11,15 @@ export const FASTING_WEEK_DAYS: Readonly<Record<number, TFastingReason>> = { 1: 
 
 /**
  * @description
+ * The days of the Hijri year it is recommended to fast.
+ */
+export const FASTING_DATES: ReadonlyArray<{ month: HijriMonth; day: number; reason: TFastingReason }> = [
+  { month: HijriMonth.Muharram, day: 10, reason: "ashura" },
+  { month: HijriMonth.DhuAlHijjah, day: 9, reason: "arafah" },
+];
+
+/**
+ * @description
  * The days of each Hijri month it is recommended to fast.
  */
 export const WHITE_DAYS = { first: 13, last: 15 };
@@ -31,6 +40,8 @@ export const NO_FASTING: ReadonlyArray<{ month: HijriMonth; first: number; last:
  * Names of the fasts.
  */
 export const FASTING_NAMES: Readonly<Record<TFastingReason, TTranslation>> = {
+  arafah: { ar: "صيام يوم عرفة", en: "Fast of the Day of Arafah", es: "Ayuno del Día de Arafah", fr: "Jeûne du jour d'Arafat" },
+  ashura: { ar: "صيام عاشوراء", en: "Fast of Ashura", es: "Ayuno de Ashura", fr: "Jeûne d'Achoura" },
   monday: { ar: "صيام الإثنين", en: "Monday fast", es: "Ayuno del lunes", fr: "Jeûne du lundi" },
   thursday: { ar: "صيام الخميس", en: "Thursday fast", es: "Ayuno del jueves", fr: "Jeûne du jeudi" },
   white: { ar: "صيام الأيام البيض", en: "Fast of the white days", es: "Ayuno de los días blancos", fr: "Jeûne des jours blancs" },

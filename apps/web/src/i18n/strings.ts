@@ -18,7 +18,7 @@ const en = {
   convertLabel: "Convert a date",
   eventsLabel: "Coming up",
   addEvents: "Ramadan, the Eids and the other notable dates have a calendar of their own:",
-  addFasting: "So do the days it is recommended to fast, Mondays, Thursdays and the 13th to the 15th of each Hijri month:",
+  addFasting: "So do the days it is recommended to fast, Ashura, the Day of Arafah, Mondays, Thursdays and the 13th to the 15th of each Hijri month:",
   apple: "iPhone, iPad or Mac",
   google: "Google Calendar",
 
@@ -156,7 +156,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     convertLabel: "تحويل تاريخ",
     eventsLabel: "المناسبات القادمة",
     addEvents: "لرمضان والعيدين وباقي المناسبات تقويم خاص:",
-    addFasting: "وكذلك الأيام التي يُستحب صيامها، الإثنين والخميس والأيام البيض من كل شهر هجري:",
+    addFasting: "وكذلك الأيام التي يُستحب صيامها، عاشوراء ويوم عرفة والإثنين والخميس والأيام البيض من كل شهر هجري:",
     apple: "آيفون أو آيباد أو ماك",
     google: "تقويم جوجل",
 
@@ -281,7 +281,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     convertLabel: "حوّل شي تاريخ",
     eventsLabel: "المناسبات الجاية",
     addEvents: "رمضان والعياد والمناسبات لخرين عندهم تقويم بوحدهم:",
-    addFasting: "وحتى الأيام اللي مستحب الصيام فيهم، الاثنين والخميس والأيام البيض د كل شهر هجري:",
+    addFasting: "وحتى الأيام اللي مستحب الصيام فيهم، عاشوراء ويوم عرفة والاثنين والخميس والأيام البيض د كل شهر هجري:",
     apple: "آيفون، آيباد ولا ماك",
     google: "تقويم جوجل",
 
@@ -406,7 +406,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     convertLabel: "Convertir une date",
     eventsLabel: "À venir",
     addEvents: "Le Ramadan, les Aïds et les autres dates marquantes ont leur propre calendrier :",
-    addFasting: "Les jours qu’il est recommandé de jeûner, les lundis, les jeudis et du 13 au 15 de chaque mois hégirien, ont aussi le leur :",
+    addFasting: "Les jours qu’il est recommandé de jeûner, Achoura, le jour d’Arafat, les lundis, les jeudis et du 13 au 15 de chaque mois hégirien, ont aussi le leur :",
     apple: "iPhone, iPad ou Mac",
     google: "Google Agenda",
 
@@ -531,7 +531,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     convertLabel: "Convertir una fecha",
     eventsLabel: "Próximamente",
     addEvents: "El Ramadán, los Eids y las demás fechas señaladas tienen su propio calendario:",
-    addFasting: "También los días en que se recomienda ayunar, los lunes, los jueves y del 13 al 15 de cada mes de la hégira:",
+    addFasting: "También los días en que se recomienda ayunar, Ashura, el Día de Arafah, los lunes, los jueves y del 13 al 15 de cada mes de la hégira:",
     apple: "iPhone, iPad o Mac",
     google: "Google Calendar",
 

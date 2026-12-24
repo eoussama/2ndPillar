@@ -236,7 +236,7 @@ describe("calendar feeds", () => {
     const events = readEvents(await response.text());
 
     expect(response.headers.get("content-type")).toEqual("text/calendar; charset=utf-8");
-    expect(new Set(events.map(({ SUMMARY }) => SUMMARY))).toEqual(new Set(["Monday fast", "Thursday fast", "Fast of the white days"]));
+    expect(new Set(events.map(({ SUMMARY }) => SUMMARY))).toEqual(new Set(["Fast of Ashura", "Fast of the Day of Arafah", "Fast of the white days", "Monday fast", "Thursday fast"]));
     expect(events.every(event => "DTSTART;VALUE=DATE" in event)).toBe(true);
   });
 

@@ -151,7 +151,7 @@ describe("icalService", () => {
       expect(new Set(ids).size).toEqual(ids.length);
       expect(events.length).toBeGreaterThan(200);
       expect(events.every(event => event.startDate.isDate && event.duration.toSeconds() === 86400)).toBe(true);
-      expect(new Set(events.map(event => event.summary))).toEqual(new Set(["Monday fast", "Thursday fast", "Fast of the white days"]));
+      expect(new Set(events.map(event => event.summary))).toEqual(new Set(["Fast of Ashura", "Fast of the Day of Arafah", "Fast of the white days", "Monday fast", "Thursday fast"]));
     });
 
     it("should only move the days that depend on the moon", async () => {
@@ -171,7 +171,13 @@ describe("icalService", () => {
 
       expect(description).toMatch(/13 mouharram 1449\nDate calculée/);
       expect(status).toEqual("TENTATIVE");
-      expect(components.filter(event => event.getFirstPropertyValue("status") === "TENTATIVE").every(event => event.getFirstPropertyValue("summary") === "Jeûne des jours blancs")).toBe(true);
+      expect(new Set(components.filter(event => event.getFirstPropertyValue("status") === "TENTATIVE").map(event => event.getFirstPropertyValue("summary"))))
+        .toEqual(new Set(["Jeûne d'Achoura", "Jeûne du jour d'Arafat", "Jeûne des jours blancs"]));
+
+      // The day before Eid al-Adha, which is a Thursday the year after.
+      expect(read("1448-12-09")).toEqual(["2027-05-15", "Jeûne du jour d'Arafat", expect.stringMatching(/^9 .+ 1448\nDate calculée/), "TENTATIVE"]);
+      expect(read("1449-12-09")).toEqual(["2028-05-04", "Jeûne du jour d'Arafat", expect.stringMatching(/^Jeûne du jeudi\n9 .+ 1449\nDate calculée/), "TENTATIVE"]);
+      expect(read("2028-05-04")).toEqual([undefined, undefined, undefined, undefined]);
     });
   });
 

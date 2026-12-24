@@ -4,6 +4,7 @@ import type { TimingsFeedQueryDto } from "./dto";
 import {
   addMonths,
   FASTING_NAMES,
+  FASTING_WEEK_DAYS,
   formatTarikh,
   fromEpochDay,
   getDayTimes,
@@ -288,8 +289,8 @@ export class IcalService {
     const { hijri, gregorian, estimated } = day.date;
     const [name, ...others] = day.reasons.map(reason => FASTING_NAMES[reason][lang]);
 
-    // The white days move along with the month once it is announced, the others don't.
-    const isMoving = day.reasons.includes("white");
+    // The days of a Hijri month move along with it once it is announced, the ones of the week don't.
+    const isMoving = !Object.values(FASTING_WEEK_DAYS).includes(day.reasons[0]);
 
     this.addWholeDay(calendar, day.date, {
       id: `fasting-${isMoving ? hijri.date : gregorian.date}`,
