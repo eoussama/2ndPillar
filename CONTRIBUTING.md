@@ -70,7 +70,9 @@ The tests are next to what they test, in `*.spec.ts` files. `pnpm nx test api` o
 
 ### Releasing
 
-Merge `develop` into `main` with a pull request, wait for the CI, then push a tag that starts with `v`. The release takes its version from it:
+The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src/assets/history.db), for a new server not to miss the ones that were taken down before it started. A pull request against `develop` [keeps it up to date](#updating-the-history): if there is one open, merge it first.
+
+Then merge `develop` into `main` with a pull request, wait for the CI, and push a tag that starts with `v`. The release takes its version from it:
 
 ```bash
 git switch main
@@ -78,8 +80,6 @@ git pull
 git tag v0.2.0
 git push origin v0.2.0
 ```
-
-The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src/assets/history.db), for a new server not to miss the ones that were taken down before it started. It is [kept up to date](#updating-the-history) by a pull request: merge it before you push the tag.
 
 The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v0.2.0-rc.1` replaces neither the website nor the `latest` image.
 
