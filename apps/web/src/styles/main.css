@@ -1084,6 +1084,79 @@ code { font: .9375rem/1.5 ui-monospace, "Cascadia Code", Menlo, monospace; }
 
 /* #endregion */
 
+/* #region Screen */
+
+/* Everything is as big as the screen allows: 80rem by 45rem on a TV, 45rem wide when it stands up. */
+[data-view="screen"] { font-size: min(1.25vw, 2.2222vh); }
+[data-view="screen"] #app { max-width: none; padding: 0; }
+
+.screen {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 1rem;
+  min-height: 100dvh;
+  padding: 2.5rem 3.5rem;
+}
+
+.screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--green);
+  mask: var(--zellige) 50% 0 / 7rem, radial-gradient(75% 85% at 50% 45%, transparent 35%, #000);
+  mask-composite: intersect;
+  opacity: .16;
+}
+
+/* What never moves ends up marking some screens for good. */
+.screen > * { animation: wander 24min steps(1) infinite; }
+
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 3rem; }
+.top h1 { font-size: 2.25rem; }
+.top .date { gap: 0 2.5rem; margin: 0; font-size: 1.75rem; }
+
+.middle { display: grid; align-content: center; justify-items: center; text-align: center; }
+.clock { font-size: 15.5rem; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.04em; line-height: 1; }
+.clock small { margin-inline-start: .12em; color: var(--soft); font-size: .35em; font-weight: 400; letter-spacing: 0; }
+.middle .headline { margin-top: 1.25rem; font-size: 4.25rem; }
+.middle .headline small { display: block; color: var(--soft); font-size: 2rem; letter-spacing: 0; }
+.middle .called strong { color: var(--gold); }
+
+.prayers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; font-variant-numeric: lining-nums tabular-nums; }
+.prayers li { display: grid; align-content: center; justify-items: center; padding: 1rem .5rem 1.15rem; border: 2px solid var(--line); border-radius: 1.25rem; background: color-mix(in srgb, var(--paper) 80%, transparent); transition: background .5s, color .5s; }
+.prayers span { display: flex; align-items: center; gap: .5rem; font-size: 1.85rem; line-height: 1.4; white-space: nowrap; }
+.prayers .sunrise span { font-size: 1.5rem; }
+.prayers time { font-size: 3.6rem; font-weight: 600; line-height: 1.1; }
+.prayers .star { display: none; width: 1.5rem; height: 1.5rem; }
+.prayers .passed { color: var(--soft); }
+.prayers :is(.next, .called) { border-color: transparent; background: var(--panel); color: var(--on-panel); }
+.prayers .called .star { display: block; }
+.screen #kept { font-size: 1.25rem; text-align: center; color: var(--soft); }
+.screen .failure { align-self: center; justify-self: center; grid-row: 2; font-size: 2rem; }
+
+.controls { position: absolute; inset-block-start: 6.5rem; inset-inline-end: 3.5rem; display: flex; gap: .75rem; transition: opacity .5s; }
+.controls .pill { font-size: max(1.25rem, 14px); }
+.idle { cursor: none; }
+.idle .controls:not(:focus-within) { opacity: 0; }
+
+@media (orientation: portrait) {
+  [data-view="screen"] { font-size: min(2.2222vw, 1.25vh); }
+  .screen { padding: 2.5rem 2rem; }
+  .top { flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
+  .top .date { justify-content: center; }
+  .clock { font-size: 13rem; }
+  .prayers { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .prayers li { grid-template-columns: 1fr auto; align-items: center; justify-items: start; padding: .5rem 2rem; }
+  .prayers li span { font-size: 2.6rem; }
+  .prayers time { font-size: 3.4rem; }
+  .controls { inset: auto 0 100%; position: static; grid-row: 5; justify-content: center; }
+}
+
+/* #endregion */
+
 /* #region Cities */
 
 dialog {
@@ -1225,6 +1298,7 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 
 /* #region Motion */
 
+@keyframes wander { 0% { translate: 0 0; } 25% { translate: .5rem .3rem; } 50% { translate: 0 .6rem; } 75% { translate: -.5rem .3rem; } }
 @keyframes rise { from { opacity: 0; translate: 0 .9rem; } }
 @keyframes fade { from { opacity: 0; } }
 /* With `transform` for browsers to do it on their own: `rotate` keeps the page busy at every frame. */

@@ -93,6 +93,14 @@ describe("link", () => {
     expect(toLink(unknown, Language.French)).toEqual(`${SITE}?city=9999&lang=fr`);
   });
 
+  it("should link to another view of the website, from its root", async () => {
+    visit("/fr/tanger/", { city: "14", lang: "fr" });
+
+    const { toView } = await load();
+
+    expect(toView("screen", { city: 58, lang: "ary" })).toEqual(`${SITE}?view=screen&city=58&lang=ary`);
+  });
+
   it("should link to the first page while the others are not built", async () => {
     const { toLink } = await load(false);
 

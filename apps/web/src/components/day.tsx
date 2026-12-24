@@ -1,11 +1,12 @@
 import type { TNullable } from "@eoussama/core";
 import type { TToday } from "../state/deadlines";
-import { getDayTimes, MS_PER_DAY, parseTimezone } from "@2ndpillar/core";
+import { getDayTimes } from "@2ndpillar/core";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { getDirection } from "../i18n";
 import { isStill } from "../motion";
 import { findSpot, getHeight, toHours } from "../sky";
 import { now } from "../state/clock";
+import { getCityTime } from "../state/deadlines";
 import { lang, nameOf, t } from "../text";
 import { Star } from "./ui";
 
@@ -57,14 +58,7 @@ export function Day(props: { today: TToday }) {
   const x = (hour: number) => hour / 24 * WIDTH;
   const y = (hour: number) => HORIZON - getHeight(hour, hours().sunrise, hours().sunset) * (HORIZON - PEAK);
 
-  // The time in the city, in milliseconds since midnight.
-  const time = () => {
-    const { deadlines, day } = props.today;
-    const offset = (parseTimezone(day.timezone) ?? 0) * 60_000;
-
-    return (now() + deadlines.drift + offset) % MS_PER_DAY;
-  };
-
+  const time = () => getCityTime(props.today, now());
   const clock = () => new Date(time()).toISOString().slice(11, 19);
   const hour = () => time() / 3_600_000 * intro();
   const isDay = (at: number) => at >= hours().sunrise && at <= hours().sunset;

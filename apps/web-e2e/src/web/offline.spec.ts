@@ -44,6 +44,23 @@ it.describe("offline", () => {
     await expect(page.locator("#kept")).toHaveCount(0);
   });
 
+  it("should keep the screen of a mosque going, even though it is the only thing that was opened", async ({ page, context }) => {
+    const address = "/?view=screen&city=14&lang=en";
+    const month = page.waitForResponse(/timings\/month\?/);
+
+    await page.goto(address);
+    await expect(page.locator(".prayers li")).toHaveCount(6);
+    await month;
+    await page.evaluate(async () => navigator.serviceWorker.ready);
+
+    const times = await page.locator(".prayers time").allTextContents();
+
+    await context.setOffline(true);
+    await page.goto(address);
+    await expect(page.locator("#kept")).toBeVisible();
+    await expect(page.locator(".prayers time")).toHaveText(times);
+  });
+
   it("should be installed under its own name", async ({ page, request }) => {
     await open(page);
 

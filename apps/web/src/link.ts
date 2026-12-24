@@ -1,5 +1,6 @@
 import type { TCity } from "@2ndpillar/core";
 import type { TPageLanguage } from "./i18n";
+import type { TView } from "./view";
 import { resolveCityId } from "@2ndpillar/adhan";
 import { ROOT_URL } from "./config";
 import { isLanguage, toApiLanguage } from "./i18n";
@@ -93,6 +94,24 @@ export function toLink({ id, names }: Pick<TCity, "id" | "names">, lang: TPageLa
 
   if (path === undefined || lang !== language) {
     url.searchParams.set("lang", lang);
+  }
+
+  return url.href;
+}
+
+/**
+ * @description
+ * Gets the address that shows the website as something else than a page, to whoever opens it.
+ *
+ * @param view What to show it as.
+ * @param options What to show.
+ * @returns The address.
+ */
+export function toView(view: TView, options: Required<TLink>): string {
+  const url = new URL(ROOT_URL);
+
+  for (const [name, value] of Object.entries({ view, ...options })) {
+    url.searchParams.set(name, String(value));
   }
 
   return url.href;

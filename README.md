@@ -76,6 +76,16 @@ The website can be installed like an app, and works without a connection: it kee
 * **iPhone and iPad**: tap the share button of Safari, then "Add to Home Screen".
 * **Android and computers**: pick "Install" in the menu of the browser, or the link at the bottom of the page.
 
+## On the Screen of a Mosque
+
+"Open the screen", at the end of the website, shows the time, the prayers of the day and the next one in big letters, for the TV of a mosque or any other screen. Its address holds the city and the language, for you to open it straight from that screen:
+
+```text
+https://2ndpillar.ouss.es/?view=screen&city=14&lang=ar
+```
+
+It keeps the screen on and stays up to date by itself, even if the connection drops for a while. Leave it alone for a few seconds, and only the times are left.
+
 ## Prayer Times in Your Calendar
 
 The website builds the link for you. To do it by hand, start from this one:

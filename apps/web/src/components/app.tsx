@@ -1,18 +1,18 @@
 import type { TPreferences } from "../preferences";
-import { createEffect, flush, For, onSettled, Show } from "solid-js";
-import { RequestError } from "../api";
+import { flush, For, onSettled, Show } from "solid-js";
 import logo from "../assets/logo.webp";
 import { API_URL, DOCS_URL, ROOT_URL } from "../config";
-import { getDirection, PAGE_LANGUAGES, toApiLanguage } from "../i18n";
+import { PAGE_LANGUAGES, toApiLanguage } from "../i18n";
 import { getInstall, install } from "../install";
 import { change, reveal } from "../motion";
-import { leaveLink, linked, preferences, setPreferences, THEMES } from "../preferences";
+import { linked, preferences, setPreferences, THEMES } from "../preferences";
 import { createAhead } from "../state/ahead";
-import { startClock } from "../state/clock";
+import { createPage } from "../state/page";
 import { createRamadan } from "../state/ramadan";
 import { createToday } from "../state/today";
 import { lang, nameOf, t } from "../text";
 import { getUrl } from "../url";
+import { Elsewhere } from "./elsewhere";
 import { Hero } from "./hero";
 import { Hijri } from "./hijri";
 import { Month } from "./month";
@@ -46,7 +46,6 @@ export function App() {
   }, from);
 
   createAhead(() => preferences().city, today);
-  onSettled(startClock);
   onSettled(() => reveal(footer));
 
   // The page of a city is about that city, which search engines go by. It already says so until
@@ -61,29 +60,7 @@ export function App() {
     return city && `${t("titleIn", { city: nameOf(city.names) })} · ${t("name")}`;
   };
 
-  createEffect(() => ({ lang: lang(), title: title() }), (page) => {
-    document.documentElement.lang = page.lang;
-    document.documentElement.dir = getDirection(page.lang);
-    document.title = page.title ?? document.title;
-  });
-
-  // The city of a link may not exist: the one of the visitor does.
-  createEffect(() => today.error(), (error) => {
-    if (error instanceof RequestError && error.status === 404) {
-      leaveLink(["city"]);
-    }
-  });
-
-  // The styles and the color of the browser follow it.
-  createEffect(() => preferences().theme, (theme) => {
-    document.documentElement.dataset.theme = theme;
-
-    for (const meta of document.querySelectorAll<HTMLMetaElement>("meta[data-scheme]")) {
-      const { scheme } = meta.dataset;
-
-      meta.media = theme === "auto" ? `(prefers-color-scheme: ${scheme})` : theme === scheme ? "all" : "not all";
-    }
-  });
+  createPage(today, title);
 
   return (
     <>
@@ -119,6 +96,7 @@ export function App() {
         <Month today={today} />
         <Hijri today={today} />
         <Qibla />
+        <Elsewhere />
         <Section id="api" title={t("developers")}>
           <p class="lead">{t("apiText")}</p>
           <div class="example">

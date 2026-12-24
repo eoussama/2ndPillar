@@ -1,6 +1,6 @@
 import type { TDayTimings, TNextPrayer } from "@2ndpillar/core";
 import type { TNullable } from "@eoussama/core";
-import { parseTimezone, SECONDS_PER_DAY } from "@2ndpillar/core";
+import { MS_PER_DAY, parseTimezone, SECONDS_PER_DAY } from "@2ndpillar/core";
 
 
 
@@ -64,6 +64,20 @@ export type TToday = {
    */
   isKept?: boolean;
 };
+
+/**
+ * @description
+ * Gets the time in the city, whatever the one of the device is.
+ *
+ * @param today The prayer times of the day.
+ * @param now The time of the device, in milliseconds.
+ * @returns The number of milliseconds since midnight.
+ */
+export function getCityTime(today: TToday, now: number): number {
+  const { day, deadlines } = today;
+
+  return (now + deadlines.drift + (parseTimezone(day.timezone) ?? 0) * 60_000) % MS_PER_DAY;
+}
 
 /**
  * @description

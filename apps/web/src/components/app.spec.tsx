@@ -22,6 +22,7 @@ describe("app", () => {
       "The month",
       "Hijri dates",
       "Qibla",
+      "Mosques and websites",
       "For developers",
       "Support",
     ]);
