@@ -135,10 +135,12 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * @description
-   * How long loading data again is waited for before
-   * serving what is already there, in milliseconds.
+   * How long loading data again is waited for before going by what is already known, in
+   * milliseconds. There is more to gain from waiting when all there is to tell is a failure, but not
+   * for as long as it takes: the website answers right away when it works, and who asks next gets
+   * what was loaded in the meantime. What was loaded once is kept, so it never ends up as a failure.
    */
-  private static readonly PATIENCE = 1_000;
+  private static readonly PATIENCE = { value: 1_000, failure: 3_000 };
 
   /**
    * @description
@@ -453,11 +455,12 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
       this.pending.set(path, pending);
     }
 
-    // A slow website is no reason to wait when there is already an answer, even if it is that there is none.
-    const loaded = await Promise.race([pending, wait(HabousService.PATIENCE, null, { ref: false })]);
-    const known = loaded ?? this.entries.get(path);
+    // A slow website is no reason to wait when there is already an answer, even if it is that there is none, or
+    // that it could not be loaded: whoever can do without it is not to wait again for as long as the website is down.
+    const patience = HabousService.PATIENCE[entry?.failed ? "failure" : "value"];
+    const loaded = await Promise.race([pending, wait(patience, null, { ref: false })]);
 
-    return this.read<T>(known && !known.failed ? known : await pending);
+    return this.read<T>(loaded ?? this.entries.get(path) ?? await pending);
   }
 
   /**
