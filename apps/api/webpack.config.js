@@ -12,7 +12,10 @@ module.exports = {
       target: "node",
       compiler: "tsc",
       main: "./src/main.ts",
-      additionalEntryPoints: [{ entryName: "openapi", entryPath: "./src/openapi.ts" }],
+      additionalEntryPoints: [
+        { entryName: "openapi", entryPath: "./src/openapi.ts" },
+        { entryName: "update-history", entryPath: "./src/update-history.ts" },
+      ],
       tsConfig: "./tsconfig.app.json",
       assets: ["./src/assets"],
       // `pnpm typecheck` checks everything at once, tests included.

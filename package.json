@@ -30,6 +30,7 @@
     "test": "nx run-many -t test --coverage",
     "mutation": "nx run-many -t mutation --parallel=1",
     "e2e": "nx run-many -t e2e",
+    "history": "nx build api && node dist/apps/api/update-history.js",
     "images": "node apps/web/images.mts",
     "site": "pnpm build && node dist/apps/api/openapi.js --out dist/apps/web/docs",
     "typecheck": "node node_modules/@typescript/native/bin/tsc --build --noEmit",

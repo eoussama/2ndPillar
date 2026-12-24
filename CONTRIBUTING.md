@@ -77,7 +77,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src/assets/history.db), for a new server not to miss the ones that were taken down before it started. To add the latest ones, copy the file of a running API over it before you push the tag. The README explains [how to get it](README.md#the-months-it-keeps).
+The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src/assets/history.db), for a new server not to miss the ones that were taken down before it started. It is [kept up to date](#updating-the-history) by a pull request: merge it before you push the tag.
 
 The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v1.0.0-rc.1` replaces neither the website nor the `latest` image.
 
@@ -88,6 +88,28 @@ GitHub only lets the default branch deploy to `github-pages` at first: add a rul
 The domain is set under "Custom domain" in the Pages settings, not in a `CNAME` file, which GitHub ignores when a workflow publishes the website. Keep "Enforce HTTPS" on: browsers only share a position and copy links on a secure page.
 
 Turn on "Private vulnerability reporting" in the security settings of the repository too, which [SECURITY.md](SECURITY.md) relies on.
+
+### Updating the History
+
+Every Monday, the [History workflow](.github/workflows/history.yml) looks for the months the API doesn't come with yet, and opens a pull request with them against `develop`: about one a month. Until you merge it, it adds the next months to the same one.
+
+It needs a few things from GitHub:
+
+- The workflow has to be on `main`, as GitHub only follows the schedules of the default branch. It stops following them once nothing happened in the repository for 60 days, and says so by email.
+- "Allow GitHub Actions to create and approve pull requests" has to be on, under "Actions" then "General" in the settings of the repository.
+- The CI waits for you on that pull request, as a workflow opened it: approve it next to the merge button.
+
+You can also do it by hand, then commit the file with the message it shows:
+
+```bash
+pnpm history
+```
+
+If the website of the ministry took a month down before that, a running API still has it. [Get its file](README.md#the-months-it-keeps), then add its months too:
+
+```bash
+pnpm history --with history.db
+```
 
 ### Drawing the Images
 
