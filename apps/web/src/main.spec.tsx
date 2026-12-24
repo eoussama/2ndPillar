@@ -1,6 +1,23 @@
+import { onTestFinished } from "vitest";
 import { FakeApi, read, settle, visit } from "./testing";
 
 
+
+// The page is there for good, and would go on after the tests, once there is nothing to draw it on.
+vi.mock("@solidjs/web", async (load) => {
+  const web = await load<typeof import("@solidjs/web")>();
+
+  return {
+    ...web,
+    render: (...args: Parameters<typeof web.render>) => {
+      const dispose = web.render(...args);
+
+      onTestFinished(dispose);
+
+      return dispose;
+    },
+  };
+});
 
 // Each test loads the whole website again, which takes a while on a busy computer.
 describe("main", { timeout: 20_000 }, () => {
