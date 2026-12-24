@@ -3,6 +3,21 @@
 </p>
 <h1 align="center">The Second Pillar</h1>
 <p align="center">"إِنَّ ٱلصَّلَوٰةَ كَانَتۡ عَلَى ٱلۡمُؤۡمِنِينَ كِتَٰبٗا مَّوۡقُوتٗا"</p>
+<p align="center">
+  <a href="https://github.com/eoussama/2ndPillar/actions/workflows/ci.yml?query=branch%3Amain"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/eoussama/2ndPillar/ci.yml?branch=main&amp;label=CI" /></a>
+  <a href="https://github.com/eoussama/2ndPillar/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/eoussama/2ndPillar?color=blue" /></a>
+  <a href="https://2ndpillar.ouss.es"><img alt="Website status" src="https://img.shields.io/website?url=https%3A%2F%2F2ndpillar.ouss.es&amp;label=website" /></a>
+  <a href="https://2ndpillar-api.ouss.es/healthz"><img alt="API status" src="https://img.shields.io/website?url=https%3A%2F%2F2ndpillar-api.ouss.es%2Fhealthz&amp;label=API" /></a>
+  <a href="CONTRIBUTING.md#testing"><img alt="Test coverage" src="https://img.shields.io/badge/coverage-100%25-brightgreen" /></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/eoussama/2ndPillar" /></a>
+</p>
+<p align="center">
+  <a href="https://2ndpillar.ouss.es">Website</a> ·
+  <a href="https://2ndpillar.ouss.es/docs/">API docs</a> ·
+  <a href="#prayer-times-in-your-calendar">Calendars</a> ·
+  <a href="#hosting-the-api">Hosting</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 ---
 
@@ -10,7 +25,7 @@
 
 2ndPillar gives you the official prayer times of Morocco, the Hijri calendar and the direction of the Qibla. This repo has all of it:
 
-* **[Website](https://2ndpillar.ouss.es)**: today's prayer times for every city of Morocco, calendars to subscribe to, printable months, a Hijri date converter and the Qibla, in Arabic, Darija, English, French and Spanish. As Ramadan comes, it also counts down to the iftar and to the end of the suhoor, with a table to print.
+* **[Website](https://2ndpillar.ouss.es)**: today's prayer times for every city of Morocco, calendars to subscribe to, printable months, a Hijri date converter and the Qibla, with a live compass on phones. It's in Arabic, Darija, English, French and Spanish. As Ramadan comes, it also counts down to the iftar and to the end of the suhoor, with a table to print.
 * **[API](https://2ndpillar.ouss.es/docs/)**: everything the website shows, for you to build with, on `https://2ndpillar-api.ouss.es`. No key, no account.
 
 I make it as Sadaqah, for the sake of Allah and for anyone it can help.
