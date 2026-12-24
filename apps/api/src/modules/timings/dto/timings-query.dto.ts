@@ -1,4 +1,4 @@
-import { HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
+import { CITIES, HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
 import { Language, TCoordinates } from "@2ndpillar/core";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 
@@ -44,7 +44,7 @@ function toPosition(value: unknown): unknown {
 
 export class CityQueryDto {
   @ApiPropertyOptional({
-    description: "Identifier of the city, as listed by the cities route. Defaults to Rabat.",
+    description: `Identifier of the city, as listed by the cities route. Defaults to ${CITIES[HABOUS_DEFAULT_CITY].en}.`,
     default: HABOUS_DEFAULT_CITY,
     example: 14,
   })

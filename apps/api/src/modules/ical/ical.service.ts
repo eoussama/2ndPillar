@@ -269,12 +269,7 @@ export class IcalService {
   private addEvent(calendar: ICalCalendar, event: TEvent, lang: Language): void {
     const { hijri, estimated } = event.date;
 
-    this.addWholeDay(calendar, event.date, {
-      id: `${hijri.year}-${event.id}`,
-      summary: event.name[lang],
-      description: [formatTarikh(hijri, lang), ...(estimated ? [ESTIMATED[lang]] : [])],
-      estimated,
-    });
+    this.addWholeDay(calendar, event.date, lang, { id: `${hijri.year}-${event.id}`, summary: event.name[lang], notes: [], estimated });
   }
 
   /**
@@ -292,10 +287,10 @@ export class IcalService {
     // The days of a Hijri month move along with it once it is announced, the ones of the week don't.
     const isMoving = !Object.values(FASTING_WEEK_DAYS).includes(day.reasons[0]);
 
-    this.addWholeDay(calendar, day.date, {
+    this.addWholeDay(calendar, day.date, lang, {
       id: `fasting-${isMoving ? hijri.date : gregorian.date}`,
       summary: name,
-      description: [...others, formatTarikh(hijri, lang), ...(isMoving && estimated ? [ESTIMATED[lang]] : [])],
+      notes: others,
       estimated: isMoving && estimated,
     });
   }
@@ -306,14 +301,15 @@ export class IcalService {
    *
    * @param calendar The calendar.
    * @param date The date.
+   * @param lang The language of the calendar.
    * @param event What there is on that day.
    * @param event.id What tells it apart from the others.
    * @param event.summary Its name.
-   * @param event.description What there is to say about it, line by line.
+   * @param event.notes What there is to say about it, on top of its Hijri date.
    * @param event.estimated Whether it may move.
    */
-  private addWholeDay(calendar: ICalCalendar, date: TTarikh, event: { id: string; summary: string; description: string[]; estimated: boolean }): void {
-    const { timestamp } = date;
+  private addWholeDay(calendar: ICalCalendar, date: TTarikh, lang: Language, event: { id: string; summary: string; notes: string[]; estimated: boolean }): void {
+    const { hijri, timestamp } = date;
 
     calendar.createEvent({
       id: `${event.id}@2ndpillar`,
@@ -322,7 +318,7 @@ export class IcalService {
       end: new Date((timestamp + SECONDS_PER_DAY) * 1000),
       allDay: true,
       summary: event.summary,
-      description: event.description.join("\n"),
+      description: [...event.notes, formatTarikh(hijri, lang), ...(event.estimated ? [ESTIMATED[lang]] : [])].join("\n"),
       status: event.estimated ? ICalEventStatus.TENTATIVE : ICalEventStatus.CONFIRMED,
       transparency: ICalEventTransparency.TRANSPARENT,
     });

@@ -1,4 +1,4 @@
-import { Language } from "@2ndpillar/core";
+import { Language, PRAYERS } from "@2ndpillar/core";
 import { ApiPropertyOptional, IntersectionType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
 import { IsBoolean, IsEnum, IsInt, IsOptional, Matches, Max, Min } from "class-validator";
@@ -9,9 +9,15 @@ import { CityQueryDto } from "../../timings/dto";
 
 /**
  * @description
+ * A prayer, which may come with its own reminder.
+ */
+const PRAYER = `(?:${PRAYERS.join("|")})(?::(?:[0-5]?\\d|60))?`;
+
+/**
+ * @description
  * Prayers, each of which may come with its own reminder: `fajr:30,maghrib`.
  */
-const PRAYER_LIST = /^(?:fajr|dhuhr|asr|maghrib|isha)(?::(?:[0-5]?\d|60))?(?:,(?:fajr|dhuhr|asr|maghrib|isha)(?::(?:[0-5]?\d|60))?)*$/;
+const PRAYER_LIST = new RegExp(`^${PRAYER}(?:,${PRAYER})*$`);
 
 export class EventsFeedQueryDto {
   @ApiPropertyOptional({
