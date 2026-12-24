@@ -1,5 +1,5 @@
 import { setPreferences } from "../preferences";
-import { FakeApi, find, mount, read, settle } from "../testing";
+import { browser, click, FakeApi, find, mount, read, settle } from "../testing";
 import { Qibla } from "./qibla";
 
 
@@ -34,5 +34,92 @@ describe("qibla", () => {
     await settle();
 
     expect(read("#qibla-text")).toEqual(["90° clockwise from the true north in , 4,800 km away from the Kaaba."]);
+  });
+
+  it("should not offer the compass of a computer", () => {
+    expect(document.querySelector("#compass-toggle")).toBeNull();
+  });
+
+  describe("with a compass", () => {
+    const vibrate = vi.fn();
+
+    beforeEach(async () => {
+      vibrate.mockReset();
+      browser.isTouch = true;
+      vi.stubGlobal("DeviceOrientationEvent", class {});
+      document.body.replaceChildren();
+      await mount(() => <Qibla />);
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, "vibrate");
+    });
+
+    const face = async (webkitCompassHeading: number) => {
+      await browser.hold({ webkitCompassHeading });
+
+      return [...read(".guide .lead"), ...read(".guide [role=status]")];
+    };
+
+    it("should turn with the device, and tell which way the Qibla is", async () => {
+      Object.assign(navigator, { vibrate });
+      expect(read("#compass-toggle")).toEqual(["Start the compass"]);
+      expect(find("#compass").classList).not.toContain("live");
+
+      await click("#compass-toggle");
+      expect(read("#compass-toggle")).toEqual(["Start the compass"]);
+
+      expect(await face(60)).toEqual(["37°", "Turn to the right"]);
+      expect(find("#dial").style.getPropertyValue("--heading")).toEqual("-60deg");
+      expect(find("#compass").classList).toContain("live");
+      expect(read("#compass-toggle")).toEqual(["Stop the compass"]);
+
+      expect(await face(120)).toEqual(["23°", "Turn to the left"]);
+      expect(vibrate).not.toHaveBeenCalled();
+
+      // Whoever faces it is not told otherwise at the slightest move.
+      expect(await face(100)).toEqual(["3°", "You are facing the Qibla"]);
+      expect(find("#compass").classList).toContain("facing");
+      expect(await face(104)).toEqual(["7°", "You are facing the Qibla"]);
+      expect(vibrate).toHaveBeenCalledTimes(1);
+      expect(await face(106)).toEqual(["9°", "Turn to the left"]);
+      expect(await face(104)).toEqual(["7°", "Turn to the left"]);
+
+      await click("#compass-toggle");
+      expect(find("#dial").style.getPropertyValue("--heading")).toEqual("0deg");
+      expect(read(".guide [role=status]")).toEqual([""]);
+      expect(find("#compass").classList).not.toContain("live");
+    });
+
+    it("should stop once there is nothing to point to", async () => {
+      Object.assign(navigator, { vibrate });
+      await click("#compass-toggle");
+      await face(60);
+
+      setPreferences({ city: 9999 });
+      await settle();
+      await browser.hold({ webkitCompassHeading: 0 });
+      expect(vibrate).not.toHaveBeenCalled();
+
+      setPreferences({ city: 14 });
+      await settle();
+      expect(read("#compass-toggle")).toEqual(["Start the compass"]);
+    });
+
+    it("should do without the vibrations of the devices that have none", async () => {
+      await click("#compass-toggle");
+      expect(await face(97)).toEqual(["0°", "You are facing the Qibla"]);
+    });
+
+    it("should tell what is wrong with the compass", async () => {
+      await click("#compass-toggle");
+      await settle(3_000);
+      expect(read(".guide [role=status]")).toEqual(["This device did not tell where it is heading."]);
+
+      vi.stubGlobal("DeviceOrientationEvent", { requestPermission: async () => "denied" });
+      await click("#compass-toggle");
+      expect(read(".guide [role=status]")).toEqual(["Your browser was not allowed to read the compass."]);
+    });
   });
 });

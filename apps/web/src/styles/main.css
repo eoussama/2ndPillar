@@ -971,9 +971,9 @@ tbody .noted { color: var(--green); font-weight: 600; }
 
 /* #region Qibla */
 
-.compass-columns { grid-template-columns: minmax(0, 1fr) 15rem; }
+.compass-columns { grid-template-columns: minmax(0, 1fr) 16.5rem; }
 
-#compass { width: 100%; max-width: 15rem; justify-self: center; }
+#compass { width: 100%; }
 #compass circle, #compass path { fill: none; }
 #compass .ticks { stroke: var(--soft); stroke-width: 5; stroke-dasharray: .5 5.5; stroke-dashoffset: .25; }
 #compass .major { stroke: var(--ink); stroke-width: 11; stroke-dasharray: .8 29.2; stroke-dashoffset: .4; }
@@ -982,7 +982,20 @@ tbody .noted { color: var(--green); font-weight: 600; }
 #compass .kaaba { fill: var(--ink); }
 #compass .band { stroke: var(--gold); stroke-width: 3; }
 #compass .center { fill: var(--green); }
+#compass .top { fill: var(--green); opacity: 0; transition: opacity .3s; }
+#compass.live .top { opacity: 1; }
+#compass.facing .ray { stroke: var(--gold); stroke-width: 5; }
+#compass.facing :is(.center, .top) { fill: var(--gold); }
 #needle { rotate: var(--direction); transition: rotate 2s .2s var(--spring); }
+
+/* The device tells where it is heading many times a second. */
+#dial { rotate: var(--heading); transition: rotate .8s var(--smooth); }
+.live #dial { transition: rotate .15s linear; }
+
+.compass-columns > :last-child { justify-self: center; width: 100%; max-width: 16.5rem; }
+.guide { display: grid; gap: .6rem; justify-items: center; margin-top: 1rem; text-align: center; }
+.guide .lead { font-size: 2.25rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.facing + .guide [role="status"] { color: var(--green); font-weight: 600; }
 
 @starting-style {
   #needle { rotate: 0deg; }

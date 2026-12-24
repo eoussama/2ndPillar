@@ -55,7 +55,7 @@ pnpm dev:phone
 
 It prints a "Network" address, such as `http://192.168.1.20:5174`: open it on a phone that is on the same Wi-Fi. If it doesn't load, the firewall of your computer is probably blocking Node.js.
 
-Finding the city nearest to you and copying links only work over HTTPS or on `localhost`. Google Calendar can't read a feed from your computer either, as Google's servers are the ones loading it.
+Finding the city nearest to you, copying links and the live compass only work over HTTPS or on `localhost`. Google Calendar can't read a feed from your computer either, as Google's servers are the ones loading it.
 
 ## Links to a City
 

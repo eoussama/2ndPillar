@@ -18,6 +18,7 @@ beforeEach(async () => {
   flush();
   localStorage.clear();
   browser.isStill = true;
+  browser.isTouch = false;
   browser.print.mockReset();
 });
 

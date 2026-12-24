@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { settle } from "./page.fixture";
 
 
 
@@ -93,9 +94,31 @@ export const browser = {
 
   /**
    * @description
+   * Whether the screen is a touch one, such as the one of a phone.
+   */
+  isTouch: false,
+
+  /**
+   * @description
    * Opens the printing window.
    */
   print: vi.fn(),
+
+  /**
+   * @description
+   * Holds the device another way.
+   *
+   * @param reading What it tells of it.
+   * @param reading.absolute Whether it knows where the north is.
+   * @param reading.alpha How far it is turned counterclockwise.
+   * @param reading.webkitCompassHeading Where its top is heading, on iPhones.
+   * @param type The event it does so with.
+   * @returns A promise that resolves once nothing is left to do.
+   */
+  async hold(reading: { absolute?: boolean; alpha?: number | null; webkitCompassHeading?: number }, type = "deviceorientation"): Promise<void> {
+    dispatchEvent(Object.assign(new Event(type), { absolute: false, alpha: null }, reading));
+    await settle();
+  },
 
   /**
    * @description
@@ -140,7 +163,11 @@ export function installBrowser(): void {
   Object.assign(globalThis, {
     IntersectionObserver: FakeIntersectionObserver,
     ResizeObserver: FakeResizeObserver,
-    matchMedia: (query: string) => ({ get matches() { return query === "(prefers-reduced-motion: reduce)" && browser.isStill; } }),
+    matchMedia: (query: string) => ({
+      get matches() {
+        return query === "(pointer: coarse)" ? browser.isTouch : query === "(prefers-reduced-motion: reduce)" && browser.isStill;
+      },
+    }),
     print: browser.print,
   });
 
