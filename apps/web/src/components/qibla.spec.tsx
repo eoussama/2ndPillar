@@ -109,6 +109,24 @@ describe("qibla", () => {
       expect(await face(97)).toEqual(["0°", "You are facing the Qibla"]);
     });
 
+    it("should tell how to help an iPhone that does not know where the north is", async () => {
+      await click("#compass-toggle");
+      await browser.hold({ webkitCompassHeading: 0, webkitCompassAccuracy: -1 });
+
+      expect(read(".guide .lead")).toEqual([]);
+      expect(read(".guide [role=status]")).toEqual(["Looking for the north…"]);
+      expect(read(".guide .note")).toEqual([expect.stringContaining("figure eight")]);
+      expect(find("#compass").classList).not.toContain("live");
+
+      expect(await face(60)).toEqual(["37°", "Turn to the right"]);
+      await browser.hold({ webkitCompassHeading: 0, webkitCompassAccuracy: -1 });
+      expect(read("#compass-toggle")).toEqual(["Stop the compass"]);
+
+      await click("#compass-toggle");
+      expect(read(".guide [role=status]")).toEqual([""]);
+      expect(read(".guide .note")).toEqual([]);
+    });
+
     it("should tell what is wrong with the compass", async () => {
       await click("#compass-toggle");
       await settle(3_000);

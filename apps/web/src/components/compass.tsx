@@ -23,6 +23,8 @@ export function Compass(props: { direction: number }) {
   const { heading, start, state, stop } = createCompass();
 
   const isOn = () => state() === "on";
+  const isLost = () => state() === "lost";
+  const isRunning = () => isOn() || isLost();
   const turn = () => toTurn(props.direction - heading());
   const isFacing = createMemo<boolean>(was => isOn() && Math.abs(turn()) <= (was ? CLOSE.left : CLOSE.reached));
 
@@ -59,13 +61,14 @@ export function Compass(props: { direction: number }) {
           </Show>
           <p role="status">
             <Show when={isOn()}>{isFacing() ? t("qiblaFaced") : t(turn() > 0 ? "turnRight" : "turnLeft")}</Show>
+            <Show when={isLost()}>{t("compassLost")}</Show>
             <Show when={state() === "denied"}>{t("compassDenied")}</Show>
             <Show when={state() === "missing"}>{t("compassMissing")}</Show>
           </p>
-          <button id="compass-toggle" type="button" class="button" onClick={() => isOn() ? stop() : void start()}>
-            {isOn() ? t("compassStop") : t("compassStart")}
+          <button id="compass-toggle" type="button" class="button" onClick={() => isRunning() ? stop() : void start()}>
+            {isRunning() ? t("compassStop") : t("compassStart")}
           </button>
-          <Show when={isOn()}>
+          <Show when={isRunning()}>
             <p class="note">{t("compassNote")}</p>
           </Show>
         </div>

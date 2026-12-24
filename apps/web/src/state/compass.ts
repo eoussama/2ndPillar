@@ -1,16 +1,17 @@
 import type { TNullable } from "@eoussama/core";
 import type { Accessor } from "solid-js";
-import { isDefined, tryCatch } from "@eoussama/core";
+import { tryCatch } from "@eoussama/core";
 import { createSignal, onCleanup } from "solid-js";
 
 
 
 /**
  * @description
- * What the compass of the device is up to: `denied` when the visitor or the browser refused, and
- * `missing` when the device never told where it is heading.
+ * What the compass of the device is up to: `lost` for as long as it does not know where the north
+ * is, `denied` when the visitor or the browser refused, and `missing` when the device never told
+ * anything about it.
  */
-export type TCompassState = "denied" | "missing" | "off" | "on" | "starting";
+export type TCompassState = "denied" | "lost" | "missing" | "off" | "on" | "starting";
 
 /**
  * @description
@@ -89,14 +90,15 @@ export function mayHaveCompass(): boolean {
  * Tells where the top of the device is heading.
  *
  * @param reading What it tells of the way it is held.
- * @returns The heading in degrees clockwise from the north, undefined when it doesn't know where the north is.
+ * @returns The heading in degrees clockwise from the north, null when it doesn't know where the
+ * north is yet, undefined when it says nothing about it.
  */
-function getHeading(reading: TReading): number | undefined {
+function getHeading(reading: TReading): TNullable<number> | undefined {
   const { absolute, alpha, webkitCompassHeading: heading, webkitCompassAccuracy: accuracy } = reading;
 
-  // An iPhone that doesn't know either says that it is the north, with an accuracy below 0.
-  if (isDefined(heading)) {
-    return (accuracy ?? 0) < 0 ? undefined : heading;
+  // An iPhone that needs to be moved around first says 0, with an accuracy below 0.
+  if (heading !== undefined) {
+    return (accuracy ?? 0) < 0 ? null : heading;
   }
 
   return absolute && alpha !== null ? 360 - alpha : undefined;
@@ -134,6 +136,9 @@ export function createCompass(): TCompass {
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout>;
 
+  // From where it is, for the dial not to go all the way around.
+  const faceNorth = () => setHeading(last => Math.round(last / 360) * 360);
+
   const read = (event: Event) => {
     const reading = getHeading(event as unknown as TReading);
 
@@ -141,10 +146,18 @@ export function createCompass(): TCompass {
       return;
     }
 
+    clearTimeout(timer);
+
+    if (reading === null) {
+      faceNorth();
+      setState("lost");
+
+      return;
+    }
+
     // The top of the screen is not the one of the device once it is held sideways.
     const { angle } = "orientation" in screen ? screen.orientation : { angle: 0 };
 
-    clearTimeout(timer);
     setHeading(last => last + toTurn(reading + angle - last));
     setState("on");
   };
@@ -157,7 +170,7 @@ export function createCompass(): TCompass {
 
   const end = (why: TCompassState) => {
     release();
-    setHeading(last => Math.round(last / 360) * 360);
+    faceNorth();
     setState(why);
   };
 

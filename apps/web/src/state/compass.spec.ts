@@ -140,20 +140,25 @@ describe("compass", () => {
     expect(state()).toEqual("missing");
   });
 
-  it("should not take an iPhone that does not know where the north is for one that faces it", async () => {
+  it("should wait for the iPhones that do not know where the north is yet", async () => {
     vi.stubGlobal("DeviceOrientationEvent", class {});
 
     const { state, heading } = await start();
 
     await browser.hold({ webkitCompassHeading: 0, webkitCompassAccuracy: -1 });
-    await browser.hold({ webkitCompassHeading: null, webkitCompassAccuracy: null });
-    expect(state()).toEqual("starting");
+    await settle(10_000);
+    expect([state(), heading()]).toEqual(["lost", 0]);
 
-    await browser.hold({ webkitCompassHeading: 30, webkitCompassAccuracy: 0 });
-    expect([state(), heading()]).toEqual(["on", 30]);
+    await browser.hold({ webkitCompassHeading: 60, webkitCompassAccuracy: 0 });
+    expect([state(), heading()]).toEqual(["on", 60]);
 
+    // It may lose it again, which is no time to go by where it last was.
     await browser.hold({ webkitCompassHeading: 0, webkitCompassAccuracy: -1 });
-    expect(heading()).toEqual(30);
+    expect([state(), heading()]).toEqual(["lost", 0]);
+
+    await browser.hold({ webkitCompassHeading: 30, webkitCompassAccuracy: 25 });
+    await browser.hold({ webkitCompassHeading: null, webkitCompassAccuracy: null });
+    expect(state()).toEqual("lost");
   });
 
   it("should keep on working when it was started twice", async () => {
