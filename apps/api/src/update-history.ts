@@ -1,4 +1,5 @@
 import type { CacheService } from "./modules/cache";
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,7 +30,8 @@ function readMonths(history: HistoryService): Map<string, string | null> {
 
 /**
  * @description
- * Tells what changed from a history to another, as the message of a commit.
+ * Tells what changed from a history to another, as the message of a commit. It comes with the
+ * checksum of these months, for the same ones to have another message once they are corrected.
  *
  * @param before The months there were.
  * @param after The months there are.
@@ -44,13 +46,31 @@ function describe(before: Map<string, string | null>, after: Map<string, string 
     return null;
   }
 
+  const checksum = createHash("sha256").update(JSON.stringify([...added, ...corrected].map(name => after.get(name)))).digest("hex");
+
   return [
     added.length > 0 ? `feat: added ${list.format(added)} to the history` : `fix: corrected ${list.format(corrected)} in the history`,
     "",
     ...added.map(name => `- Added the prayer times of ${name}`),
     ...corrected.map(name => `- Corrected the prayer times of ${name}`),
     "",
+    `Checksum: ${checksum.slice(0, 12)}`,
+    "",
   ].join("\n");
+}
+
+/**
+ * @description
+ * Makes sure that nothing went wrong with a history.
+ *
+ * @param history The history.
+ * @param path The path of the file it was about to read.
+ * @throws {Error} When something did.
+ */
+function expectUp(history: HistoryService, path: string): void {
+  if (!history.isUp()) {
+    throw new Error(`${path} could not be read, the history was left as it was`);
+  }
 }
 
 /**
@@ -59,7 +79,8 @@ function describe(before: Map<string, string | null>, after: Map<string, string 
  *
  * node dist/apps/api/update-history.js [--with history.db] [--message message.txt]
  *
- * The months of another history can be added along with them, such as the one of a running API.
+ * The months of another history can be added along with them, such as the one of a running API. The
+ * ones both of them have are the ones that were saved last, unless they are still published.
  * The message is the one to commit the file with, which is only written when there is something new.
  *
  * @returns A promise that resolves once the file is up to date.
@@ -92,20 +113,19 @@ async function update(): Promise<void> {
 
     const before = readMonths(history);
 
-    await habous.check();
-
-    // What is still published comes first.
     if (other !== undefined) {
       history.merge(other);
+      expectUp(history, other);
     }
+
+    // What is still published takes the place of the rest.
+    await habous.check();
 
     if (habous.getStatus().stale) {
       throw new Error("The website of the ministry could not be read, the history was left as it was");
     }
 
-    if (!history.isUp()) {
-      throw new Error(`${other ?? path} could not be read, the history was left as it was`);
-    }
+    expectUp(history, path);
 
     const message = describe(before, readMonths(history));
 

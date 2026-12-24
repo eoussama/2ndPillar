@@ -221,7 +221,8 @@ export class HistoryService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * @description
-   * Adds what another history has and this one does not.
+   * Adds what another history has and this one does not, along with the months that were saved
+   * there later: they may have been corrected in the meantime.
    *
    * @param path The path of the other history.
    */
@@ -232,7 +233,9 @@ export class HistoryService implements OnModuleInit, OnModuleDestroy {
 
       try {
         database.exec(`
-          insert or ignore into months (year, month, source, saved_at) select year, month, source, saved_at from other.months;
+          insert into months (year, month, source, saved_at) select year, month, source, saved_at from other.months where true
+          on conflict do update set source = excluded.source, saved_at = excluded.saved_at where excluded.saved_at > months.saved_at;
+
           insert or ignore into hijri_months (year, month, start, length) select year, month, start, length from other.hijri_months;
         `);
       }

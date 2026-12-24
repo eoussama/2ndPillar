@@ -148,7 +148,7 @@ describe("historyService", () => {
   });
 
   describe("merge", () => {
-    it("should only add what is missing", () => {
+    it("should add what is missing", () => {
       const other = create(join(folder, "other.db"));
 
       other.saveMonth(2026, 11, "theirs");
@@ -165,6 +165,31 @@ describe("historyService", () => {
       expect(service.getMonth(2026, 11)).toEqual("theirs");
       expect(service.getMonth(2026, 12)).toEqual("ours");
       expect(service.getStarts()).toEqual(anchors);
+    });
+
+    it("should keep the latest version of a month", () => {
+      const other = create(join(folder, "other.db"));
+      const service = create();
+      const saveAt = (history: HistoryService, month: number, source: string, time: number) => {
+        jest.spyOn(Date, "now").mockReturnValue(time);
+        history.saveMonth(2026, month, source);
+      };
+
+      saveAt(service, 10, "ours", 1_000);
+      saveAt(other, 10, "theirs", 2_000);
+      saveAt(service, 11, "ours", 2_000);
+      saveAt(other, 11, "theirs", 1_000);
+      saveAt(service, 12, "ours", 1_000);
+      saveAt(other, 12, "theirs", 1_000);
+      other.onModuleDestroy();
+      service.merge(join(folder, "other.db"));
+
+      expect([10, 11, 12].map(month => service.getMonth(2026, month))).toEqual(["theirs", "ours", "ours"]);
+
+      // It is as recent as theirs from now on.
+      saveAt(service, 10, "ours", 1_500);
+      service.merge(join(folder, "other.db"));
+      expect(service.getMonth(2026, 10)).toEqual("theirs");
     });
 
     it("should be able to do it again", () => {

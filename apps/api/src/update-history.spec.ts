@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import process from "node:process";
@@ -94,6 +94,8 @@ describe("update-history", () => {
       "",
       ...names.map(name => `- Added the prayer times of ${name}`),
       "",
+      expect.stringMatching(/^Checksum: [\da-f]{12}$/),
+      "",
     ]);
     expect(output).toContain(message);
     expect(query(path, "select * from months").length).toEqual(5);
@@ -130,13 +132,53 @@ describe("update-history", () => {
     await run();
     copyFileSync(path, other);
     query(other, "update months set year = 1999 where rowid = (select min(rowid) from months)");
-    query(other, `update months set source = x'00' where ${only(1)}`);
+    query(other, `update months set source = x'00', saved_at = saved_at + 1000 where ${only(1)}`);
 
     const [{ month }] = query(other, "select month from months where year = 1999") as Array<{ month: number }>;
 
     await run("--with", other);
     expect(output).toContain(`feat: added ${toGregorianMonth(month).name.en} 1999 to the history\n`);
     expect(output).not.toContain("Corrected");
+  });
+
+  it("should go by the latest version of what is not published anymore", async () => {
+    const other = join(folder, "other.db");
+
+    await run();
+    query(path, `insert into months select 1999, month, source, 2000 from months where ${only(0)}`);
+    copyFileSync(path, other);
+    query(other, `update months set source = (select source from months where ${only(1)}), saved_at = 1000 where year = 1999`);
+    await run("--with", other);
+    expect(output).toContain("Nothing new was published");
+
+    query(other, "update months set saved_at = 3000 where year = 1999");
+    await run("--with", other);
+    expect(output).toMatch(/^fix: corrected \w+ 1999 in the history\n/m);
+  });
+
+  it("should have another message once what it is about is corrected", async () => {
+    const other = join(folder, "other.db");
+    const before = readFileSync(path);
+
+    // What the pull request that is waiting has, each time from the history it is not part of yet.
+    const propose = async () => {
+      writeFileSync(path, before);
+      await run("--with", other, "--message", join(folder, "message.txt"));
+
+      return readFileSync(join(folder, "message.txt"), "utf8").split("Checksum: ");
+    };
+
+    await run();
+    query(path, `update months set year = 1999 where ${only(0)}`);
+    copyFileSync(path, other);
+
+    const [months, checksum] = await propose();
+
+    expect(months).toContain(" 1999\n");
+    expect(await propose()).toEqual([months, checksum]);
+
+    query(other, `update months set source = (select source from months where ${only(1)}) where year = 1999`);
+    expect(await propose()).toEqual([months, expect.not.stringContaining(checksum)]);
   });
 
   it("should leave the file as it is when something goes wrong", async () => {

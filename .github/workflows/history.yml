@@ -83,18 +83,19 @@ jobs:
         run: |
           message="$RUNNER_TEMP/history/message.txt"
 
+          # The message comes with a checksum: it is another one when a month was corrected since.
           if git fetch --quiet --depth 1 origin history 2> /dev/null && [ "$(git log -1 --format=%B FETCH_HEAD)" = "$(cat "$message")" ]; then
             echo "The history branch already has these months"
-            exit 0
+          else
+            cp "$RUNNER_TEMP/history/history.db" apps/api/src/assets/history.db
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch --create history
+            git commit --file "$message" apps/api/src/assets/history.db
+            git push --force origin history
           fi
 
-          cp "$RUNNER_TEMP/history/history.db" apps/api/src/assets/history.db
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch --create history
-          git commit --file "$message" apps/api/src/assets/history.db
-          git push --force origin history
-
+          # Even when there was nothing to push: it may not have been allowed to open one until now.
           details=(--base develop --title "$(head --lines 1 "$message")" --body "$(tail --lines +3 "$message")")
           number=$(gh pr list --head history --base develop --state open --json number --jq '.[].number')
 
