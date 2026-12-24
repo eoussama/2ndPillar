@@ -2,8 +2,8 @@ import type { THabousMonth } from "@2ndpillar/adhan";
 import type { TDateParts, THijriAnchor } from "@2ndpillar/core";
 import type { TNullable } from "@eoussama/core";
 import { setTimeout as wait } from "node:timers/promises";
-import { CITIES, getHorairesPath, HABOUS_HIJRI_PATH, HABOUS_URL, parseHijri, parseHoraires } from "@2ndpillar/adhan";
-import { addMonths, fromEpochDay, getToday, HijriCalendar, toMonthIndex } from "@2ndpillar/core";
+import { CITIES, getHorairesPath, HABOUS_HIJRI_PATH, HABOUS_REACH, HABOUS_URL, parseHijri, parseHoraires } from "@2ndpillar/adhan";
+import { addMonths, fromEpochDay, getToday, HijriCalendar, MS_PER_DAY, toMonthIndex } from "@2ndpillar/core";
 import { retry, toError, tryCatch } from "@eoussama/core";
 import { BadGatewayException, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { settings } from "../../core";
@@ -145,21 +145,14 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
    * How long data is kept in Redis, in milliseconds (45 days). Way longer
    * than it is fresh for, as it has to outlive the outages of the website.
    */
-  private static readonly RETENTION = 45 * 86_400_000;
-
-  /**
-   * @description
-   * How many months before and after the current one may be published. The website only has
-   * the latest ones, and is not to be bothered with whatever month the API is asked for.
-   */
-  private static readonly MONTHS = { before: 24, after: 12 };
+  private static readonly RETENTION = 45 * MS_PER_DAY;
 
   /**
    * @description
    * How often the website is checked for what was published or
    * corrected, in milliseconds, and how soon after a failure.
    */
-  private static readonly CHECK_DELAY = { success: 86_400_000, failure: 3_600_000 };
+  private static readonly CHECK_DELAY = { success: MS_PER_DAY, failure: 3_600_000 };
 
   /**
    * @description
@@ -240,13 +233,11 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
    * @returns A promise that resolves once the website was checked.
    */
   async check(): Promise<void> {
-    const { before, after } = HabousService.MONTHS;
-
     // One after the other, there is no hurry.
     const errors = [
       (await tryCatch(this.download(this.getHijriFile())))[0],
-      (await tryCatch(this.downloadMonths(0, after)))[0],
-      (await tryCatch(this.downloadMonths(-1, -before)))[0],
+      (await tryCatch(this.downloadMonths(0, HABOUS_REACH.after)))[0],
+      (await tryCatch(this.downloadMonths(-1, -HABOUS_REACH.before)))[0],
     ];
 
     if (!this.stopped) {
@@ -290,7 +281,8 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
     const today = fromEpochDay(getToday(settings.utcOffset));
     const distance = toMonthIndex(year, month) - toMonthIndex(today.year, today.month);
 
-    if (distance < -HabousService.MONTHS.before || distance > HabousService.MONTHS.after) {
+    // The website is not to be bothered with whatever month the API is asked for.
+    if (distance < -HABOUS_REACH.before || distance > HABOUS_REACH.after) {
       return file.recall();
     }
 

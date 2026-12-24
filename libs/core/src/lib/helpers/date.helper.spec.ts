@@ -3,6 +3,7 @@ import {
   formatDate,
   fromEpochDay,
   fromMonthIndex,
+  getMonthLength,
   getToday,
   getWeekDay,
   parseDate,
@@ -47,6 +48,10 @@ describe("date helper", () => {
     expect(addMonths({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 });
     expect(addMonths({ year: 2026, month: 1 }, -1)).toEqual({ year: 2025, month: 12 });
     expect(addMonths({ year: 2026, month: 6 }, -30)).toEqual({ year: 2023, month: 12 });
+  });
+
+  it("should count the days of a month", () => {
+    expect([[2026, 12], [2026, 4], [2026, 2], [2028, 2], [2100, 2]].map(([year, month]) => getMonthLength(year, month))).toEqual([31, 30, 28, 29, 28]);
   });
 
   it("should parse dates", () => {

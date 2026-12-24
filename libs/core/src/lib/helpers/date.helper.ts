@@ -157,6 +157,18 @@ export function fromMonthIndex(index: number): Pick<TDateParts, "year" | "month"
 
 /**
  * @description
+ * Counts the days of a Gregorian month.
+ *
+ * @param year The Gregorian year.
+ * @param month The Gregorian month, starting from 1.
+ * @returns The number of days.
+ */
+export function getMonthLength(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * @description
  * Moves to another month.
  *
  * @param date The month to start from.

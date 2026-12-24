@@ -1,6 +1,7 @@
 import type { TNullable } from "@eoussama/core";
 
 import type { THabousCity, THabousMonth, THabousTimes } from "../types";
+import { getMonthLength } from "@2ndpillar/core";
 import { HABOUS_COLUMNS } from "../consts";
 import { HabousParseError } from "../errors";
 
@@ -68,7 +69,7 @@ export function parseHoraires(source: string): THabousMonth {
     return { index, field };
   });
 
-  const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const length = getMonthLength(year, month);
 
   return {
     year,

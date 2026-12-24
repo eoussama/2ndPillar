@@ -16,6 +16,13 @@ export const HABOUS_HIJRI_PATH = "data/hijri.js";
 
 /**
  * @description
+ * How many months before and after the current one may be published: the website
+ * only has the latest ones.
+ */
+export const HABOUS_REACH = { before: 24, after: 12 } as const;
+
+/**
+ * @description
  * Identifier of the default city, Tangier.
  */
 export const HABOUS_DEFAULT_CITY = 14;
