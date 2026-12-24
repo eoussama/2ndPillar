@@ -46,6 +46,8 @@ jobs:
 
   website:
     name: Build the website
+    # The website is not replaced by a pre-release, such as v1.0.0-rc.1, unless it is by hand.
+    if: github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-')
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 15
