@@ -91,7 +91,9 @@ Turn on "Private vulnerability reporting" in the security settings of the reposi
 
 ### Updating the History
 
-Every Monday, the [History workflow](.github/workflows/history.yml) looks for the months the API doesn't come with yet, and opens a pull request with them against `develop`: about one a month. Until you merge it, it adds the next months to the same one.
+Every Monday, the [History workflow](.github/workflows/history.yml) looks for the months the API doesn't come with yet, and opens a pull request with them against `develop`: about one a month. Until you merge it, it adds the next months and the corrections to the same one. If you close it instead, keep its `history` branch: the workflow then leaves these months alone until there is something new.
+
+The file is binary, so GitHub can't show what changed: only merge the one `github-actions` opened from this repository, not from a fork.
 
 It needs a few things from GitHub:
 
@@ -105,7 +107,7 @@ You can also do it by hand, then commit the file with the message it shows:
 pnpm history
 ```
 
-If the website of the ministry took a month down before that, a running API still has it. [Get its file](README.md#the-months-it-keeps), then add its months too:
+If the website of the ministry took a month down before that, a running API still has it. [Get its file](README.md#the-months-it-keeps), then add its months too. When both files have the same month, the one that was saved last is kept:
 
 ```bash
 pnpm history --with history.db
