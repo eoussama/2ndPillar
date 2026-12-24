@@ -1,13 +1,31 @@
 import { HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
-import { TCoordinates } from "@2ndpillar/core";
+import { Language, TCoordinates } from "@2ndpillar/core";
 import { ApiPropertyOptional } from "@nestjs/swagger";
 
 import { Transform } from "class-transformer";
 
-import { IsInt, IsLatitude, IsLongitude, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
+import { IsEnum, IsInt, IsLatitude, IsLongitude, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
 import { DATE_MESSAGE, DATE_PATTERN, ToNumber } from "../../../core";
 
 
+
+/**
+ * @description
+ * How many days can be asked for at once.
+ */
+export const RANGE_MAX_DAYS = 92;
+
+/**
+ * @description
+ * How many days are sent back when the last one is not told.
+ */
+export const RANGE_DAYS = 7;
+
+/**
+ * @description
+ * What the values of a file are separated with.
+ */
+export const SEPARATORS = { comma: ",", semicolon: ";", tab: "\t" } as const;
 
 /**
  * @description
@@ -75,6 +93,47 @@ export class TimingsQueryDto extends CityQueryDto {
   @IsOptional()
   @Matches(DATE_PATTERN, { message: DATE_MESSAGE })
   date?: string;
+}
+
+export class TimingsRangeQueryDto extends CityQueryDto {
+  @ApiPropertyOptional({
+    description: "First Gregorian date (YYYY-MM-DD), defaults to the current date in Morocco.",
+    example: "2026-12-23",
+  })
+  @IsOptional()
+  @Matches(DATE_PATTERN, { message: DATE_MESSAGE })
+  from?: string;
+
+  @ApiPropertyOptional({
+    description: `Last Gregorian date (YYYY-MM-DD), which is part of the result. Defaults to ${RANGE_DAYS} days in total, and there can be up to ${RANGE_MAX_DAYS} of them.`,
+    example: "2026-12-29",
+  })
+  @IsOptional()
+  @Matches(DATE_PATTERN, { message: DATE_MESSAGE })
+  to?: string;
+}
+
+export class TimingsFileQueryDto extends TimingsRangeQueryDto {
+  @ApiPropertyOptional({
+    description: "Language of the names of the columns and of the days.",
+    enum: Language,
+    enumName: "Language",
+    default: Language.Arabic,
+    example: Language.English,
+  })
+  @IsOptional()
+  @IsEnum(Language)
+  lang: Language = Language.Arabic;
+
+  @ApiPropertyOptional({
+    description: "What the values are separated with. Excel expects semicolons in the countries that write decimals with a comma, Morocco included.",
+    enum: Object.keys(SEPARATORS),
+    default: "comma",
+    example: "comma",
+  })
+  @IsOptional()
+  @IsEnum(Object.keys(SEPARATORS), { message: `separator must be one of ${Object.keys(SEPARATORS).join(", ")}` })
+  separator: keyof typeof SEPARATORS = "comma";
 }
 
 export class TimingsMonthQueryDto extends CityQueryDto {

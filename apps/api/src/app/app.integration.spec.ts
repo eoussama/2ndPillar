@@ -180,6 +180,52 @@ describe("app", () => {
       expect(body.result.days.length).toEqual(31);
     });
 
+    it("should get the prayer times of several days", async () => {
+      const { status, body } = await json("/api/v1/timings/range?city=94&from=2026-12-05&to=2026-12-06");
+
+      expect(status).toEqual(200);
+      expect(body.result).toMatchObject({ city: { id: 94 }, from: "2026-12-05", to: "2026-12-06" });
+      expect(body.result.days.map((day: { sunrise: string }) => day.sunrise)).toEqual(["07:05", "07:06"]);
+      expect((await json("/api/v1/timings/range")).body.result).toMatchObject({ city: { id: 14 }, from: "2026-12-23", to: "2026-12-29" });
+    });
+
+    it("should get them as a file", async () => {
+      const { status, headers, type } = await request("/api/v1/timings/range.csv?lang=en");
+      const read = async (query: string) => {
+        // The mark at the start is left out of a text.
+        const bytes = new Uint8Array(await (await fetch(`${url}/api/v1/timings/range.csv?${query}`)).arrayBuffer());
+
+        expect([...bytes.slice(0, 3)]).toEqual([0xEF, 0xBB, 0xBF]);
+
+        return new TextDecoder().decode(bytes).split("\r\n");
+      };
+
+      expect([status, type]).toEqual([200, "text/csv; charset=utf-8"]);
+      expect(headers.get("content-disposition")).toEqual("attachment; filename=\"prayer-times.csv\"");
+      expect(headers.get("cache-control")).toEqual("public, max-age=60");
+
+      expect(await read("lang=en&from=2026-12-24&to=2026-12-25")).toEqual([
+        "Date,Day,Hijri date,Fajr,Sunrise,Dhuhr,Asr,Maghrib,Isha,Time zone",
+        "2026-12-24,Thursday,1448-07-14,05:24,06:24,12:24,15:24,17:24,19:24,GMT",
+        "2026-12-25,Friday,1448-07-15,05:25,06:25,12:25,15:25,17:25,19:25,GMT",
+        "",
+      ]);
+
+      expect((await read("lang=fr&separator=semicolon"))[0]).toEqual("Date;Jour;Date hégirienne;Fajr;Lever du soleil;Dohr;Asr;Maghrib;Icha;Fuseau horaire");
+      expect((await read("separator=tab"))[0].split("\t").slice(0, 4)).toEqual(["التاريخ", "اليوم", "التاريخ الهجري", "الفجر"]);
+    });
+
+    it("should reject days that are not valid", async () => {
+      for (const query of ["from=tomorrow", "to=2026-12-32", "from=2026-12-23&to=2026-12-22", "to=2027-12-23", "from=2026-12-23&from=2026-12-24"]) {
+        expect((await json(`/api/v1/timings/range?${query}`)).status).toEqual(400);
+        expect((await json(`/api/v1/timings/range.csv?${query}`)).status).toEqual(400);
+      }
+
+      expect((await json("/api/v1/timings/range?from=2027-02-01")).status).toEqual(404);
+      expect((await json("/api/v1/timings/range.csv?separator=pipe")).body.error.details).toEqual(["separator must be one of comma, semicolon, tab"]);
+      expect((await json("/api/v1/timings/range.csv?lang=de")).status).toEqual(400);
+    });
+
     it("should list the months", async () => {
       const { status, body } = await json("/api/v1/timings/months");
 
@@ -418,6 +464,8 @@ describe("app", () => {
         "/api/v1/timings",
         "/api/v1/timings/next",
         "/api/v1/timings/month",
+        "/api/v1/timings/range",
+        "/api/v1/timings/range.csv",
         "/api/v1/timings/months",
         "/api/v1/timings/cities",
         "/api/v1/ical/timings.ics",

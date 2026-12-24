@@ -1,4 +1,4 @@
-import { PRAYERS, TCity, TCityDistance, TDayTimings, TNextPrayer, TPrayerTimes, TTimingMonth, TTimings, TTimingTable } from "@2ndpillar/core";
+import { PRAYERS, TCity, TCityDistance, TDayTimings, TNextPrayer, TPrayerTimes, TTimingMonth, TTimingRange, TTimings, TTimingTable } from "@2ndpillar/core";
 
 import { TNullable } from "@eoussama/core";
 import { ApiProperty, ApiSchema } from "@nestjs/swagger";
@@ -75,6 +75,27 @@ export class DayTimingsDto extends PrayerTimesDto implements TDayTimings {
 
   @ApiProperty({ description: "Time zone the times are expressed in.", example: "GMT" })
   timezone: string;
+}
+
+@ApiSchema({ name: "RangeDay" })
+export class RangeDayDto extends PrayerTimesDto {
+  @ApiProperty({ description: "Time zone the times are expressed in.", example: "GMT" })
+  timezone: string;
+}
+
+@ApiSchema({ name: "TimingRange" })
+export class TimingRangeDto implements TTimingRange {
+  @ApiProperty({ description: "The city.", type: CityDto })
+  city: CityDto;
+
+  @ApiProperty({ description: "First Gregorian date that was asked for.", example: "2026-12-23" })
+  from: string;
+
+  @ApiProperty({ description: "Last Gregorian date that was asked for.", example: "2026-12-29" })
+  to: string;
+
+  @ApiProperty({ description: "Prayer times of the days, without the ones that are not published.", type: [RangeDayDto] })
+  days: RangeDayDto[];
 }
 
 @ApiSchema({ name: "NextPrayer" })

@@ -129,6 +129,8 @@ To add a calendar to your devices:
 | `/api/v1/timings` | Prayer times of a day |
 | `/api/v1/timings/next` | Next prayer, and how long is left until it |
 | `/api/v1/timings/month` | Prayer times of a month |
+| `/api/v1/timings/range` | Prayer times of several days, up to 92 at once (`from` and `to`) |
+| `/api/v1/timings/range.csv` | The same days, as a file for a spreadsheet |
 | `/api/v1/timings/months` | Months there are prayer times for |
 | `/api/v1/timings/cities` | Cities, by name (`q`) or from the nearest to the farthest (`near`) |
 | `/api/v1/date` | A date in both calendars |
@@ -142,6 +144,14 @@ To add a calendar to your devices:
 | `/healthz` | Health check |
 
 Every address can send 120 requests per minute to each route, and up to 20 of them within a second. Calendar feeds have a higher limit of their own. Responses say how long they can be reused through `Cache-Control`.
+
+For the times of a month in Excel, LibreOffice or Google Sheets, open a link like this one:
+
+```text
+https://2ndpillar-api.ouss.es/api/v1/timings/range.csv?city=14&from=2026-12-01&to=2026-12-31&lang=en
+```
+
+If Excel puts everything in a single column, add `&separator=semicolon`: it expects semicolons on computers that are set to French or Spanish.
 
 ## Hosting the API
 

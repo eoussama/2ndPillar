@@ -1,5 +1,5 @@
 import type { THabousCity, THabousMonth } from "@2ndpillar/adhan";
-import type { TCity, TCityDistance, TCoordinates, TDayTimings, TNextPrayer, TTimingMonth, TTimingTable } from "@2ndpillar/core";
+import type { HijriCalendar, TCity, TCityDistance, TCoordinates, TDayTimings, TNextPrayer, TTimingMonth, TTimingRange, TTimingTable } from "@2ndpillar/core";
 import { findCity, HABOUS_DEFAULT_CITY, searchCities, sortCitiesByDistance, toCity, toPrayerTimes } from "@2ndpillar/adhan";
 import {
   addMonths,
@@ -7,15 +7,18 @@ import {
   formatDate,
   fromEpochDay,
   parseTimezone,
+  SECONDS_PER_DAY,
   toEpochDay,
   toGregorianMonth,
+  toMonthIndex,
   toTarikh,
 } from "@2ndpillar/core";
-import { tryCatch } from "@eoussama/core";
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { isDefined, tryCatch } from "@eoussama/core";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { settings } from "../../core";
 import { DateService } from "../date";
 import { HabousService } from "../habous";
+import { RANGE_DAYS, RANGE_MAX_DAYS } from "./dto";
 
 
 
@@ -128,16 +131,48 @@ export class TimingsService {
       this.getPublishedMonth(target.year, target.month),
       this.dateService.getCalendar(),
     ]);
-    const city = this.findCity(data, id);
-    const start = toEpochDay(data.year, data.month, 1);
 
-    return {
-      city: toCity(city),
-      timezone: data.timezone,
-      year: data.year,
-      month: toGregorianMonth(data.month),
-      days: city.days.map((times, index) => toPrayerTimes(toTarikh(calendar, start + index), times)),
-    };
+    return this.toTable(data, calendar, id);
+  }
+
+  /**
+   * @description
+   * Gets the prayer times of a city from a date to another. The days that are not published are
+   * left out, as long as some of them are.
+   *
+   * @param id The identifier of the city.
+   * @param from The first Gregorian date (YYYY-MM-DD), defaults to the current date in Morocco.
+   * @param to The last Gregorian date (YYYY-MM-DD), defaults to a week in total.
+   * @returns The prayer times of every day.
+   * @throws {BadRequestException} When the dates are the wrong way around, or too far apart.
+   * @throws {NotFoundException} When the city does not exist or none of the days is published.
+   */
+  async getRange(id: number = HABOUS_DEFAULT_CITY, from?: string, to?: string): Promise<TTimingRange> {
+    const first = this.dateService.parse(from);
+    const last = to === undefined ? first + RANGE_DAYS - 1 : this.dateService.parse(to);
+    const [start, end] = [fromEpochDay(first), fromEpochDay(last)];
+
+    if (last < first || last - first >= RANGE_MAX_DAYS) {
+      throw new BadRequestException(`There must be 1 to ${RANGE_MAX_DAYS} days from ${formatDate(start)} to ${formatDate(end)}`);
+    }
+
+    const count = toMonthIndex(end.year, end.month) - toMonthIndex(start.year, start.month) + 1;
+    const targets = Array.from({ length: count }, (_, index) => addMonths(start, index));
+
+    const [months, calendar] = await Promise.all([
+      Promise.all(targets.map(async ({ year, month }) => this.habousService.getMonth(year, month))),
+      this.dateService.getCalendar(),
+    ]);
+
+    const tables = months.filter(isDefined).map(month => this.toTable(month, calendar, id));
+    const days = tables.flatMap(({ days, timezone }) => days.map(day => ({ ...day, timezone })));
+    const found = days.filter(({ date }) => date.timestamp >= first * SECONDS_PER_DAY && date.timestamp <= last * SECONDS_PER_DAY);
+
+    if (found.length === 0) {
+      throw new NotFoundException(`Prayer times from ${formatDate(start)} to ${formatDate(end)} are not published`);
+    }
+
+    return { city: tables[0].city, from: formatDate(start), to: formatDate(end), days: found };
   }
 
   /**
@@ -150,6 +185,29 @@ export class TimingsService {
    */
   getOffset(timezone: string): number {
     return parseTimezone(timezone) ?? settings.utcOffset;
+  }
+
+  /**
+   * @description
+   * Makes the timing table of a city out of a month.
+   *
+   * @param month The month.
+   * @param calendar The Hijri calendar.
+   * @param id The identifier of the city.
+   * @returns The prayer times of every day of the month.
+   * @throws {NotFoundException} When the city does not exist.
+   */
+  private toTable(month: THabousMonth, calendar: HijriCalendar, id: number): TTimingTable {
+    const city = this.findCity(month, id);
+    const start = toEpochDay(month.year, month.month, 1);
+
+    return {
+      city: toCity(city),
+      timezone: month.timezone,
+      year: month.year,
+      month: toGregorianMonth(month.month),
+      days: city.days.map((times, index) => toPrayerTimes(toTarikh(calendar, start + index), times)),
+    };
   }
 
   /**

@@ -135,6 +135,22 @@ describe("prayer times", () => {
     expect(table.days[today.day - 1]).toEqual({ date: day.date, sunrise: day.sunrise, prayers: day.prayers });
   });
 
+  it("should show the times of several days", async () => {
+    const { days, ...range } = await get("/timings/range?city=1&from=2026-10-30&to=2026-11-02");
+
+    expect(range).toMatchObject({ city: { names: { en: "Rabat" } }, from: "2026-10-30", to: "2026-11-02" });
+    expect(days).toHaveLength(4);
+    expect(days[2]).toEqual({ timezone: "GMT", ...(await get("/timings/month?city=1&year=2026&month=11")).days[0] });
+
+    const file = await request("/api/v1/timings/range.csv?city=1&from=2026-10-30&to=2026-11-02&lang=en");
+    const [header, first, ...lines] = (await file.text()).trim().split("\r\n");
+
+    expect(file.headers.get("content-type")).toEqual("text/csv; charset=utf-8");
+    expect(header).toEqual("Date,Day,Hijri date,Fajr,Sunrise,Dhuhr,Asr,Maghrib,Isha,Time zone");
+    expect(first.split(",")).toEqual(["2026-10-30", "Friday", days[0].date.hijri.date, days[0].prayers.fajr, days[0].sunrise, ...PRAYERS.slice(1).map(id => days[0].prayers[id]), "GMT"]);
+    expect(lines).toHaveLength(3);
+  });
+
   it("should list the months there are", async () => {
     const months = await get("/timings/months");
 
@@ -159,6 +175,8 @@ describe("prayer times", () => {
     expect(await getError("/timings?city=99999")).toMatchObject({ status: 404 });
     expect(await getError("/timings?date=1999-01-01")).toMatchObject({ status: 404 });
     expect(await getError("/timings/month?month=13")).toMatchObject({ status: 400 });
+    expect(await getError("/timings/range?from=1999-01-01")).toMatchObject({ status: 404 });
+    expect(await getError("/timings/range.csv?from=2026-10-01&to=2027-10-01")).toMatchObject({ status: 400 });
     expect(await getError("/timings/cities?near=here")).toMatchObject({ details: ["near must be a latitude and a longitude separated by a comma"] });
   });
 });

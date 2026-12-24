@@ -168,6 +168,67 @@ describe("timingsService", () => {
     });
   });
 
+  describe("getRange", () => {
+    const datesOf = ({ days }: Awaited<ReturnType<TimingsService["getRange"]>>) => days.map(({ date }) => date.gregorian.date);
+
+    it("should get the coming week of Tangier by default", async () => {
+      const range = await service.getRange();
+
+      expect(range).toMatchObject({ city: { id: 14, name: "طنجة" }, from: "2026-12-23", to: "2026-12-29" });
+      expect(datesOf(range)).toEqual(["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29"]);
+      expect(Object.keys(range.days[0])).toEqual(["date", "sunrise", "prayers", "timezone"]);
+      expect(range.days[0]).toMatchObject({ timezone: "GMT", sunrise: "06:23", prayers: { fajr: "05:23", isha: "19:23" } });
+    });
+
+    it("should go from a month to another, each in its own time zone", async () => {
+      getMonth.mockImplementation(async (year: number, month: number) => ({ ...buildMonth(year, month, month === 11 ? 30 : 31), timezone: month === 11 ? "GMT+1" : "GMT" }));
+
+      const range = await service.getRange(94, "2026-11-29", "2026-12-02");
+
+      expect(getMonth.mock.calls).toEqual([[2026, 11], [2026, 12]]);
+      expect(range.city.id).toEqual(94);
+      expect(datesOf(range)).toEqual(["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"]);
+      expect(range.days.map(({ timezone }) => timezone)).toEqual(["GMT+1", "GMT+1", "GMT", "GMT"]);
+      expect(range.days[2].date.hijri.date).toEqual("1448-06-21");
+    });
+
+    it("should get a single day", async () => {
+      expect(datesOf(await service.getRange(14, "2026-12-31", "2026-12-31"))).toEqual(["2026-12-31"]);
+    });
+
+    it("should leave out the days that are not published", async () => {
+      const range = await service.getRange(14, "2026-12-30");
+
+      expect(range).toMatchObject({ from: "2026-12-30", to: "2027-01-05" });
+      expect(datesOf(range)).toEqual(["2026-12-30", "2026-12-31"]);
+
+      getMonth.mockResolvedValue(buildMonth(2026, 12, 24));
+      expect(datesOf(await service.getRange())).toEqual(["2026-12-23", "2026-12-24"]);
+    });
+
+    it("should report that none of the days is published", async () => {
+      await expect(service.getRange(14, "2027-02-01")).rejects.toThrow(new NotFoundException("Prayer times from 2027-02-01 to 2027-02-07 are not published"));
+
+      getMonth.mockResolvedValue(buildMonth(2026, 12, 20));
+      await expect(service.getRange()).rejects.toThrow(NotFoundException);
+    });
+
+    it("should only go forward, and not too far", async () => {
+      await expect(service.getRange(14, "2026-12-23", "2026-12-22")).rejects.toThrow(new BadRequestException("There must be 1 to 92 days from 2026-12-23 to 2026-12-22"));
+      await expect(service.getRange(14, "2026-10-01", "2027-01-01")).rejects.toThrow(BadRequestException);
+      expect((await service.getRange(14, "2026-10-01", "2026-12-31")).days.length).toEqual(31);
+      expect(getMonth.mock.calls).toEqual([[2026, 10], [2026, 11], [2026, 12]]);
+    });
+
+    it("should report what does not exist, and what cannot be loaded", async () => {
+      await expect(service.getRange(14, "2026-12-32")).rejects.toThrow("2026-12-32 is not a Gregorian date");
+      await expect(service.getRange(999)).rejects.toThrow("City 999 does not exist");
+
+      getMonth.mockRejectedValue(new BadGatewayException());
+      await expect(service.getRange()).rejects.toThrow(BadGatewayException);
+    });
+  });
+
   describe("time zones", () => {
     it("should go by what is configured when the published one is not an offset", () => {
       expect(service.getOffset("GMT+1")).toEqual(60);
