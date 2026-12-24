@@ -1,8 +1,8 @@
 import type { TTimingTable } from "@2ndpillar/core";
 import type { TPageLanguage } from "../i18n";
 import type { TTodayQuery } from "../state/today";
-import { addMonths, DAY_TIMES, formatDate, FRIDAY, fromEpochDay, getDayTimes, getToday, GREGORIAN_MONTHS, parseTimezone, PRAYER_NAMES } from "@2ndpillar/core";
-import { createSignal, flush, For } from "solid-js";
+import { DAY_TIMES, formatDate, FRIDAY, fromEpochDay, fromMonthIndex, getDayTimes, getToday, GREGORIAN_MONTHS, parseTimezone, PRAYER_NAMES, toMonthIndex } from "@2ndpillar/core";
+import { createMemo, createSignal, flush, For } from "solid-js";
 import { api } from "../api";
 import { getDirection, PAGE_LANGUAGES, translate } from "../i18n";
 import { preferences } from "../preferences";
@@ -14,9 +14,9 @@ import { LanguageSelect, Loaded, Section } from "./ui";
 
 /**
  * @description
- * The months the API may know about, counted from the current one.
+ * The months to offer when the API could not list the ones it has, counted from the current one.
  */
-const REACH = { before: -24, after: 12 };
+const REACH = { before: 24, after: 12 };
 
 /**
  * @description
@@ -71,14 +71,26 @@ export function Month(props: { today: TTodayQuery }) {
   const titled = () => loaded() ?? shown();
   const isLate = () => titled().month !== shown().month || titled().year !== shown().year;
 
-  // The links may go past what the API knows about, which the list follows.
-  const years = () => {
-    const today = fromEpochDay(getToday());
-    const [first, last] = [REACH.before, REACH.after].map(offset => addMonths(today, offset).year);
-    const start = Math.min(first, shown().year);
+  // A month may have been published once the day changes.
+  const available = createQuery(() => props.today.days(), async () => api.months());
 
-    return Array.from({ length: Math.max(last, shown().year) - start + 1 }, (_, index) => start + index);
-  };
+  // The months to pick from, by index and in order. The shown one is always part of them.
+  const months = createMemo(() => {
+    const today = fromEpochDay(getToday());
+    const listed = available.error()
+      ? Array.from({ length: REACH.before + REACH.after + 1 }, (_, index) => toMonthIndex(today.year, today.month) - REACH.before + index)
+      : available.data()?.map(({ year, month }) => toMonthIndex(year, month.number)) ?? [];
+
+    return [...new Set([...listed, toMonthIndex(shown().year, shown().month)])].sort((a, b) => a - b);
+  });
+
+  const years = () => [...new Set(months().map(index => fromMonthIndex(index).year))];
+  const monthsOf = (year: number) => months().map(fromMonthIndex).filter(date => date.year === year).map(({ month }) => month);
+
+  // The closest months there are before and after the shown one, undefined when there is none.
+  const shownIndex = () => toMonthIndex(shown().year, shown().month);
+  const previous = () => months().findLast(index => index < shownIndex());
+  const next = () => months().find(index => index > shownIndex());
 
   // The current date according to the API, as the clock of the device may be off.
   const current = () => props.today.data()?.day.date.gregorian.date
@@ -90,23 +102,30 @@ export function Month(props: { today: TTodayQuery }) {
     return [...new Set(names)].filter(Boolean).join(" – ");
   };
 
-  const move = (offset: number) => setTarget(addMonths(shown(), offset));
-  const pick = (changes: { year?: number; month?: number }) => setTarget({ year: shown().year, month: shown().month, ...changes });
+  const goTo = (index = shownIndex()) => setTarget(fromMonthIndex(index));
+
+  // The same month of another year, or the closest one that year has.
+  const goToYear = (year: number) => {
+    const { month } = shown();
+    const [closest] = monthsOf(year).sort((a, b) => Math.abs(a - month) - Math.abs(b - month));
+
+    setTarget({ year, month: closest });
+  };
 
   return (
     <Section id="month" title={t("monthLabel")}>
       <div class="month-head" lang={tableLang()} dir={getDirection(tableLang())}>
         <div class="turn">
-          <button id="month-previous" type="button" class="link back" onClick={() => move(-1)}><span>{t("previousMonth")}</span></button>
+          <button id="month-previous" type="button" class="link back" disabled={previous() === undefined} onClick={() => goTo(previous())}><span>{t("previousMonth")}</span></button>
           <span class="pick">
-            <select id="month-pick" value={shown().month} aria-label={t("month")} onChange={({ currentTarget }) => pick({ month: Number(currentTarget.value) })}>
-              <For each={GREGORIAN_MONTHS} keyed={false}>{(month, index) => <option value={index + 1}>{nameOf(month())}</option>}</For>
+            <select id="month-pick" value={shown().month} aria-label={t("month")} onChange={({ currentTarget }) => goTo(toMonthIndex(shown().year, Number(currentTarget.value)))}>
+              <For each={monthsOf(shown().year)}>{month => <option value={month}>{nameOf(GREGORIAN_MONTHS[month - 1])}</option>}</For>
             </select>
-            <select id="year-pick" value={shown().year} aria-label={t("year")} onChange={({ currentTarget }) => pick({ year: Number(currentTarget.value) })}>
+            <select id="year-pick" value={shown().year} aria-label={t("year")} onChange={({ currentTarget }) => goToYear(Number(currentTarget.value))}>
               <For each={years()}>{year => <option value={year}>{year}</option>}</For>
             </select>
           </span>
-          <button id="month-next" type="button" class="link forward" onClick={() => move(1)}><span>{t("nextMonth")}</span></button>
+          <button id="month-next" type="button" class="link forward" disabled={next() === undefined} onClick={() => goTo(next())}><span>{t("nextMonth")}</span></button>
         </div>
         <span class="print">
           <button id="month-print" type="button" class="link" onClick={printTable}>{t("print")}</button>

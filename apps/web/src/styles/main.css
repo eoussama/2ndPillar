@@ -121,7 +121,7 @@ a,
 a:hover,
 .link:hover { color: var(--green); text-underline-offset: .36em; }
 .link:active { opacity: .7; }
-.link:disabled { opacity: .5; cursor: default; }
+.link:disabled { color: inherit; text-underline-offset: .22em; opacity: .5; cursor: default; }
 
 :focus-visible {
   outline: 2px solid var(--green);
@@ -450,8 +450,8 @@ input[type="search"]::-webkit-search-cancel-button {
 .link:is(.back, .forward) { display: inline-flex; align-items: center; gap: .4rem; }
 .link.back::before, .link.forward::after { width: .65em; height: .65em; }
 .link.forward::before { content: none; }
-.back:hover::before { translate: calc(-.2rem * var(--dir)) 0; }
-.link.forward:hover::after, .stepper .forward:hover::before { translate: calc(.2rem * var(--dir)) 0; }
+.back:enabled:hover::before { translate: calc(-.2rem * var(--dir)) 0; }
+.link.forward:enabled:hover::after, .stepper .forward:enabled:hover::before { translate: calc(.2rem * var(--dir)) 0; }
 
 /* #endregion */
 
