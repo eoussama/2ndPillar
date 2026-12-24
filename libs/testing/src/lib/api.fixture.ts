@@ -120,14 +120,12 @@ export async function waitForApi(url: string, server?: ChildProcess): Promise<vo
 export async function startApi(env: Record<string, string> = {}): Promise<TStartedApi> {
   const prefix = `2ndpillar-e2e:${randomUUID()}:`;
   const address = process.env.REDIS_URL || "redis://localhost:6379";
-  const redis = new URL(address);
+  const redis = `${address}${address.includes("?") ? "&" : "?"}keyPrefix=${prefix}`;
   const port = await findPort();
-
-  redis.searchParams.set("keyPrefix", prefix);
 
   // Not `localhost`: requests would come from two addresses, each with its own limits.
   const url = `http://127.0.0.1:${port}`;
-  const server = spawnApi({ API_PORT: String(port), REDIS_URL: redis.href, ...env });
+  const server = spawnApi({ API_PORT: String(port), REDIS_URL: redis, ...env });
 
   // What is not read would end up blocking it.
   server.stdout?.resume();
@@ -165,5 +163,5 @@ export async function startApi(env: Record<string, string> = {}): Promise<TStart
     throw error;
   }
 
-  return { url, redis: redis.href, stop };
+  return { url, redis, stop };
 }
