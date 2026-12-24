@@ -2,8 +2,9 @@ import type { Accessor } from "solid-js";
 import type { TToday } from "./deadlines";
 import type { TQuery } from "./query";
 import { tryCatch } from "@eoussama/core";
-import { createEffect, createSignal } from "solid-js";
-import { api } from "../api";
+import { createEffect, createSignal, onSettled } from "solid-js";
+import { api, isOutage } from "../api";
+import { recallDay } from "../kept";
 import { now } from "./clock";
 import { getDeadlines, keep, RETRY_DELAY } from "./deadlines";
 import { createQuery } from "./query";
@@ -27,13 +28,28 @@ export type TTodayQuery = TQuery<TToday> & {
  * @description
  * Loads the prayer times of the day. The next prayer may be missing, such as after the last one of
  * a month when the following month is not published yet, which is no reason not to show them.
+ * The ones that were kept on the device are shown when the API is out of reach.
  *
  * @param city The city.
  * @param drift How late the clock of the device was last known to be, in milliseconds.
  * @returns The prayer times.
  */
 async function fetchToday(city: number, drift?: number): Promise<TToday> {
-  const [day, [, next]] = await Promise.all([api.today(city), tryCatch(api.next(city))]);
+  const [[dayError, day], [nextError, next]] = await Promise.all([tryCatch(api.today(city)), tryCatch(api.next(city))]);
+
+  // The day may still be there without a connection, as browsers keep it for a while.
+  const error = dayError ?? nextError;
+  const kept = error && isOutage(error) ? recallDay(city, Date.now() + (drift ?? 0)) : undefined;
+
+  if (kept) {
+    const deadlines = getDeadlines(kept.day, kept.next, Date.now(), drift);
+
+    return { city, ...kept, isKept: true, deadlines: { ...deadlines, reload: Date.now() + RETRY_DELAY } };
+  }
+
+  if (!day) {
+    throw error;
+  }
 
   return { city, day, next, deadlines: getDeadlines(day, next, Date.now(), drift) };
 }
@@ -88,6 +104,15 @@ export function createToday(city: Accessor<number>): TTodayQuery {
     if (time >= due) {
       query.reload();
     }
+  });
+
+  // The connection is back, which is no reason to load again what does not come from the device.
+  onSettled(() => {
+    const refresh = () => last?.isKept && query.reload();
+
+    addEventListener("online", refresh);
+
+    return () => removeEventListener("online", refresh);
   });
 
   return { ...query, days };

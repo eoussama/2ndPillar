@@ -39,7 +39,7 @@ export const it = base.extend<TOptions>({
 
     page.on("pageerror", error => problems.push(error.message));
     page.on("console", (message) => {
-      if (["error", "warning"].includes(message.type()) && !isFailing) {
+      if (["error", "warning"].includes(message.type()) && !isFailing && !message.text().includes("blocked by Playwright")) {
         problems.push(message.text());
       }
     });

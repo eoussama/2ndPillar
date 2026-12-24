@@ -1,11 +1,13 @@
 import type { TPreferences } from "../preferences";
-import { createEffect, flush, For, onSettled } from "solid-js";
+import { createEffect, flush, For, onSettled, Show } from "solid-js";
 import { RequestError } from "../api";
 import logo from "../assets/logo.webp";
 import { API_URL, DOCS_URL } from "../config";
 import { getDirection, PAGE_LANGUAGES } from "../i18n";
+import { getInstall, install } from "../install";
 import { change, reveal } from "../motion";
 import { leaveLink, preferences, setPreferences, THEMES } from "../preferences";
+import { createAhead } from "../state/ahead";
 import { startClock } from "../state/clock";
 import { createRamadan } from "../state/ramadan";
 import { createToday } from "../state/today";
@@ -43,6 +45,7 @@ export function App() {
     flush();
   }, from);
 
+  createAhead(() => preferences().city, today);
   onSettled(startClock);
   onSettled(() => reveal(footer));
 
@@ -131,6 +134,17 @@ export function App() {
       </main>
 
       <footer ref={footer}>
+        <Show when={getInstall()}>
+          {way => (
+            <p id="install">
+              {t("installText")}
+              {" "}
+              <Show when={way() === "button"} fallback={t("installMenu")}>
+                <button type="button" class="link" onClick={install}>{t("install")}</button>
+              </Show>
+            </p>
+          )}
+        </Show>
         <p>{t("tagline")}</p>
         <p>{t("credits")}</p>
       </footer>

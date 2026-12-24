@@ -175,7 +175,8 @@ describe("month", () => {
   });
 
   it("should go by the clock of the device when the day is not known, in the time zone of the times", async () => {
-    api.refuse("timings");
+    // It would be worked out from the times of the month otherwise.
+    api.refuse("timings", 404);
     await open(at(23, 30));
     expect(read("tr.today th")).toEqual(["Wednesday 23"]);
 

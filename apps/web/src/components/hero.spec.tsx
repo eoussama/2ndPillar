@@ -1,7 +1,8 @@
 import { Language } from "@2ndpillar/core";
+import { api as client } from "../api";
 import { preferences, setPreferences } from "../preferences";
 import { createRamadan } from "../state/ramadan";
-import { at, click, FakeApi, find, mountAt, read, settle } from "../testing";
+import { at, click, FakeApi, find, goTo, mountAt, read, settle } from "../testing";
 import { Hero } from "./hero";
 
 
@@ -85,6 +86,17 @@ describe("hero", () => {
     await click("#share");
 
     expect(writeText).toHaveBeenCalledWith("https://2ndpillar.example.com/?city=1&lang=fr");
+  });
+
+  it("should tell when the times come from the device", async () => {
+    await client.month(14);
+    await open(at(10));
+    expect(read("#kept")).toEqual([]);
+
+    ["timings", "timings/next"].forEach(path => api.refuse(path));
+    await goTo(at(12, 30));
+    expect(read("#kept")).toEqual(["No connection: these times were saved on this device."]);
+    expect(read(".headline")).toEqual(["Asr in 2 hr 40 min"]);
   });
 
   describe("during Ramadan", () => {

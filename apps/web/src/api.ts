@@ -1,5 +1,8 @@
 import type { Calendar, TCity, TDateParts, TDayTimings, TEvent, TNextPrayer, TQibla, TResponse, TTarikh, TTimingMonth, TTimingTable } from "@2ndpillar/core";
+import { toMonthIndex } from "@2ndpillar/core";
+import { tryCatch } from "@eoussama/core";
 import { API_URL } from "./config";
+import { keepEvents, keepQibla, keepTable, recallEvents, recallMonths, recallQibla, recallTable } from "./kept";
 import { getUrl } from "./url";
 
 
@@ -58,15 +61,55 @@ async function request<T>(path: string, params: Record<string, string | number |
 
 /**
  * @description
- * The routes of the API the page uses.
+ * Whether something could not be loaded because of the connection or of the API, rather than
+ * because of what was asked for.
+ *
+ * @param error Why it could not be loaded.
+ * @returns Whether it may be done without the API.
+ */
+export function isOutage(error: unknown): boolean {
+  return !(error instanceof RequestError && [400, 404].includes(error.status));
+}
+
+/**
+ * @description
+ * Loads something and keeps it, or recalls what was kept when it cannot be loaded.
+ *
+ * @param loading What is being loaded.
+ * @param recall Recalls it.
+ * @param keep Keeps it.
+ * @returns What was loaded, or kept.
+ */
+async function orKept<T extends object>(loading: Promise<T>, recall: () => T | undefined, keep?: (loaded: T) => void): Promise<T> {
+  const [error, loaded] = await tryCatch(loading);
+
+  if (loaded) {
+    keep?.(loaded);
+
+    return loaded;
+  }
+
+  const kept = isOutage(error) ? recall() : undefined;
+
+  if (!kept) {
+    throw error;
+  }
+
+  return kept;
+}
+
+/**
+ * @description
+ * The routes of the API the page uses. Some of them have an answer without a connection.
  */
 export const api = {
   cities: async () => request<TCity[]>("timings/cities"),
   today: async (city: number) => request<TDayTimings>("timings", { city }),
   next: async (city: number) => request<TNextPrayer>("timings/next", { city }),
-  month: async (city: number, date?: Pick<TDateParts, "year" | "month">) => request<TTimingTable>("timings/month", { city, ...date }),
-  months: async () => request<TTimingMonth[]>("timings/months"),
-  events: async (year?: number) => request<TEvent[]>("date/events", { year }),
+  month: async (city: number, date?: Pick<TDateParts, "year" | "month">) =>
+    orKept(request<TTimingTable>("timings/month", { city, ...date }), () => recallTable(city, date && toMonthIndex(date.year, date.month)), keepTable),
+  months: async () => orKept(request<TTimingMonth[]>("timings/months"), recallMonths),
+  events: async (year?: number) => orKept(request<TEvent[]>("date/events", { year }), () => recallEvents(year), keepEvents),
   convert: async (date: string, from: Calendar) => request<TTarikh>("date/convert", { date, from }),
-  qibla: async (city: number) => request<TQibla>("qibla", { city }),
+  qibla: async (city: number) => orKept(request<TQibla>("qibla", { city }), () => recallQibla(city), keepQibla),
 };

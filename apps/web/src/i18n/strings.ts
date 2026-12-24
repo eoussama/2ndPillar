@@ -40,6 +40,7 @@ const en = {
   noCity: "No city goes by that name.",
   close: "Close",
   estimated: "Calculated date, the moon may shift it by a day.",
+  kept: "No connection: these times were saved on this device.",
 
   subscribeText: "Subscribe once and the times of your city stay up to date on your phone and your computer, month after month.",
   feedLanguage: "Language of the calendar",
@@ -96,6 +97,9 @@ const en = {
   apiSource: "Browse the source code",
   support: "Support",
   supportText: "This stays free, with no ads, for everyone. If it helps you, you can help me keep it going.",
+  installText: "This page also opens from your home screen, even without a connection.",
+  install: "Install it",
+  installMenu: "Tap the share button of your browser, then “Add to Home Screen”.",
   tip: "Support the project",
   credits: "Times and month starts: Ministry of Habous and Islamic Affairs of Morocco. Coordinates: GeoNames, CC BY 4.0.",
 
@@ -153,6 +157,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     noCity: "لا توجد مدينة بهذا الاسم.",
     close: "إغلاق",
     estimated: "تاريخ محسوب، قد يختلف بيوم حسب رؤية الهلال.",
+    kept: "لا يوجد اتصال: هذه المواقيت محفوظة على هذا الجهاز.",
 
     subscribeText: "اشترك مرة واحدة لتبقى مواقيت مدينتك محدّثة على هاتفك وحاسوبك شهرًا بعد شهر.",
     feedLanguage: "لغة التقويم",
@@ -209,6 +214,9 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiSource: "تصفح الشفرة المصدرية",
     support: "الدعم",
     supportText: "سيبقى هذا الموقع مجانيًا وبلا إعلانات للجميع. وإن نفعك، فيمكنك مساعدتي على الاستمرار فيه.",
+    installText: "تُفتح هذه الصفحة أيضًا من الشاشة الرئيسية، حتى بلا اتصال.",
+    install: "ثبّتها",
+    installMenu: "اضغط على زر المشاركة في متصفحك، ثم «إضافة إلى الشاشة الرئيسية».",
     tip: "ادعم المشروع",
     credits: "المواقيت وبدايات الشهور: وزارة الأوقاف والشؤون الإسلامية بالمغرب. الإحداثيات: GeoNames، CC BY 4.0.",
 
@@ -253,6 +261,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     noCity: "ما كايناش شي مدينة بهاد السمية.",
     close: "سد",
     estimated: "تاريخ محسوب، يقدر يتبدل بنهار على حساب الهلال.",
+    kept: "ما كاينش الكونيكسيون: هاد الأوقات مسجلة ف هاد الجهاز.",
 
     subscribeText: "اشترك مرة وحدة، وأوقات المدينة ديالك غادي يبقاو ديما محينين ف التيليفون والبيسي ديالك، شهر من بعد شهر.",
     feedLanguage: "لغة التقويم",
@@ -309,6 +318,9 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiSource: "شوف الكود",
     support: "الدعم",
     supportText: "هاد الموقع غادي يبقى فابور وبلا إشهار لكلشي. وإلا نفعك، تقدر تعاوني باش نكمل فيه.",
+    installText: "هاد الصفحة كتحل حتى من الشاشة الرئيسية، واخا ما يكونش الكونيكسيون.",
+    install: "نزلها",
+    installMenu: "ورك على بوطون المشاركة ف المتصفح، ومن بعد «إضافة إلى الشاشة الرئيسية».",
     tip: "عاون المشروع",
     credits: "الأوقات وبدايات الشهور: وزارة الأوقاف والشؤون الإسلامية ف المغرب. الإحداثيات: GeoNames، CC BY 4.0.",
 
@@ -353,6 +365,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     noCity: "Aucune ville ne porte ce nom.",
     close: "Fermer",
     estimated: "Date calculée, la lune peut la décaler d’un jour.",
+    kept: "Pas de connexion : ces horaires ont été enregistrés sur cet appareil.",
 
     subscribeText: "Abonnez-vous une fois : les horaires de votre ville restent à jour sur votre téléphone et votre ordinateur, mois après mois.",
     feedLanguage: "Langue du calendrier",
@@ -409,6 +422,9 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiSource: "Parcourir le code source",
     support: "Soutenir",
     supportText: "Ce site reste gratuit et sans publicité, pour tout le monde. S’il vous est utile, vous pouvez m’aider à le faire durer.",
+    installText: "Cette page s’ouvre aussi depuis l’écran d’accueil, même sans connexion.",
+    install: "L’installer",
+    installMenu: "Touchez le bouton de partage de votre navigateur, puis « Sur l’écran d’accueil ».",
     tip: "Soutenir le projet",
     credits: "Horaires et débuts de mois : ministère des Habous et des Affaires islamiques du Maroc. Coordonnées : GeoNames, CC BY 4.0.",
 
@@ -453,6 +469,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     noCity: "Ninguna ciudad tiene ese nombre.",
     close: "Cerrar",
     estimated: "Fecha calculada, la luna puede moverla un día.",
+    kept: "Sin conexión: estos horarios se guardaron en este dispositivo.",
 
     subscribeText: "Suscríbete una vez y los horarios de tu ciudad estarán al día en tu teléfono y tu ordenador, mes tras mes.",
     feedLanguage: "Idioma del calendario",
@@ -509,6 +526,9 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     apiSource: "Explorar el código fuente",
     support: "Apoyar",
     supportText: "Esta web seguirá siendo gratis y sin anuncios para todos. Si te sirve, puedes ayudarme a mantenerlo.",
+    installText: "Esta página también se abre desde la pantalla de inicio, incluso sin conexión.",
+    install: "Instalarla",
+    installMenu: "Toca el botón de compartir de tu navegador y luego «Añadir a pantalla de inicio».",
     tip: "Apoyar el proyecto",
     credits: "Horarios e inicios de mes: Ministerio de Habús y Asuntos Islámicos de Marruecos. Coordenadas: GeoNames, CC BY 4.0.",
 

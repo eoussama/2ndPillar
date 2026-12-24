@@ -80,8 +80,8 @@ it.describe("month", () => {
       };
     });
     await open(page);
-    await page.getByLabel("Language of the printed page").selectOption({ label: "العربية" });
-    await page.getByRole("button", { name: "Print" }).click();
+    await page.locator("#month").getByLabel("Language of the printed page").selectOption({ label: "العربية" });
+    await page.locator("#month").getByRole("button", { name: "Print" }).click();
 
     await expect(page.locator("html")).toHaveAttribute("data-printed", "rtl");
     await page.emulateMedia({ media: "print" });

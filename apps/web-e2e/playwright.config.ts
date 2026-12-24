@@ -26,6 +26,9 @@ export default defineConfig({
     // The times are the ones of Morocco wherever the visitor is.
     timezoneId: "America/New_York",
     contextOptions: { reducedMotion: "reduce" },
+
+    // It would go on answering in the place of what a test stands for.
+    serviceWorkers: "block",
     trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
   },
 

@@ -1,4 +1,5 @@
 import { createSignal } from "solid-js";
+import { api as client } from "../api";
 import { at, FakeApi, goTo, NOW, own, settle } from "../testing";
 import { startClock } from "./clock";
 import { createToday } from "./today";
@@ -126,6 +127,93 @@ describe("today", () => {
     restore();
     await goTo(at(12, 31));
     expect(state()).toEqual(["2026-12-23", "asr", 0]);
+  });
+
+  describe("once the times of the month are on the device", () => {
+    beforeEach(async () => {
+      api.months.push([2027, 1]);
+      await client.month(14);
+      await client.month(14, { year: 2027, month: 1 });
+    });
+
+    const cut = () => {
+      const restore = ["timings", "timings/next"].map(path => api.refuse(path));
+
+      return () => restore.forEach(run => run());
+    };
+
+    it("should go by them when the API is out of reach", async () => {
+      cut();
+
+      const { data, error, state } = await load();
+
+      expect(state()).toEqual(["2026-12-23", "dhuhr", 0]);
+      expect(data()).toMatchObject({ city: 14, isKept: true, deadlines: { drift: 0, prayer: at(12, 30) } });
+      expect(error()).toBeUndefined();
+
+      await goTo(at(12, 30));
+      expect(state()).toEqual(["2026-12-23", "asr", 0]);
+
+      // Even on the days that follow, and in another month.
+      await goTo(at(10, 0, 20));
+      expect(state()).toEqual(["2027-01-12", "dhuhr", 1]);
+    });
+
+    it("should still go by the clock of the API", async () => {
+      api.drift = 3_600_000;
+
+      const { data } = await load();
+
+      cut();
+
+      for (let minute = 0; minute < 5; minute++) {
+        await goTo(at(11, 30 + minute) + 400);
+      }
+
+      expect(data()).toMatchObject({ isKept: true, next: { prayer: "asr" }, deadlines: { drift: 3_600_000, prayer: at(14, 10) } });
+    });
+
+    it("should try again every minute, and as soon as the connection is back", async () => {
+      const restore = cut();
+      const { data } = await load();
+      const { length } = api.requests;
+
+      await goTo(NOW + 59_000);
+      expect(api.requests).toHaveLength(length);
+
+      await goTo(NOW + 60_000);
+      expect(api.requests).toHaveLength(length + 2);
+      expect(data()?.isKept).toBe(true);
+
+      restore();
+      dispatchEvent(new Event("online"));
+      await settle();
+      expect(data()?.isKept).toBeUndefined();
+      expect(api.requests).toHaveLength(length + 4);
+
+      // There is nothing to replace anymore.
+      dispatchEvent(new Event("online"));
+      await settle();
+      expect(api.requests).toHaveLength(length + 4);
+    });
+
+    it("should go by them for the next prayer alone as well", async () => {
+      api.refuse("timings/next");
+
+      const { data, state } = await load();
+
+      expect(state()).toEqual(["2026-12-23", "dhuhr", 0]);
+      expect(data()?.isKept).toBe(true);
+    });
+
+    it("should not go by them when the API has no such city", async () => {
+      api.refuse("timings", 404);
+
+      const { data, error } = await load();
+
+      expect(data()).toBeUndefined();
+      expect(error()).toMatchObject({ status: 404 });
+    });
   });
 
   it("should tell when there is nothing right to show, trying again every minute", async () => {

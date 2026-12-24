@@ -67,6 +67,13 @@ https://2ndpillar.ouss.es/?city=58&lang=fr
 
 Opening it doesn't change the city nor the language you picked for yourself.
 
+## On Your Home Screen
+
+The website can be installed like an app, and works without a connection: it keeps the times of the month on your device, and the ones of the next month as soon as they are out.
+
+* **iPhone and iPad**: tap the share button of Safari, then "Add to Home Screen".
+* **Android and computers**: pick "Install" in the menu of the browser, or the link at the bottom of the page.
+
 ## Prayer Times in Your Calendar
 
 The website builds the link for you. To do it by hand, start from this one:

@@ -17,6 +17,20 @@ describe("main", () => {
     expect(read("#app h1")).toEqual(["Prayer times in Tangier"]);
   });
 
+  it.each([[true, 1], [false, 0]])("should only open without a connection once it is built (%s)", async (isBuilt, times) => {
+    const register = vi.fn().mockResolvedValue(undefined);
+
+    vi.stubEnv("PROD", isBuilt);
+    vi.stubGlobal("navigator", { languages: [], serviceWorker: { register } });
+    new FakeApi().install();
+    document.body.innerHTML = "<div id=\"app\"></div>";
+
+    await import("./main");
+    await settle();
+
+    expect(register).toHaveBeenCalledTimes(times);
+  });
+
   it("should not do anything on another page", async () => {
     await import("./main");
 

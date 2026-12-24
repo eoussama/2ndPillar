@@ -52,7 +52,18 @@ export type TDeadlines = {
  * @description
  * The prayer times of the day, along with the city that was asked for and when they are outdated.
  */
-export type TToday = { city: number; day: TDayTimings; next: TNullable<TNextPrayer>; deadlines: TDeadlines };
+export type TToday = {
+  city: number;
+  day: TDayTimings;
+  next: TNullable<TNextPrayer>;
+  deadlines: TDeadlines;
+
+  /**
+   * @description
+   * Whether they were kept on the device, as the API is out of reach.
+   */
+  isKept?: boolean;
+};
 
 /**
  * @description

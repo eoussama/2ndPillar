@@ -65,6 +65,7 @@ export function Hero(props: { today: TTodayQuery; ramadan: TQuery<TNullable<TRam
               <span>{`${nameOf(today().day.date.gregorian.day.name)} ${dateOf(today().day.date.gregorian)}`}</span>
               <span>{dateOf(today().day.date.hijri)}</span>
               <Show when={today().day.date.estimated}><small>{t("estimated")}</small></Show>
+              <Show when={today().isKept}><small id="kept">{t("kept")}</small></Show>
             </p>
 
             <Show when={fast(today())}>

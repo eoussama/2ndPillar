@@ -64,6 +64,44 @@ describe("api", () => {
     await expect(api.today(14)).rejects.toMatchObject({ name: "RequestError", status: 502, message: expect.stringContaining("SyntaxError") });
   });
 
+  describe("without a connection", () => {
+    let fake: FakeApi;
+
+    beforeEach(async () => {
+      fake = new FakeApi().install();
+      await Promise.all([api.month(14), api.months(), api.events(), api.qibla(14)]);
+    });
+
+    const cut = (status = 0) => ["timings/month", "timings/months", "date/events", "qibla", "timings/cities"].forEach(path => fake.refuse(path, status));
+
+    it.each([0, 429, 502])("should go by what was loaded earlier (%d)", async (status) => {
+      cut(status);
+
+      expect(await api.month(14)).toMatchObject({ year: 2026, month: { number: 12 }, city: { id: 14 } });
+      expect(await api.month(14, { year: 2026, month: 12 })).toMatchObject({ year: 2026, month: { number: 12 } });
+      expect(await api.months()).toMatchObject([{ year: 2026, month: { number: 12 } }]);
+      expect(await api.events()).toHaveLength((await api.events(1448)).length);
+      expect(await api.qibla(14)).toMatchObject({ city: { id: 14 } });
+    });
+
+    it("should tell what was never loaded", async () => {
+      cut();
+
+      await expect(api.month(1)).rejects.toMatchObject({ status: 0 });
+      await expect(api.month(14, { year: 2026, month: 11 })).rejects.toMatchObject({ status: 0 });
+      await expect(api.events(1449)).rejects.toMatchObject({ status: 0 });
+      await expect(api.qibla(1)).rejects.toMatchObject({ status: 0 });
+      await expect(api.cities()).rejects.toMatchObject({ status: 0 });
+    });
+
+    it.each([400, 404])("should not make up for what the API refuses (%d)", async (status) => {
+      cut(status);
+
+      await expect(api.month(14)).rejects.toMatchObject({ status });
+      await expect(api.qibla(14)).rejects.toMatchObject({ status });
+    });
+  });
+
   it("should tell that the API could not be reached", async () => {
     new FakeApi().install().refuse("timings");
 

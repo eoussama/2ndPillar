@@ -1,0 +1,17 @@
+{
+  "name": "The Second Pillar",
+  "short_name": "2nd Pillar",
+  "description": "Official prayer times of every city of Morocco, the Hijri calendar and the Qibla.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f2",
+  "theme_color": "#faf8f2",
+  "categories": ["lifestyle", "utilities"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.webp", "sizes": "512x512", "type": "image/webp" },
+    { "src": "./icon-maskable.webp", "sizes": "512x512", "type": "image/webp", "purpose": "maskable" }
+  ]
+}

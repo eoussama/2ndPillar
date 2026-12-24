@@ -109,6 +109,24 @@ describe("app", () => {
     history.replaceState(null, "", "/");
   });
 
+  it("should offer to install it, or tell how to", async () => {
+    const event = Object.assign(new Event("beforeinstallprompt"), { prompt: vi.fn(async () => {}) });
+
+    expect(read("#install")).toEqual([]);
+
+    dispatchEvent(event);
+    await settle();
+    expect(read("#install")).toEqual(["This page also opens from your home screen, even without a connection. Install it"]);
+
+    await click("#install button");
+    expect(event.prompt).toHaveBeenCalledTimes(1);
+    expect(read("#install")).toEqual([]);
+
+    vi.stubGlobal("navigator", { standalone: false });
+    await mount(() => <App />);
+    expect(read("#install")).toEqual([expect.stringContaining("Tap the share button")]);
+  });
+
   it("should link to the support", () => {
     expect(find("#support-link").getAttribute("href")).toEqual("#support");
     expect(find("#tip").getAttribute("href")).toEqual("https://to.ouss.es/tip");
