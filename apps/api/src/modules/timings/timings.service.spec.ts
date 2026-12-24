@@ -168,6 +168,24 @@ describe("timingsService", () => {
     });
   });
 
+  describe("time zones", () => {
+    it("should go by what is configured when the published one is not an offset", () => {
+      expect(service.getOffset("GMT+1")).toEqual(60);
+      expect(service.getOffset("Africa/Casablanca")).toEqual(0);
+
+      process.env.API_UTC_OFFSET = "60";
+      expect(service.getOffset("Africa/Casablanca")).toEqual(60);
+      expect(service.getOffset("GMT")).toEqual(0);
+      delete process.env.API_UTC_OFFSET;
+    });
+
+    it("should not make a prayer up when the published one makes no sense", async () => {
+      getMonth.mockResolvedValue({ ...buildMonth(), timezone: "GMT+48" });
+
+      await expect(service.getNext(14)).rejects.toThrow(new NotFoundException("The next prayer is not published yet"));
+    });
+  });
+
   describe("getMonth", () => {
     it("should get the timing table of Tangier for the current month by default", async () => {
       const table = await service.getMonth();

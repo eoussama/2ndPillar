@@ -13,10 +13,12 @@ describe("time helpers", () => {
       expect(parseTimezone("GMT-0")).toEqual(0);
       expect(parseTimezone("+0530")).toEqual(330);
       expect(parseTimezone("utc -3")).toEqual(-180);
+      expect(parseTimezone(" GMT+1 ")).toEqual(60);
     });
 
     it("should not guess the offset of anything else", () => {
       expect(parseTimezone("")).toBeNull();
+      expect(parseTimezone("  ")).toBeNull();
       expect(parseTimezone("Africa/Casablanca")).toBeNull();
       expect(parseTimezone("GMT+1:99")).toBeNull();
     });

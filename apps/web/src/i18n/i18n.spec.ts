@@ -1,10 +1,13 @@
+import type { TPageLanguage } from ".";
 import { Language } from "@2ndpillar/core";
-import { formatDuration, formatUnit, isLanguage, pickLanguage, STRINGS, translate } from ".";
+import { formatDuration, formatNumber, formatUnit, getDirection, isLanguage, pickLanguage, STRINGS, toApiLanguage, translate } from ".";
 
 
 
 // What keeps a quantity on the same line as its unit.
 const NBSP = "\u00A0";
+
+const languages: TPageLanguage[] = [Language.Arabic, "ary", Language.English, Language.Spanish, Language.French];
 
 const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 
@@ -31,7 +34,18 @@ describe("i18n", () => {
   it("should not mistake what every object has for a language", () => {
     expect(isLanguage("toString")).toBe(false);
     expect(isLanguage(null)).toBe(false);
+    expect(isLanguage(["ar"])).toBe(false);
     expect(isLanguage("ar")).toBe(true);
+  });
+
+  it("should write both kinds of Arabic from right to left, and name things alike in them", () => {
+    expect(languages.map(getDirection)).toEqual(["rtl", "rtl", "ltr", "ltr", "ltr"]);
+    expect(languages.map(toApiLanguage)).toEqual(["ar", "ar", "en", "es", "fr"]);
+  });
+
+  it("should format numbers, with one decimal at most", () => {
+    expect(languages.map(lang => formatNumber(lang, 12_345.67).replace(/\s/g, " ")))
+      .toEqual(["12.345,7", "12.345,7", "12,345.7", "12.345,7", "12 345,7"]);
   });
 
   it("should fill the placeholders", () => {
@@ -44,6 +58,7 @@ describe("i18n", () => {
     expect(formatDuration(Language.English, 5_000)).toEqual(`1${NBSP}hr 23${NBSP}min`);
     expect(formatDuration(Language.English, 3_600)).toEqual(`1${NBSP}hr`);
     expect(formatDuration(Language.English, 60)).toEqual(`1${NBSP}min`);
+    expect(formatDuration(Language.English, 3_659)).toEqual(`1${NBSP}hr`);
     expect(formatDuration(Language.English, 59.9)).toMatch(/^59\u00A0sec/);
     expect(formatDuration(Language.English, -3)).toMatch(/^0\u00A0sec/);
   });
@@ -64,6 +79,7 @@ describe("i18n", () => {
     expect(formatDuration("ary", 5_000)).toEqual(`ساعة و23${NBSP}دقيقة`);
     expect(formatDuration("ary", 4 * 3_600 + 5 * 60)).toEqual(["4", "د", "السوايع و5", "د", "الدقايق"].join(NBSP));
     expect([1, 2, 5, 47].map(count => formatUnit("ary", count, "day"))).toEqual(["نهار", "يوماين", "5 أيام", "47 يوم"]);
+    expect([3, 10, 11].map(count => formatUnit("ary", count, "day"))).toEqual(["3 أيام", "10 أيام", "11 يوم"]);
     expect(formatDuration("ary", 0)).toEqual(`0${NBSP}ثانية`);
   });
 });

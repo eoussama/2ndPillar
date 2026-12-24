@@ -1,4 +1,4 @@
-import { ArgumentsHost, BadGatewayException, BadRequestException, Logger, NotFoundException } from "@nestjs/common";
+import { ArgumentsHost, BadGatewayException, BadRequestException, HttpException, Logger, NotFoundException } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { ThrottlerException } from "@nestjs/throttler";
 
@@ -36,6 +36,14 @@ describe("exceptionsFilter", () => {
     expect(reply.mock.calls[0][1].error).toEqual({ status: 404, code: "NOT_FOUND", message: "Not Found", details: [] });
   });
 
+  it("should wrap HTTP errors no matter what they come with", () => {
+    filter.catch(new HttpException("Nope", 404), host);
+    filter.catch(new HttpException({ reason: "Nope" }, 599), host);
+
+    expect(reply.mock.calls[0][1].error).toEqual({ status: 404, code: "NOT_FOUND", message: "Nope", details: [] });
+    expect(reply.mock.calls[1][1].error).toEqual({ status: 599, code: "UNKNOWN", message: "Http Exception", details: [] });
+  });
+
   it("should list validation errors as details", () => {
     filter.catch(new BadRequestException(["date must be formatted as YYYY-MM-DD", "city must be an integer number"]), host);
 
@@ -68,6 +76,14 @@ describe("exceptionsFilter", () => {
       result: null,
     }, 500);
     expect(Logger.prototype.error).toHaveBeenCalledTimes(1);
+    expect(Logger.prototype.error).toHaveBeenCalledWith(expect.stringMatching(/ECONNREFUSED 10\.0\.0\.1\n\s+at /));
+  });
+
+  it("should log what is not even an error", () => {
+    filter.catch("Nope", host);
+
+    expect(reply.mock.calls[0][2]).toEqual(500);
+    expect(Logger.prototype.error).toHaveBeenCalledWith("Nope");
   });
 
   it("should never let errors be cached, nor be sent as anything but JSON", () => {

@@ -1,6 +1,6 @@
-import { THabousMonth } from "@2ndpillar/adhan";
-
-import { getMonthLength, HijriCalendar, THijriAnchor } from "@2ndpillar/core";
+import type { THabousMonth } from "@2ndpillar/adhan";
+import type { THijriAnchor } from "@2ndpillar/core";
+import { getMonthLength, HijriCalendar } from "@2ndpillar/core";
 
 
 
@@ -23,17 +23,29 @@ export const calendar = new HijriCalendar(anchors);
 
 /**
  * @description
- * Hijri month starts, as published by the Ministry of Habous.
+ * Writes Hijri month starts the way the Ministry of Habous publishes them.
+ *
+ * @param months The month starts.
+ * @returns The content of the file.
  */
-export const hijriSource = `
+export function buildHijriSource(months: THijriAnchor[] = anchors): string {
+  const entries = months.map(({ year, month, start, length }) => `{ debut: '${start}', mois: ${month}, annee: ${year}, duree: ${length} }`);
+
+  return `
   window.HIJRI = {
     mois: [
       // source : annonce du Ministère
-      { debut: '2026-11-11', mois: 6, annee: 1448, duree: 30 },
-      { debut: '2026-12-11', mois: 7, annee: 1448, duree: null }
+      ${entries.join(",\n      ")}
     ]
   };
 `;
+}
+
+/**
+ * @description
+ * The cities, along with the hour the day starts at in each.
+ */
+const CITIES = [{ id: 14, name: "طنجة", hour: 5 }, { id: 94, name: "تاهلة", hour: 6 }];
 
 /**
  * @description
@@ -43,9 +55,10 @@ export const hijriSource = `
  * @param year The Gregorian year.
  * @param month The Gregorian month, starting from 1.
  * @param length The number of published days, all of them by default.
+ * @param cities The cities, along with the hour the day starts at in each.
  * @returns The month.
  */
-export function buildMonth(year = 2026, month = 12, length = getMonthLength(year, month)): THabousMonth {
+export function buildMonth(year = 2026, month = 12, length = getMonthLength(year, month), cities = CITIES): THabousMonth {
   const days = (hour: number) => Array.from({ length }, (_, index) => {
     const minutes = String(index + 1).padStart(2, "0");
 
@@ -63,24 +76,18 @@ export function buildMonth(year = 2026, month = 12, length = getMonthLength(year
     year,
     month,
     timezone: "GMT",
-    cities: [
-      { id: 14, name: "طنجة", days: days(5) },
-      { id: 94, name: "تاهلة", days: days(6) },
-    ],
+    cities: cities.map(({ id, name, hour }) => ({ id, name, days: days(hour) })),
   };
 }
 
 /**
  * @description
- * Builds the prayer times of a month, as published by the Ministry of Habous.
+ * Writes the prayer times of a month the way the Ministry of Habous publishes them.
  *
- * @param year The Gregorian year.
- * @param month The Gregorian month, starting from 1.
+ * @param data The month.
  * @returns The content of the file.
  */
-export function buildMonthSource(year = 2026, month = 12): string {
-  const data = buildMonth(year, month);
-
+export function toMonthSource(data: THabousMonth): string {
   const payload = {
     annee: data.year,
     mois: data.month,
@@ -94,4 +101,16 @@ export function buildMonthSource(year = 2026, month = 12): string {
   };
 
   return `(window.HORAIRES_MOIS=window.HORAIRES_MOIS||[]).push(${JSON.stringify(payload)});\n`;
+}
+
+/**
+ * @description
+ * Builds the prayer times of a month, as published by the Ministry of Habous.
+ *
+ * @param year The Gregorian year.
+ * @param month The Gregorian month, starting from 1.
+ * @returns The content of the file.
+ */
+export function buildMonthSource(year = 2026, month = 12): string {
+  return toMonthSource(buildMonth(year, month));
 }

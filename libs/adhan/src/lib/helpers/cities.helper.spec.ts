@@ -82,4 +82,12 @@ describe("city helpers", () => {
     expect(sorted.at(-1)?.distance).toBeNull();
     expect(sorted.length).toEqual(cities.length);
   });
+
+  it("should round the distances, and sort the cities at the same one by their identifiers", () => {
+    const at = { latitude: 33.57, longitude: -7.59 };
+    const near = { ...cities[0], id: 7, coordinates: { latitude: 33.6, longitude: -7.6 } };
+    const same = [{ ...near, id: 9 }, near, { ...near, id: 5, coordinates: null }, { ...near, id: 3, coordinates: null }];
+
+    expect(sortCitiesByDistance(same, at).map(({ id, distance }) => [id, distance])).toEqual([[7, 3.5], [9, 3.5], [3, null], [5, null]]);
+  });
 });

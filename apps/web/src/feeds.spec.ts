@@ -24,5 +24,8 @@ describe("feeds", () => {
 
     expect(toWebcal(feed)).toEqual("webcal://api.example.com/api/v1/ical/timings.ics?city=1&lang=en&alarm=10");
     expect(new URL(toGoogle(feed)).searchParams.get("cid")).toEqual(toWebcal(feed));
+
+    // As it is on a computer.
+    expect(toWebcal(getEventsFeed("http://localhost:5173", Language.English))).toMatch(/^webcal:\/\/localhost:5173\//);
   });
 });

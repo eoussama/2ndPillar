@@ -50,6 +50,10 @@ describe("hijriCalendar", () => {
       expect(() => calendar.toEpochDay({ year: 1446, month: 13, day: 1 })).toThrow(RangeError);
       expect(() => calendar.toEpochDay({ year: 1446, month: 1, day: 31 })).toThrow(RangeError);
       expect(() => calendar.toEpochDay({ year: 1446, month: 1, day: 0 })).toThrow(RangeError);
+      expect(() => calendar.toEpochDay({ year: 1446, month: 0, day: 1 })).toThrow("Invalid Hijri date: 1446-0-1");
+      expect(() => calendar.toEpochDay({ year: 1446.5, month: 1, day: 1 })).toThrow(RangeError);
+      expect(() => calendar.toEpochDay({ year: 1446, month: 1.5, day: 1 })).toThrow(RangeError);
+      expect(() => calendar.toEpochDay({ year: 1446, month: 1, day: 1.5 })).toThrow(RangeError);
     });
   });
 
@@ -135,6 +139,66 @@ describe("hijriCalendar", () => {
       expect(calendar.getMonthStart(1460, 1)).toEqual(calculated.getMonthStart(1460, 1));
     });
 
+    it("should start the next month after the length of an announced one", () => {
+      const lengthOf = (length: THijriAnchor["length"]) => {
+        const announced = new HijriCalendar([{ year: 1448, month: 7, start: "2026-12-11", length }]);
+
+        return { length: announced.getMonthLength(1448, 7), estimated: announced.isEstimated(1448, 8, 1) };
+      };
+
+      expect(lengthOf(29)).toEqual({ length: 29, estimated: false });
+      expect(lengthOf(30)).toEqual({ length: 30, estimated: false });
+
+      // Neither the length of a month nor known yet.
+      expect(lengthOf(31 as 30)).toMatchObject({ estimated: true });
+      expect(lengthOf(null)).toMatchObject({ estimated: true });
+    });
+
+    it("should go by the start of a month rather than by the length of the previous one", () => {
+      const contradictory = new HijriCalendar([
+        { year: 1448, month: 6, start: "2026-11-11", length: 29 },
+        { year: 1448, month: 7, start: "2026-12-11", length: null },
+      ]);
+
+      expect(toGregorian(contradictory.getMonthStart(1448, 7))).toEqual("2026-12-11");
+    });
+
+    it("should not depend on the order of the announcements", () => {
+      const reversed = new HijriCalendar(anchors.toReversed());
+
+      for (let month = 1; month <= 12; month++) {
+        expect(reversed.getMonthStart(1448, month)).toEqual(calendar.getMonthStart(1448, month));
+      }
+    });
+
+    it("should only move as far as the sighting of the moon may", () => {
+      const calculated = new HijriCalendar().getMonthStart(1448, 7);
+      const announce = (drift: number) => new HijriCalendar([{ year: 1448, month: 7, start: toGregorian(calculated + drift), length: null }]).getMonthStart(1448, 7) - calculated;
+
+      expect([-4, -3, 3, 4].map(announce)).toEqual([0, -3, 3, 0]);
+    });
+
+    it("should ignore announcements about months that do not exist", () => {
+      const calculated = new HijriCalendar();
+      const next = toGregorian(calculated.getMonthStart(1449, 1) + 1);
+      const previous = toGregorian(calculated.getMonthStart(1447, 12) + 1);
+
+      const broken = new HijriCalendar([
+        // What these would be if months could go past the end of their year.
+        { year: 1448, month: 13, start: next, length: 30 },
+        { year: 1448, month: 0, start: previous, length: 30 },
+        { year: 1447.5, month: 7, start: toGregorian(calculated.getMonthStart(1448, 1) + 1), length: 30 },
+        { year: 1448, month: 7.5, start: "2026-12-26", length: 30 },
+      ]);
+
+      for (let index = 0; index < 36; index++) {
+        const [year, month] = [1447 + Math.floor(index / 12), index % 12 + 1];
+
+        expect(broken.getMonthStart(year, month)).toEqual(calculated.getMonthStart(year, month));
+        expect(broken.isEstimated(year, month)).toBe(true);
+      }
+    });
+
     it("should ignore announcements that cannot be right", () => {
       const broken = new HijriCalendar([
         { year: 1448, month: 7, start: "2026-06-01", length: null },
@@ -150,6 +214,8 @@ describe("hijriCalendar", () => {
   describe("isSupported", () => {
     it("should bound the supported years", () => {
       expect(HijriCalendar.isSupported(1448)).toBe(true);
+      expect(HijriCalendar.isSupported(1318)).toBe(true);
+      expect(HijriCalendar.isSupported(1500)).toBe(true);
       expect(HijriCalendar.isSupported(1317)).toBe(false);
       expect(HijriCalendar.isSupported(1501)).toBe(false);
       expect(HijriCalendar.isSupported(1448.5)).toBe(false);

@@ -23,6 +23,7 @@ describe("horaires helper", () => {
     it("should build the path of a month", () => {
       expect(getHorairesPath(2026, 12)).toEqual("data/horaires-2026-12.js");
       expect(getHorairesPath(2027, 1)).toEqual("data/horaires-2027-01.js");
+      expect(getHorairesPath(800, 1)).toEqual("data/horaires-0800-01.js");
     });
   });
 
@@ -82,23 +83,61 @@ describe("horaires helper", () => {
 
       expect(month.timezone).toEqual("GMT");
       expect(month.cities[0].name).toEqual("تاهلة");
+      expect(parseHoraires(wrap({ ...base, fuseau: "GMT+1" })).timezone).toEqual("GMT+1");
+      expect(parseHoraires(wrap({ ...base, fuseau: 1 })).timezone).toEqual("GMT");
+    });
+
+    it("should not depend on how the script is spaced", () => {
+      const month = parseHoraires(wrap(base));
+      const json = JSON.stringify(base, null, 2);
+
+      expect(parseHoraires(`\n  x.push( ${json} ) ; \n`)).toEqual(month);
+      expect(parseHoraires(`x.push(${json})`)).toEqual(month);
+      expect(() => parseHoraires(`x.push(${json}); y();`)).toThrow("No month found");
+    });
+
+    it("should take any month, and any number of days it can have", () => {
+      const [day] = base.villes[0].h;
+      const parse = (mois: number, length: number) =>
+        parseHoraires(wrap({ ...base, mois, villes: [{ c: 1, n: "x", h: Array.from({ length }).fill(day) }] })).cities[0].days;
+
+      expect(parse(1, 31)).toHaveLength(31);
+      expect(parse(2, 28)).toHaveLength(28);
+      expect(parse(12, 31)).toHaveLength(31);
     });
 
     it("should reject what does not have the expected shape", () => {
       const day = base.villes[0].h[0];
 
       expect(() => parseHoraires("")).toThrow(HabousParseError);
+      expect(() => parseHoraires("")).toThrow(expect.objectContaining({ name: "HabousParseError" }));
       expect(() => parseHoraires(undefined as unknown as string)).toThrow(HabousParseError);
-      expect(() => parseHoraires("<html>404 Not Found</html>")).toThrow(HabousParseError);
-      expect(() => parseHoraires("x.push({annee:2026});")).toThrow(HabousParseError);
-      expect(() => parseHoraires(wrap({ ...base, mois: 13 }))).toThrow(HabousParseError);
-      expect(() => parseHoraires(wrap({ ...base, villes: [] }))).toThrow(HabousParseError);
+      expect(() => parseHoraires("<html>404 Not Found</html>")).toThrow("No month found");
+      expect(() => parseHoraires("x.push({annee:2026});")).toThrow("The month is not valid JSON");
+
+      for (const change of [{ mois: 13 }, { mois: 0 }, { mois: 1.5 }, { mois: "2" }, { annee: "2026" }, { annee: 2026.5 }]) {
+        expect(() => parseHoraires(wrap({ ...base, ...change }))).toThrow("Invalid year or month");
+      }
+
+      for (const change of [{ villes: [] }, { villes: undefined }, { cols: undefined }]) {
+        expect(() => parseHoraires(wrap({ ...base, ...change }))).toThrow("Missing columns or cities");
+      }
+
       expect(() => parseHoraires(wrap({ ...base, cols: ["Fajr"] }))).toThrow("Missing column: Chorouq");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: "1", n: "x", h: [day] }] }))).toThrow("Invalid city");
+
+      for (const city of [null, { c: "1", n: "x", h: [day] }, { c: 1, h: [day] }, { c: 1, n: "x" }]) {
+        expect(() => parseHoraires(wrap({ ...base, villes: [city] }))).toThrow("Invalid city");
+      }
+
       expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [] }] }))).toThrow("Unexpected number of days");
       expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: Array.from({ length: 29 }).fill(day) }] }))).toThrow("Unexpected number of days");
       expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["5:00", ...day.slice(1)]] }] }))).toThrow("Invalid time for city 1 on day 1");
       expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["25:00", ...day.slice(1)]] }] }))).toThrow("Invalid time");
+      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["05:00:00", ...day.slice(1)]] }] }))).toThrow("Invalid time");
+      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["à 05:00", ...day.slice(1)]] }] }))).toThrow("Invalid time");
+      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [[["05:00"], ...day.slice(1)]] }] }))).toThrow("Invalid time");
+      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [day, day.slice(1)] }] }))).toThrow("Invalid time for city 1 on day 2");
+      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [null] }] }))).toThrow("Invalid time for city 1 on day 1");
     });
   });
 

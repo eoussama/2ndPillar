@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -92,8 +92,9 @@ describe("historyService", () => {
 
       service.saveMonth(2026, 12, "same");
       service.saveMonth(2026, 12, "same");
+      service.saveMonth(2027, 1, "same");
 
-      expect(log.mock.calls).toEqual([["Saved the prayer times of 2026-12"]]);
+      expect(log.mock.calls).toEqual([["Saved the prayer times of 2026-12"], ["Saved the prayer times of 2027-01"]]);
     });
 
     it("should tell what did not change no matter how it was compressed", () => {
@@ -136,6 +137,14 @@ describe("historyService", () => {
       expect(service.saveStarts([corrected])).toEqual([anchors[0], corrected]);
       expect(service.getStarts()).toEqual([anchors[0], corrected]);
     });
+
+    it("should give them from the oldest to the latest even when they are not kept", () => {
+      const service = create();
+
+      service.onModuleDestroy();
+
+      expect(service.saveStarts(anchors.toReversed())).toEqual(anchors);
+    });
   });
 
   describe("merge", () => {
@@ -156,6 +165,38 @@ describe("historyService", () => {
       expect(service.getMonth(2026, 11)).toEqual("theirs");
       expect(service.getMonth(2026, 12)).toEqual("ours");
       expect(service.getStarts()).toEqual(anchors);
+    });
+
+    it("should be able to do it again", () => {
+      const service = create();
+
+      create(join(folder, "other.db")).onModuleDestroy();
+      service.merge(join(folder, "other.db"));
+      service.merge(join(folder, "other.db"));
+
+      expect(service.isUp()).toBe(true);
+    });
+
+    it("should be told to have failed until month starts are written", () => {
+      const service = create();
+
+      writeFileSync(join(folder, "notes.txt"), "These are not the months you are looking for. ".repeat(100));
+      service.merge(join(folder, "notes.txt"));
+      expect(service.isUp()).toBe(false);
+
+      service.saveStarts(anchors);
+      expect(service.isUp()).toBe(true);
+    });
+
+    it("should start with the months next to the build", () => {
+      const merge = jest.spyOn(HistoryService.prototype, "merge").mockImplementation();
+
+      create();
+      expect(merge).not.toHaveBeenCalled();
+
+      jest.spyOn(fs, "existsSync").mockReturnValue(true);
+      create();
+      expect(merge).toHaveBeenCalledWith(join(__dirname, "assets/history.db"));
     });
 
     it("should have months to start with", () => {
@@ -227,6 +268,7 @@ describe("historyService", () => {
       service.saveMonth(2026, 12, "month");
 
       expect(service.isUp()).toBe(false);
+      expect(service.getMonth(2026, 12)).toEqual("month");
       expect(readFileSync(other, "utf8")).toEqual(before);
     });
 
@@ -268,6 +310,7 @@ describe("historyService", () => {
 
       expect(service.getMonths()).toEqual([]);
       expect(service.isUp()).toBe(false);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("The history could not be saved"));
 
       service.saveMonth(2027, 1, month);
       expect(warn).toHaveBeenCalledTimes(1);
@@ -277,6 +320,25 @@ describe("historyService", () => {
 
       expect(service.getMonths()).toHaveLength(1);
       expect(service.isUp()).toBe(true);
+    });
+
+    it("should wait for another instance that is writing", () => {
+      const { database } = create() as unknown as { database: DatabaseSync };
+
+      expect(database.prepare("pragma busy_timeout").get()).toEqual({ timeout: 1_000 });
+    });
+
+    it("should do without what it cannot read", () => {
+      const service = create();
+      const other = new DatabaseSync(path);
+
+      service.saveMonth(2026, 12, buildMonthSource());
+      other.exec("drop table months");
+      other.close();
+
+      expect(service.getMonth(2026, 12)).toBeNull();
+      expect(service.getMonths()).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("The history could not be read"));
     });
 
     it("should be up otherwise", () => {
@@ -297,6 +359,8 @@ describe("historyService", () => {
       expect(service.getMonth(2026, 12)).toBeNull();
       expect(service.saveStarts(anchors)).toEqual(anchors);
       expect(existsSync(path)).toBe(false);
+      expect(service.isUp()).toBe(true);
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 });

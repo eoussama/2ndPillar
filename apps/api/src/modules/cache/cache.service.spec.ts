@@ -37,6 +37,23 @@ describe("cacheService", () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it("should report it again when it fails after having worked", async () => {
+    const [[event, listener]] = redis.on.mock.calls;
+
+    listener(new Error("connect ECONNREFUSED"));
+    listener(new Error("connect ECONNREFUSED"));
+
+    expect(event).toEqual("error");
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith("Redis failed: connect ECONNREFUSED");
+
+    redis.get.mockResolvedValue(null);
+    await service.get("key");
+    listener(new Error("connect ECONNREFUSED"));
+
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
   it("should not trip over a value that is not JSON", async () => {
     redis.get.mockResolvedValue("{");
 
@@ -55,5 +72,26 @@ describe("cacheService", () => {
     redis.connect.mockRejectedValue(new Error("connect ECONNREFUSED"));
 
     await expect(service.connect()).rejects.toThrow("ECONNREFUSED");
+    expect(redis.ping).not.toHaveBeenCalled();
+  });
+
+  it("should only connect once, and make sure Redis answers", async () => {
+    redis.status = "wait";
+    await service.connect();
+
+    redis.status = "ready";
+    await service.connect();
+
+    expect(redis.connect).toHaveBeenCalledTimes(1);
+    expect(redis.ping).toHaveBeenCalledTimes(2);
+
+    redis.ping.mockRejectedValue(new Error("NOAUTH Authentication required."));
+    await expect(service.connect()).rejects.toThrow("NOAUTH");
+  });
+
+  it("should disconnect as the application stops", () => {
+    service.onModuleDestroy();
+
+    expect(redis.disconnect).toHaveBeenCalledTimes(1);
   });
 });

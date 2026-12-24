@@ -11,7 +11,8 @@
     "moduleResolution": "bundler",
     "paths": {
       "@2ndpillar/adhan": ["./libs/adhan/src/index.ts"],
-      "@2ndpillar/core": ["./libs/core/src/index.ts"]
+      "@2ndpillar/core": ["./libs/core/src/index.ts"],
+      "@2ndpillar/testing": ["./libs/testing/src/index.ts"]
     },
     "resolveJsonModule": true,
     "types": [],

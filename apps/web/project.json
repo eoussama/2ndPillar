@@ -19,6 +19,12 @@
       "inputs": ["production", "^production", { "env": "VITE_API_URL" }],
       "outputs": ["{workspaceRoot}/dist/apps/web"]
     },
+    "test": {
+      "command": "vitest run --root apps/web --configLoader native",
+      "cache": true,
+      "inputs": ["default", "^production", { "externalDependencies": ["vitest", "jsdom"] }],
+      "outputs": ["{workspaceRoot}/coverage/apps/web"]
+    },
     "container-build": {
       "command": "podman build -f infra/Containerfile --target website -t eoussama/2ndpillar-website:dev .",
       "dependsOn": [{ "projects": ["api"], "target": "container-build" }]

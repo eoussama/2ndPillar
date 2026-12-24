@@ -1,0 +1,84 @@
+import { preferences } from "../preferences";
+import { browser, click, enter, FakeApi, find, mount, read, settle } from "../testing";
+import { App } from "./app";
+
+
+
+describe("app", () => {
+  const root = document.documentElement;
+  const media = () => [...document.querySelectorAll<HTMLMetaElement>("meta[data-scheme]")].map(({ media }) => media);
+
+  beforeEach(async () => {
+    document.head.innerHTML = "<meta name=\"theme-color\" data-scheme=\"light\"><meta name=\"theme-color\" data-scheme=\"dark\">";
+    new FakeApi().install();
+    await mount(() => <App />);
+  });
+
+  it("should show every part of the page", () => {
+    expect(read("main > section h1, main > section h2:not(dialog *)")).toEqual([
+      "Prayer times in Tangier",
+      "In your calendar",
+      "The month",
+      "Hijri dates",
+      "Qibla",
+      "For developers",
+      "Support",
+    ]);
+  });
+
+  it("should have its footer revealed as well", () => {
+    browser.scrollTo(find("footer"));
+
+    expect(find("footer").dataset.seen).toEqual("");
+  });
+
+  it("should keep the time going", async () => {
+    await settle(2_000);
+
+    expect(read("#now time")).toEqual(["10:30:02"]);
+  });
+
+  it("should be written in the language that is picked", async () => {
+    expect([root.lang, root.dir, document.title]).toEqual(["en", "ltr", "Prayer times in Morocco · The Second Pillar"]);
+    expect(read("#language option")).toEqual(["العربية", "الدارجة", "English", "Español", "Français"]);
+
+    await enter("#language", "ary");
+    expect([root.lang, root.dir]).toEqual(["ary", "rtl"]);
+    expect(document.title).not.toContain("Prayer");
+    expect(preferences().lang).toEqual("ary");
+  });
+
+  it("should be in the theme that is picked, along with the browser", async () => {
+    expect(root.dataset.theme).toEqual("auto");
+    expect(media()).toEqual(["(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"]);
+
+    await enter("#theme", "dark");
+    expect(root.dataset.theme).toEqual("dark");
+    expect(media()).toEqual(["not all", "all"]);
+    expect(preferences().theme).toEqual("dark");
+
+    await enter("#theme", "light");
+    expect(media()).toEqual(["all", "not all"]);
+
+    // Not something the list has.
+    find("#theme option").setAttribute("value", "blue");
+    await enter("#theme", "blue");
+    expect(preferences().theme).toEqual("auto");
+  });
+
+  it("should show how to use the API, for the city that is picked", async () => {
+    const address = "https://2ndpillar.example.com/api/v1/timings/next?city=";
+
+    expect(read("#api-example")).toEqual([`GET ${address}14`]);
+    expect(find("#api-example").getAttribute("href")).toEqual(`${address}14`);
+
+    await click("#city-open");
+    await click("#city-list li:nth-child(2) button");
+    expect(read("#api-example")).toEqual([`GET ${address}1`]);
+  });
+
+  it("should link to the support", () => {
+    expect(find("#support-link").getAttribute("href")).toEqual("#support");
+    expect(find("#tip").getAttribute("href")).toEqual("https://to.ouss.es/tip");
+  });
+});

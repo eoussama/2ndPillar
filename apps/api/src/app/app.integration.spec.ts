@@ -1,7 +1,7 @@
 import { INestApplication } from "@nestjs/common";
 import ICAL from "ical.js";
 
-import { buildMonthSource, hijriSource, MemoryCacheService, NOW, startApp } from "../testing";
+import { buildHijriSource, buildMonthSource, MemoryCacheService, NOW, startApp } from "../testing";
 
 
 
@@ -36,7 +36,7 @@ describe("app", () => {
       }
 
       if (target.endsWith("/data/hijri.js")) {
-        return new Response(hijriSource);
+        return new Response(buildHijriSource());
       }
 
       if (target.endsWith("/data/horaires-2026-12.js")) {

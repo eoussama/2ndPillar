@@ -1,3 +1,3 @@
 export * from "./app.fixture";
 export * from "./cache.fixture";
-export * from "./habous.fixture";
+export * from "@2ndpillar/testing";

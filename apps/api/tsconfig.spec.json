@@ -2,7 +2,11 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "types": ["jest", "node"],
-    "outDir": "../../dist/out-tsc"
+    "outDir": "../../dist/out-tsc",
+
+    // The types of what decorators describe are known, for the compiler not to add code that
+    // checks whether they are there, which the coverage would count.
+    "isolatedModules": false
   },
   "include": ["jest.config.ts", "src/**/*.ts"]
 }

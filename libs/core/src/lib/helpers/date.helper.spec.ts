@@ -36,6 +36,13 @@ describe("date helper", () => {
     expect(getToday(-1440, now)).toEqual(toEpochDay(2026, 12, 22));
   });
 
+  it("should go by the time of the device, in UTC, unless told otherwise", () => {
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 23, 23, 59));
+
+    expect(getToday()).toEqual(toEpochDay(2026, 12, 23));
+    now.mockRestore();
+  });
+
   it("should format dates", () => {
     expect(formatDate({ year: 2026, month: 1, day: 5 })).toEqual("2026-01-05");
     expect(formatDate({ year: 1448, month: 12, day: 30 })).toEqual("1448-12-30");
@@ -58,6 +65,9 @@ describe("date helper", () => {
     expect(parseDate("1448-07-13")).toEqual({ year: 1448, month: 7, day: 13 });
     expect(parseDate("2026-2-3")).toBeNull();
     expect(parseDate("yesterday")).toBeNull();
+    expect(parseDate("on 2026-12-23")).toBeNull();
+    expect(parseDate("2026-12-23T10:00")).toBeNull();
+    expect(parseDate("")).toBeNull();
     expect(parseDate(undefined as unknown as string)).toBeNull();
   });
 
@@ -66,5 +76,12 @@ describe("date helper", () => {
     expect(parseGregorianDate("2028-02-29")).toEqual(toEpochDay(2028, 2, 29));
     expect(parseGregorianDate("2026-02-30")).toBeNull();
     expect(parseGregorianDate("2026-13-01")).toBeNull();
+    expect(parseGregorianDate("2026-00-10")).toBeNull();
+    expect(parseGregorianDate("2026-12-00")).toBeNull();
+    expect(parseGregorianDate("2026-12-32")).toBeNull();
+    expect(parseGregorianDate("yesterday")).toBeNull();
+
+    // JavaScript takes the years before 100 for ones of the 20th century.
+    expect(parseGregorianDate("0050-01-01")).toBeNull();
   });
 });

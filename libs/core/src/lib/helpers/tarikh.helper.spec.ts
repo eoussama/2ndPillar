@@ -1,7 +1,7 @@
 import { Language } from "../enums";
 import { HijriCalendar } from "../hijri-calendar";
 import { toEpochDay } from "./date.helper";
-import { formatTarikh, getCalendarMonth, getCalendarYear, getEvents, toTarikh } from "./tarikh.helper";
+import { formatTarikh, getCalendarMonth, getCalendarYear, getEvents, toGregorianMonth, toHijriMonth, toTarikh } from "./tarikh.helper";
 
 
 
@@ -36,6 +36,13 @@ describe("tarikh helper", () => {
     });
   });
 
+  describe("months", () => {
+    it("should name the months of both calendars", () => {
+      expect(toHijriMonth(9)).toMatchObject({ number: 9, name: { en: "Ramadan" } });
+      expect(toGregorianMonth(12)).toMatchObject({ number: 12, name: { en: "December" } });
+    });
+  });
+
   describe("getEvents", () => {
     it("should list the notable dates of a year in order", () => {
       const events = getEvents(calendar, 1448, today);
@@ -54,6 +61,7 @@ describe("tarikh helper", () => {
       expect(isra?.date.hijri.date).toEqual("1448-07-27");
       expect(isra?.date.gregorian.date).toEqual("2027-01-06");
       expect(isra?.daysLeft).toEqual(14);
+      expect(isra?.name).toMatchObject({ ar: expect.any(String), en: expect.stringMatching(/Isra/) });
       expect(newYear?.daysLeft).toBeLessThan(0);
     });
   });

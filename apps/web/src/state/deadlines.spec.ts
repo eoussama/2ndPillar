@@ -25,6 +25,14 @@ describe("deadlines", () => {
     }
   });
 
+  it("should follow the time zone of the times", () => {
+    const at = (timezone: string) => getDeadlines({ ...day, timezone }, null, now).day;
+
+    expect(at("GMT")).toEqual((midnight + 86_400) * 1_000);
+    expect(at("GMT+1")).toEqual((midnight + 86_400 - 3_600) * 1_000);
+    expect(at("Africa/Casablanca")).toEqual(at("GMT"));
+  });
+
   it("should tell how far off the clock of the device is", () => {
     for (const off of [0, -3_600_000, 86_400_000]) {
       expect(getDeadlines(day, next, now + off).drift).toEqual(0 - off);

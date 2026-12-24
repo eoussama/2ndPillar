@@ -2,7 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { BadGatewayException, Logger } from "@nestjs/common";
 
-import { anchors, buildMonth, buildMonthSource, hijriSource, MemoryCacheService, NOW } from "../../testing";
+import { anchors, buildHijriSource, buildMonth, buildMonthSource, MemoryCacheService, NOW } from "../../testing";
 import { CacheService } from "../cache";
 import { HistoryService } from "../history";
 import { HabousService } from "./habous.service";
@@ -349,7 +349,7 @@ describe("habousService", () => {
     it("should keep the month starts that are not announced anymore", async () => {
       const latest = `window.HIJRI = { mois: [{ debut: '2026-12-11', mois: 7, annee: 1448, duree: null }] };`;
 
-      get.mockImplementationOnce(ok(hijriSource)).mockImplementation(ok(latest));
+      get.mockImplementationOnce(ok(buildHijriSource())).mockImplementation(ok(latest));
       await service.getAnchors();
       forget();
 
@@ -357,7 +357,7 @@ describe("habousService", () => {
     });
 
     it("should have the month starts when the website is down", async () => {
-      get.mockImplementationOnce(ok(hijriSource)).mockImplementation(down);
+      get.mockImplementationOnce(ok(buildHijriSource())).mockImplementation(down);
       await service.getAnchors();
       forget();
 
@@ -374,7 +374,7 @@ describe("habousService", () => {
       const [, year, month] = /horaires-(\d{4})-(\d{2})/.exec(url) ?? [];
 
       if (!year) {
-        return new Response(hijriSource);
+        return new Response(buildHijriSource());
       }
 
       return months.includes(`${year}-${month}`) ? new Response(buildMonthSource(Number(year), Number(month))) : new Response("", { status: 404 });
@@ -478,7 +478,7 @@ describe("habousService", () => {
       expect(get).toHaveBeenCalledTimes(1);
 
       service.onModuleDestroy();
-      answer(new Response(hijriSource));
+      answer(new Response(buildHijriSource()));
 
       expect(await starts).toEqual(anchors);
       await checked;
@@ -542,14 +542,14 @@ describe("habousService", () => {
 
   describe("getAnchors", () => {
     it("should load and parse the announced month starts", async () => {
-      get.mockImplementation(ok(hijriSource));
+      get.mockImplementation(ok(buildHijriSource()));
 
       expect(await service.getAnchors()).toEqual(anchors);
       expect(get).toHaveBeenCalledWith("https://www.habous.gov.ma/data/hijri.js", expect.anything());
     });
 
     it("should have none when they cannot be loaded, and try again later", async () => {
-      get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(ok(hijriSource));
+      get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(ok(buildHijriSource()));
 
       expect(await service.getAnchors()).toEqual([]);
       expect(await service.getAnchors()).toEqual([]);
@@ -560,7 +560,7 @@ describe("habousService", () => {
     });
 
     it("should keep the ones it has when they cannot be parsed anymore", async () => {
-      get.mockImplementationOnce(ok(hijriSource)).mockImplementation(ok("<html>Just a moment...</html>"));
+      get.mockImplementationOnce(ok(buildHijriSource())).mockImplementation(ok("<html>Just a moment...</html>"));
 
       await service.getAnchors();
       now.mockReturnValue(NOW + 3600000);
@@ -575,7 +575,7 @@ describe("habousService", () => {
     });
 
     it("should keep the ones it has when they are not published anymore", async () => {
-      get.mockImplementationOnce(ok(hijriSource)).mockImplementation(status(404));
+      get.mockImplementationOnce(ok(buildHijriSource())).mockImplementation(status(404));
 
       await service.getAnchors();
       now.mockReturnValue(NOW + 3600000);
@@ -586,7 +586,7 @@ describe("habousService", () => {
 
   describe("getCalendar", () => {
     it("should build the calendar from the announced month starts", async () => {
-      get.mockImplementation(ok(hijriSource));
+      get.mockImplementation(ok(buildHijriSource()));
 
       const calendar = await service.getCalendar();
 
@@ -595,7 +595,7 @@ describe("habousService", () => {
     });
 
     it("should reuse the calendar until the month starts change", async () => {
-      get.mockImplementation(ok(hijriSource));
+      get.mockImplementation(ok(buildHijriSource()));
 
       const first = await service.getCalendar();
 

@@ -27,7 +27,7 @@
     "compose:down": "podman compose -f infra/compose.yaml -f infra/compose.dev.yaml down",
     "compose:logs": "podman compose -f infra/compose.yaml -f infra/compose.dev.yaml logs --follow",
     "build": "nx run-many -t build",
-    "test": "nx run-many -t test",
+    "test": "nx run-many -t test --coverage",
     "e2e": "nx e2e api-e2e",
     "site": "pnpm build && node dist/apps/api/openapi.js --out dist/apps/web/docs",
     "typecheck": "node node_modules/@typescript/native/bin/tsc --build --noEmit",

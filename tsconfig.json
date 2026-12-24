@@ -4,7 +4,8 @@
     { "path": "./apps/api-e2e" },
     { "path": "./apps/web" },
     { "path": "./libs/adhan" },
-    { "path": "./libs/core" }
+    { "path": "./libs/core" },
+    { "path": "./libs/testing" }
   ],
   "files": []
 }

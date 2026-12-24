@@ -46,7 +46,7 @@ export default dx({
   },
 }, {
   name: "2ndpillar/tests",
-  files: ["**/*.spec.ts", "**/jest.config.ts"],
+  files: ["**/*.spec.{ts,tsx}", "**/jest.config.ts"],
   rules: {
     "jsdoc/require-jsdoc": "off",
   },

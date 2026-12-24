@@ -46,6 +46,29 @@ describe("hijri helper", () => {
       expect(parseHijri(source)).toEqual([{ year: 1448, month: 7, start: "2026-12-11", length: null }]);
     });
 
+    it("should need the year, the month and its start, and do without the length", () => {
+      const entry = { annee: "1448", mois: "7", debut: "'2026-12-11'", duree: "30" };
+      const parse = (change: Partial<typeof entry>) =>
+        parseHijri(`{ ${Object.entries({ ...entry, ...change }).filter(([, value]) => value).map(pair => pair.join(": ")).join(", ")} }`);
+
+      expect(parse({})).toEqual([{ year: 1448, month: 7, start: "2026-12-11", length: 30 }]);
+      expect(parse({ duree: "" })).toEqual([{ year: 1448, month: 7, start: "2026-12-11", length: null }]);
+      expect(parse({ annee: "" })).toEqual([]);
+      expect(parse({ mois: "" })).toEqual([]);
+      expect(parse({ debut: "" })).toEqual([]);
+      expect(parse({ annee: "0" })).toEqual([]);
+      expect(parse({ annee: "1" })).toHaveLength(1);
+      expect(parse({ mois: "0" })).toEqual([]);
+      expect(parse({ mois: "1" })).toHaveLength(1);
+      expect(parse({ mois: "12" })).toHaveLength(1);
+    });
+
+    it("should not mistake a key for another, however they are spaced", () => {
+      const source = "{ fin_debut:'2020-01-01',debut : '2026-12-11',nb_mois:1,mois:7,vieille_annee:1,annee  :  1448,ex_duree:30,duree : 29 }";
+
+      expect(parseHijri(source)).toEqual([{ year: 1448, month: 7, start: "2026-12-11", length: 29 }]);
+    });
+
     it("should return nothing when there is nothing to parse", () => {
       expect(parseHijri("")).toEqual([]);
       expect(parseHijri(undefined as unknown as string)).toEqual([]);

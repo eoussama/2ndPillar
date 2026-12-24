@@ -53,6 +53,21 @@ describe("app throttling", () => {
     expect(statuses).toEqual([200, 200, 429]);
   });
 
+  it("should follow the address told by a proxy that is trusted", async () => {
+    const trusting = await startApp({ API_TRUST_PROXY: "1" });
+    const read = async (address: string) =>
+      (await fetch(`${trusting.url}/api/v1/date?date=2024-07-07`, { headers: { "X-Forwarded-For": address } })).status;
+
+    // The last address is the one the proxy adds, the others are whatever the visitor says.
+    expect(await read("9.9.9.9, 1.1.1.1")).toEqual(200);
+    expect(await read("8.8.8.8, 1.1.1.1")).toEqual(200);
+    expect(await read("7.7.7.7, 1.1.1.1")).toEqual(429);
+    expect(await read("9.9.9.9, 2.2.2.2")).toEqual(200);
+
+    await trusting.app.close();
+    delete process.env.API_TRUST_PROXY;
+  });
+
   it("should give calendar feeds a limit of their own", async () => {
     expect(await send("/api/v1/ical/events.ics", 5)).toEqual([200, 200, 200, 200, 429]);
   });
