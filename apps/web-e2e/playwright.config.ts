@@ -12,8 +12,8 @@ const LOOKS = /(?:accessibility|responsive)\.spec\.ts/;
 
 export default defineConfig({
   testDir: "src",
-  outputDir: "../../dist/.playwright/web-e2e/results",
-  reporter: [["list"], ["html", { open: "never", outputFolder: "../../dist/.playwright/web-e2e/report" }]],
+  outputDir: "../../dist/playwright/results",
+  reporter: [["list"], ["html", { open: "never", outputFolder: "../../dist/playwright/report" }]],
   globalSetup: "./src/support/global-setup.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
