@@ -4,8 +4,8 @@ import { For, Show } from "solid-js";
 import { toLink } from "../link";
 import { preferences } from "../preferences";
 import { now } from "../state/clock";
-import { getMinutesSince, getNextId } from "../state/deadlines";
-import { createPage } from "../state/page";
+import { getMinutesSince, getNextId, getTimeLeft } from "../state/deadlines";
+import { createPage, getCityTitle } from "../state/page";
 import { createToday } from "../state/today";
 import { dateOf, duration, lang, nameOf, t } from "../text";
 import { Loaded, Star } from "./ui";
@@ -33,7 +33,7 @@ export function Block(props: { today: TToday }) {
             <p class="coming" role="timer">
               <strong>{nameOf(next().name)}</strong>
               {" "}
-              <span>{t("timeLeft", { time: duration((props.today.deadlines.prayer! - now()) / 1_000) })}</span>
+              <span>{t("timeLeft", { time: duration(getTimeLeft(props.today, now(), next())) })}</span>
             </p>
           )}
         </Show>
@@ -68,17 +68,11 @@ export function Block(props: { today: TToday }) {
 export function Widget() {
   const today = createToday(() => preferences().city);
 
-  const title = () => {
-    const city = today.data()?.day.city;
-
-    return city && `${t("titleIn", { city: nameOf(city.names) })} · ${t("name")}`;
-  };
-
-  createPage(today, title);
+  createPage(today);
 
   return (
     <main class="widget">
-      <h1 class="unseen">{title() ?? t("pageTitle")}</h1>
+      <h1 class="unseen">{getCityTitle(today) ?? t("pageTitle")}</h1>
       <Loaded query={today}>
         {today => <Block today={today()} />}
       </Loaded>

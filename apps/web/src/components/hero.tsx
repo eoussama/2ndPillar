@@ -6,6 +6,7 @@ import type { TTodayQuery } from "../state/today";
 import { Show } from "solid-js";
 import { toLink } from "../link";
 import { now } from "../state/clock";
+import { getNextId, getTimeLeft } from "../state/deadlines";
 import { getFast } from "../state/ramadan";
 import { dateOf, duration, lang, nameOf, t } from "../text";
 import { CityPicker } from "./city-picker";
@@ -48,13 +49,13 @@ export function Hero(props: { today: TTodayQuery; ramadan: TQuery<TNullable<TRam
                 <p class="headline" role="timer">
                   <strong>{nameOf(next().name)}</strong>
                   {" "}
-                  <Show when={duration((today().deadlines.prayer! - now()) / 1_000)} keyed>{time => <span>{t("timeLeft", { time })}</span>}</Show>
+                  <Show when={duration(getTimeLeft(today(), now(), next()))} keyed>{time => <span>{t("timeLeft", { time })}</span>}</Show>
                 </p>
               )}
             </Show>
 
             <p class="date">
-              <Show when={today().next && today().next?.date.timestamp !== today().day.date.timestamp}>
+              <Show when={today().next && getNextId(today()) === undefined}>
                 <span>
                   {t("tomorrow")}
                   {" "}

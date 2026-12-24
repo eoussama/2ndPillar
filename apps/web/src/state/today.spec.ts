@@ -27,7 +27,7 @@ describe("today", () => {
   it("should load the times of the day and the next prayer", async () => {
     const { data, days } = await load();
 
-    expect(data()).toMatchObject({ city: 14, day: { city: { id: 14 } }, next: { prayer: "dhuhr" }, deadlines: { drift: 0, prayer: at(12, 30) } });
+    expect(data()).toMatchObject({ city: 14, day: { city: { id: 14 } }, next: { prayer: "dhuhr" }, deadlines: { drift: 0, reload: at(12, 30) } });
     expect(days()).toEqual(0);
     expect(api.requests).toEqual(["timings?city=14", "timings/next?city=14"]);
   });
@@ -148,7 +148,7 @@ describe("today", () => {
       const { data, error, state } = await load();
 
       expect(state()).toEqual(["2026-12-23", "dhuhr", 0]);
-      expect(data()).toMatchObject({ city: 14, isKept: true, deadlines: { drift: 0, prayer: at(12, 30) } });
+      expect(data()).toMatchObject({ city: 14, isKept: true, next: { timestamp: at(12, 30) / 1_000 }, deadlines: { drift: 0 } });
       expect(error()).toBeUndefined();
 
       await goTo(at(12, 30));
@@ -170,7 +170,7 @@ describe("today", () => {
         await goTo(at(11, 30 + minute) + 400);
       }
 
-      expect(data()).toMatchObject({ isKept: true, next: { prayer: "asr" }, deadlines: { drift: 3_600_000, prayer: at(14, 10) } });
+      expect(data()).toMatchObject({ isKept: true, next: { prayer: "asr" }, deadlines: { drift: 3_600_000 } });
     });
 
     it("should try again every minute, and as soon as the connection is back", async () => {

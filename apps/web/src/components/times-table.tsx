@@ -13,7 +13,7 @@ import { LanguageSelect } from "./ui";
  * @description
  * What prints a part of the page on its own, in the language that is picked for it.
  */
-export type TPrinting = ReturnType<typeof createPrinting>;
+type TPrinting = ReturnType<typeof createPrinting>;
 
 /**
  * @description

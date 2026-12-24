@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { onTestFinished, vi } from "vitest";
 import { settle } from "./page.fixture";
 
 
@@ -154,6 +154,19 @@ export const browser = {
    */
   isMeasured: (target: Element) => getActive(FakeResizeObserver).some(observer => observer.targets.has(target)),
 };
+
+/**
+ * @description
+ * Gives something that jsdom does not have to an object, until the test is over.
+ *
+ * @param target The object.
+ * @param name The name of the property.
+ * @param value What it is worth.
+ */
+export function give(target: object, name: string, value: unknown): void {
+  Object.defineProperty(target, name, { value, configurable: true, writable: true });
+  onTestFinished(() => void Reflect.deleteProperty(target, name));
+}
 
 /**
  * @description

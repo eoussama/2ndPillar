@@ -5,7 +5,7 @@ import { ROOT_URL } from "../config";
 import { preferences } from "../preferences";
 import { createStock } from "../state/ahead";
 import { now } from "../state/clock";
-import { getCityTime, getMinutesSince, getNextId } from "../state/deadlines";
+import { getCityTime, getMinutesSince, getNextId, getTimeLeft } from "../state/deadlines";
 import { createPage } from "../state/page";
 import { createFullScreen, createPresence, keepAwake } from "../state/screen";
 import { createToday } from "../state/today";
@@ -59,7 +59,7 @@ function Board(props: { today: TToday }) {
                   <>
                     <strong>{nameOf(next().name)}</strong>
                     {" "}
-                    <span>{t("timeLeft", { time: duration((props.today.deadlines.prayer! - now()) / 1_000) })}</span>
+                    <span>{t("timeLeft", { time: duration(getTimeLeft(props.today, now(), next())) })}</span>
                     <Show when={getNextId(props.today) === undefined}>
                       {" "}
                       <small>{`${t("tomorrow")} ${next().time}`}</small>
@@ -106,14 +106,9 @@ export function Screen() {
   const isThere = createPresence();
   const { isFull, toggle } = createFullScreen();
 
+  createPage(today);
   createStock(() => preferences().city, today);
   keepAwake();
-
-  createPage(today, () => {
-    const city = today.data()?.day.city;
-
-    return city && `${t("titleIn", { city: nameOf(city.names) })} · ${t("name")}`;
-  });
 
   return (
     <main class={["screen", { idle: !isThere() }]}>
@@ -122,7 +117,7 @@ export function Screen() {
       </Loaded>
       <nav class="controls">
         <Show when={toggle}>
-          {toggle => <button id="full" type="button" class="pill" onClick={() => toggle()()}>{isFull() ? t("leaveFullScreen") : t("fullScreen")}</button>}
+          <button id="full" type="button" class="pill" onClick={toggle}>{isFull() ? t("leaveFullScreen") : t("fullScreen")}</button>
         </Show>
         <a class="pill" href={ROOT_URL}>{t("backToSite")}</a>
       </nav>

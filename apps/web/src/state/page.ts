@@ -4,10 +4,23 @@ import { createEffect, onSettled } from "solid-js";
 import { RequestError } from "../api";
 import { getDirection } from "../i18n";
 import { leaveLink, preferences } from "../preferences";
-import { lang } from "../text";
+import { lang, nameOf, t } from "../text";
 import { startClock } from "./clock";
 
 
+
+/**
+ * @description
+ * Gets the title of what is about a city.
+ *
+ * @param today The prayer times of the day.
+ * @returns The title, undefined until the name of the city is known.
+ */
+export function getCityTitle(today: TTodayQuery): string | undefined {
+  const city = today.data()?.day.city;
+
+  return city && `${t("titleIn", { city: nameOf(city.names) })} · ${t("name")}`;
+}
 
 /**
  * @description
@@ -15,9 +28,9 @@ import { startClock } from "./clock";
  * theme, and what its address asks for that does not exist.
  *
  * @param today The prayer times of the day.
- * @param title Its title, undefined for the one that is there to stay.
+ * @param title Its title, undefined for the one that is there to stay. The one of the city by default.
  */
-export function createPage(today: TTodayQuery, title: Accessor<string | undefined>): void {
+export function createPage(today: TTodayQuery, title: Accessor<string | undefined> = () => getCityTitle(today)): void {
   onSettled(startClock);
 
   createEffect(() => ({ lang: lang(), title: title() }), (page) => {

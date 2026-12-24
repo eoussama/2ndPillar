@@ -1,22 +1,8 @@
 import { createRoot } from "solid-js";
-import { onTestFinished } from "vitest";
-import { own, settle } from "../testing";
+import { give, own, settle } from "../testing";
 import { createFullScreen, createPresence, keepAwake } from "./screen";
 
 
-
-/**
- * @description
- * Gives something that jsdom does not have to an object, until the test is over.
- *
- * @param target The object.
- * @param name The name of the property.
- * @param value What it is worth.
- */
-function give(target: object, name: string, value: unknown): void {
-  Object.defineProperty(target, name, { value, configurable: true, writable: true });
-  onTestFinished(() => void Reflect.deleteProperty(target, name));
-}
 
 describe("screen", () => {
   describe("presence", () => {

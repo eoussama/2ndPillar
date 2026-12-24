@@ -1,6 +1,5 @@
-import { onTestFinished } from "vitest";
 import { preferences, setPreferences } from "../preferences";
-import { at, click, FakeApi, find, goTo, mount, read, settle, visit } from "../testing";
+import { at, click, FakeApi, find, give, goTo, mount, read, settle, visit } from "../testing";
 import { Screen } from "./screen";
 
 
@@ -124,8 +123,7 @@ describe("screen", () => {
   it("should keep the screen on", async () => {
     const request = vi.fn(async () => ({ release: async () => {} }));
 
-    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
-    onTestFinished(() => void Reflect.deleteProperty(navigator, "wakeLock"));
+    give(navigator, "wakeLock", { request });
     await open(at(13, 0));
 
     expect(request).toHaveBeenCalledExactlyOnceWith("screen");
@@ -133,18 +131,12 @@ describe("screen", () => {
 
   it("should take the whole screen when asked to", async () => {
     const request = vi.fn(async () => {
-      Object.defineProperty(document, "fullscreenElement", { value: document.documentElement, configurable: true });
+      give(document, "fullscreenElement", document.documentElement);
       document.dispatchEvent(new Event("fullscreenchange"));
     });
 
-    Object.defineProperty(document, "fullscreenEnabled", { value: true, configurable: true });
-    Object.defineProperty(document.documentElement, "requestFullscreen", { value: request, configurable: true });
-
-    onTestFinished(() => {
-      ["fullscreenEnabled", "fullscreenElement"].forEach(name => Reflect.deleteProperty(document, name));
-      Reflect.deleteProperty(document.documentElement, "requestFullscreen");
-    });
-
+    give(document, "fullscreenEnabled", true);
+    give(document.documentElement, "requestFullscreen", request);
     await open(at(13, 0));
     expect(read("#full")).toEqual(["Full screen"]);
     await click("#full");

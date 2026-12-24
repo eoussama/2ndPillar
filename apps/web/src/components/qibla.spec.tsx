@@ -1,5 +1,5 @@
 import { setPreferences } from "../preferences";
-import { browser, click, FakeApi, find, mount, read, settle } from "../testing";
+import { browser, click, FakeApi, find, give, mount, read, settle } from "../testing";
 import { Qibla } from "./qibla";
 
 
@@ -51,10 +51,7 @@ describe("qibla", () => {
       await mount(() => <Qibla />);
     });
 
-    afterEach(() => {
-      vi.unstubAllGlobals();
-      Reflect.deleteProperty(navigator, "vibrate");
-    });
+    afterEach(() => void vi.unstubAllGlobals());
 
     const face = async (webkitCompassHeading: number) => {
       await browser.hold({ webkitCompassHeading });
@@ -63,7 +60,7 @@ describe("qibla", () => {
     };
 
     it("should turn with the device, and tell which way the Qibla is", async () => {
-      Object.assign(navigator, { vibrate });
+      give(navigator, "vibrate", vibrate);
       expect(read("#compass-toggle")).toEqual(["Start the compass"]);
       expect(find("#compass").classList).not.toContain("live");
 
@@ -93,7 +90,7 @@ describe("qibla", () => {
     });
 
     it("should stop once there is nothing to point to", async () => {
-      Object.assign(navigator, { vibrate });
+      give(navigator, "vibrate", vibrate);
       await click("#compass-toggle");
       await face(60);
 

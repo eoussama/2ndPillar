@@ -7,10 +7,10 @@ import { getInstall, install } from "../install";
 import { change, reveal } from "../motion";
 import { linked, preferences, setPreferences } from "../preferences";
 import { createAhead } from "../state/ahead";
-import { createPage } from "../state/page";
+import { createPage, getCityTitle } from "../state/page";
 import { createRamadan } from "../state/ramadan";
 import { createToday } from "../state/today";
-import { lang, nameOf, t } from "../text";
+import { lang, t } from "../text";
 import { isTheme, THEME_NAMES, THEMES } from "../theme";
 import { getUrl } from "../url";
 import { Elsewhere } from "./elsewhere";
@@ -50,17 +50,7 @@ export function App() {
 
   // The page of a city is about that city, which search engines go by. It already says so until
   // the name of the city is known.
-  const title = () => {
-    const city = today.data()?.day.city;
-
-    if (linked().city === undefined) {
-      return t("pageTitle");
-    }
-
-    return city && `${t("titleIn", { city: nameOf(city.names) })} · ${t("name")}`;
-  };
-
-  createPage(today, title);
+  createPage(today, () => linked().city === undefined ? t("pageTitle") : getCityTitle(today));
 
   return (
     <>

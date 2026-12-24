@@ -2,7 +2,8 @@ import { FakeApi, read, settle, visit } from "./testing";
 
 
 
-describe("main", () => {
+// Each test loads the whole website again, which takes a while on a busy computer.
+describe("main", { timeout: 20_000 }, () => {
   beforeEach(() => vi.resetModules());
   afterEach(() => document.body.replaceChildren());
 

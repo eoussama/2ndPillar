@@ -1,5 +1,5 @@
 import type { TToday } from "./deadlines";
-import { getDeadlines, getMinutesSince, getNextId, keep, RETRY_DELAY } from "./deadlines";
+import { getDeadlines, getMinutesSince, getNextId, getTimeLeft, keep, RETRY_DELAY } from "./deadlines";
 
 
 
@@ -11,10 +11,15 @@ describe("deadlines", () => {
   const next = { timestamp: midnight + 17.5 * 3_600, secondsLeft: 960 } as NonNullable<TToday["next"]>;
 
   it("should load the times again at the next prayer", () => {
-    const { prayer, reload } = getDeadlines(day, next, now);
+    expect(getDeadlines(day, next, now).reload).toEqual(now + 960_000);
+  });
 
-    expect(prayer).toEqual(now + 960_000);
-    expect(reload).toEqual(prayer);
+  it("should tell how long is left until a prayer, whatever the clock of the device", () => {
+    for (const off of [0, -3_600_000, 86_400_000]) {
+      const today = { deadlines: getDeadlines(day, next, now + off) };
+
+      expect([0, 1_500, 961_000].map(later => getTimeLeft(today, now + off + later, next))).toEqual([960, 958.5, -1]);
+    }
   });
 
   it("should load them again at midnight when it comes first, whatever the clock of the device", () => {
@@ -49,7 +54,7 @@ describe("deadlines", () => {
   });
 
   it("should try again soon when the next prayer is not known", () => {
-    expect(getDeadlines(day, null, now)).toMatchObject({ prayer: null, reload: now + RETRY_DELAY });
+    expect(getDeadlines(day, null, now)).toMatchObject({ reload: now + RETRY_DELAY });
   });
 
   it("should not load a day that is already over in a loop", () => {
@@ -61,8 +66,8 @@ describe("deadlines", () => {
   it("should keep the times of the same city until the day is over", () => {
     const last: TToday = { city: 14, day, next, deadlines: getDeadlines(day, next, now) };
 
-    expect(keep(last, 14, now + 1_000)).toMatchObject({ next, deadlines: { prayer: now + 960_000, reload: now + 1_000 + RETRY_DELAY } });
-    expect(keep(last, 14, now + 960_000)).toMatchObject({ day, next: null, deadlines: { prayer: null } });
+    expect(keep(last, 14, now + 1_000)).toMatchObject({ next, deadlines: { reload: now + 1_000 + RETRY_DELAY } });
+    expect(keep(last, 14, now + 960_000)).toMatchObject({ day, next: null });
     expect(keep(last, 14, last.deadlines.day)).toBeUndefined();
     expect(keep(last, 1, now)).toBeUndefined();
     expect(keep(undefined, 14, now)).toBeUndefined();

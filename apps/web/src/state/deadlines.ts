@@ -31,12 +31,6 @@ export type TDeadlines = {
 
   /**
    * @description
-   * When the next prayer is, null when there is none to show.
-   */
-  prayer: TNullable<number>;
-
-  /**
-   * @description
    * When the day is over.
    */
   day: number;
@@ -96,6 +90,19 @@ export function getMinutesSince(today: TToday, now: number, time: string): numbe
 
 /**
  * @description
+ * Tells how long is left until a prayer, whatever the clock of the device says.
+ *
+ * @param today The prayer times of the day.
+ * @param now The time of the device, in milliseconds.
+ * @param prayer The prayer.
+ * @returns The number of seconds, negative once its time has come.
+ */
+export function getTimeLeft(today: Pick<TToday, "deadlines">, now: number, prayer: Pick<TNextPrayer, "timestamp">): number {
+  return prayer.timestamp - (now + today.deadlines.drift) / 1_000;
+}
+
+/**
+ * @description
  * Finds the next prayer among the ones of the day.
  *
  * @param today The prayer times of the day.
@@ -124,9 +131,9 @@ export function getDeadlines(day: Pick<TDayTimings, "date" | "timezone">, next: 
   const drift = next ? (next.timestamp - next.secondsLeft) * 1_000 - now : known;
 
   const dayEnd = Math.max(midnight * 1_000 - drift, now + DAY_REUSE);
-  const prayer = next && now + next.secondsLeft * 1_000;
+  const due = now + (next ? next.secondsLeft * 1_000 : RETRY_DELAY);
 
-  return { drift, prayer, day: dayEnd, reload: Math.min(prayer ?? now + RETRY_DELAY, dayEnd) };
+  return { drift, day: dayEnd, reload: Math.min(due, dayEnd) };
 }
 
 /**
@@ -144,12 +151,9 @@ export function keep(last: TToday | undefined, city: number, now: number): TToda
     return undefined;
   }
 
-  const { prayer } = last.deadlines;
-  const isAhead = prayer !== null && now < prayer;
-
   return {
     ...last,
-    next: isAhead ? last.next : null,
-    deadlines: { ...last.deadlines, prayer: isAhead ? prayer : null, reload: now + RETRY_DELAY },
+    next: last.next && getTimeLeft(last, now, last.next) > 0 ? last.next : null,
+    deadlines: { ...last.deadlines, reload: now + RETRY_DELAY },
   };
 }
