@@ -24,7 +24,10 @@ async function generate(): Promise<void> {
     args: process.argv.slice(2),
     options: { out: { type: "string", default: "dist/docs" } },
   });
-  const server = process.env.VITE_API_URL || undefined;
+
+  // The website takes `/` for the address it is served from, just like an empty one.
+  const address = process.env.VITE_API_URL;
+  const server = address && address !== "/" ? address : undefined;
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ["error", "warn"] });
 
   setupApp(app);

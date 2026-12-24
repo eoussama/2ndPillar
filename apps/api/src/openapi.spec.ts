@@ -66,8 +66,8 @@ describe("openapi", () => {
     expect(exit).not.toHaveBeenCalled();
   });
 
-  it("should be about the API that serves the document when there is no other", async () => {
-    process.env.VITE_API_URL = "";
+  it.each(["", "/"])("should be about the API that serves the document when the address is %j", async (address) => {
+    process.env.VITE_API_URL = address;
     await run("--out", join(folder, "docs/api"));
 
     expect(JSON.parse(read("openapi.json")).servers).toEqual([]);
