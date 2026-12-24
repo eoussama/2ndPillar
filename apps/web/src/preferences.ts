@@ -19,6 +19,13 @@ import { getView } from "./view";
  */
 export type TPreferences = Omit<TFeedOptions, "lang"> & { lang: TPageLanguage; theme: TTheme };
 
+/**
+ * @description
+ * What is remembered of it: the city is only there once one was picked, for the page to offer
+ * to find it until then.
+ */
+type TSaved = Omit<TPreferences, "city"> & { city?: number };
+
 const KEY = "2ndpillar:preferences";
 
 /**
@@ -40,9 +47,9 @@ function readPrayers(stored: unknown): TPreferences["prayers"] {
  * @description
  * Reads what the visitor chose earlier.
  *
- * @returns The preferences, with default values for what is missing or not valid.
+ * @returns The preferences, with default values for what is missing or not valid, except for the city.
  */
-function read(): TPreferences {
+function read(): TSaved {
   let stored: Partial<Record<keyof TPreferences, unknown>> = {};
 
   try {
@@ -55,7 +62,7 @@ function read(): TPreferences {
 
   return {
     lang: isLanguage(stored.lang) ? stored.lang : pickLanguage(navigator.languages),
-    city: Number.isInteger(stored.city) ? stored.city as number : HABOUS_DEFAULT_CITY,
+    city: Number.isInteger(stored.city) ? stored.city as number : undefined,
     alarm: Number.isInteger(stored.alarm) ? stored.alarm as number : null,
     prayers: readPrayers(stored.prayers),
     sunrise: stored.sunrise === true,
@@ -81,7 +88,16 @@ export { linked };
  *
  * @returns The preferences.
  */
-export const preferences = (): TPreferences => ({ ...saved(), ...linked() });
+export const preferences = (): TPreferences => ({ ...saved(), city: saved().city ?? HABOUS_DEFAULT_CITY, ...linked() });
+
+/**
+ * @description
+ * Whether the city is the one the visitor picked, or the one the address of the page asks for,
+ * rather than the default one.
+ *
+ * @returns Whether it is.
+ */
+export const hasCity = (): boolean => (linked().city ?? saved().city) !== undefined;
 
 /**
  * @description

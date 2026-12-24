@@ -70,6 +70,29 @@ it.describe("city", () => {
       await load(page);
       expect(asked.filter(url => /[?&](?:lat|lng|near)=|33\.5/.test(url))).toEqual([]);
     });
+
+    it("should be offered until there is one, then remembered", async ({ page }) => {
+      const button = page.getByRole("button", { name: "Use my location" });
+      const title = page.getByRole("heading", { level: 1 });
+
+      await open(page);
+      await expect(title).toHaveText("Prayer times in Rabat");
+
+      // Picking something else says nothing about the city.
+      await page.locator("#theme").selectOption("dark");
+      await reload(page);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+      await button.focus();
+      await page.keyboard.press("Enter");
+      await expect(title).toHaveText("Prayer times in Casablanca");
+      await expect(button).toBeHidden();
+      await expect(page.locator("#city-open")).toBeFocused();
+
+      await reload(page);
+      await expect(title).toHaveText("Prayer times in Casablanca");
+      await expect(button).toBeHidden();
+    });
   });
 
   it("should still be searched for by who does not share their position", async ({ page }) => {
@@ -77,6 +100,9 @@ it.describe("city", () => {
       navigator.geolocation.getCurrentPosition = (_, fail) => fail?.({ code: 1, message: "" } as GeolocationPositionError);
     });
     await open(page);
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await expect(page.locator(".locate").getByText("Your position could not be found. Search for your city instead.")).toBeVisible();
+
     await page.locator("#city-open").click();
     await page.getByRole("button", { name: "Find the city nearest to me" }).click();
 

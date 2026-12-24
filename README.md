@@ -59,6 +59,8 @@ Finding the city nearest to you, copying links and the live compass only work ov
 
 ## Links to a City
 
+The website starts with Rabat. Pick your city, or tap "Use my location" to get the closest one, and it's remembered like the language and the theme. Your position never leaves your device.
+
 Every city has a page of its own in Arabic, English, French and Spanish, such as [`/fr/tanger/`](https://2ndpillar.ouss.es/fr/tanger/). They are all listed in [`/ar/`](https://2ndpillar.ouss.es/ar/), [`/en/`](https://2ndpillar.ouss.es/en/), [`/es/`](https://2ndpillar.ouss.es/es/) and [`/fr/`](https://2ndpillar.ouss.es/fr/), and the "Share" button of the website gives a link to the one you are looking at.
 
 You can also write a link with the identifier of a city, as listed by `/api/v1/timings/cities`:

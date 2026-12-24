@@ -161,6 +161,7 @@ export const browser = {
  */
 export function installBrowser(): void {
   Object.assign(globalThis, {
+    isSecureContext: true,
     IntersectionObserver: FakeIntersectionObserver,
     ResizeObserver: FakeResizeObserver,
     matchMedia: (query: string) => ({

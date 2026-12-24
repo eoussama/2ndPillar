@@ -1,13 +1,37 @@
 import type { TCity, TTranslation } from "@2ndpillar/core";
-import { searchCities, sortCitiesByDistance } from "@2ndpillar/adhan";
+import { searchCities } from "@2ndpillar/adhan";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { api } from "../api";
-import { preferences, setPreferences } from "../preferences";
+import { hasCity, preferences, setPreferences } from "../preferences";
+import { createLocator } from "../state/locator";
 import { createQuery } from "../state/query";
 import { lang, nameOf, t } from "../text";
 import { Loaded } from "./ui";
 
 
+
+/**
+ * @description
+ * What finds the city of the visitors who did not pick one yet. The browser only asks them once they tap it.
+ *
+ * @param props Its properties.
+ * @param props.onFound What to do with the city.
+ * @returns The button.
+ */
+function Locate(props: { onFound: (city: TCity) => void }) {
+  const { status, locate } = createLocator(async () => api.cities(), city => props.onFound(city));
+
+  return (
+    <p class="locate">
+      <button id="locate" type="button" class="pill" title={t("nearMePrivacy")} onClick={locate}>
+        <i class="icon" aria-hidden="true" />
+        {t("useLocation")}
+      </button>
+      {" "}
+      <small role="status">{status() ? t(status()!) : ""}</small>
+    </p>
+  );
+}
 
 /**
  * @description
@@ -19,13 +43,10 @@ import { Loaded } from "./ui";
  */
 export function CityPicker(props: { name?: TTranslation }) {
   let dialog!: HTMLDialogElement;
-
-  // The latest attempt to locate the visitor, the answers to the ones before it being ignored.
-  let attempt = 0;
+  let opener!: HTMLButtonElement;
 
   const [isAsked, setAsked] = createSignal(false);
   const [search, setSearch] = createSignal("");
-  const [status, setStatus] = createSignal<"locating" | "locationFailed" | "nearMePrivacy">("nearMePrivacy");
 
   // Hundreds of cities are not worth loading before they are asked for.
   const cities = createQuery(() => isAsked() || null, async () => api.cities());
@@ -42,7 +63,6 @@ export function CityPicker(props: { name?: TTranslation }) {
 
   const open = () => {
     setSearch("");
-    setStatus("nearMePrivacy");
     setAsked(true);
     dialog.showModal();
   };
@@ -52,45 +72,26 @@ export function CityPicker(props: { name?: TTranslation }) {
     dialog.close();
   };
 
-  /**
-   * Picks the city that is the nearest to the visitor, whose position never leaves the browser.
-   */
-  const locate = () => {
-    const current = ++attempt;
+  const { status, locate, cancel } = createLocator(async () => known(), pick);
 
-    const fail = () => {
-      if (current === attempt) {
-        setStatus("locationFailed");
-      }
-    };
-
-    setStatus("locating");
-
-    if (!("geolocation" in navigator)) {
-      fail();
-
-      return;
+  // The button that was tapped goes away, which would send who uses a keyboard back to the top of the page.
+  const settleOn = (city: TCity) => {
+    if (document.activeElement?.id === "locate") {
+      opener.focus({ preventScroll: true });
     }
 
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      const [nearest] = sortCitiesByDistance(known(), coords);
-
-      if (!nearest) {
-        fail();
-      }
-      else if (current === attempt) {
-        pick(nearest);
-      }
-    }, fail, { maximumAge: 600_000, timeout: 15_000 });
+    pick(city);
   };
 
   return (
     <>
       <h1>
         {parts()[0]}
-        <button id="city-open" type="button" class="link" title={t("changeCity")} aria-haspopup="dialog" onClick={open}>{props.name ? nameOf(props.name) : "…"}</button>
+        <button id="city-open" ref={opener} type="button" class="link" title={t("changeCity")} aria-haspopup="dialog" onClick={open}>{props.name ? nameOf(props.name) : "…"}</button>
         {parts()[1]}
       </h1>
+
+      <Show when={isSecureContext && !hasCity()}><Locate onFound={settleOn} /></Show>
 
       <dialog
         id="city-dialog"
@@ -99,7 +100,7 @@ export function CityPicker(props: { name?: TTranslation }) {
         // A click on the dialog itself, rather than on what it contains, is one on its backdrop.
         onClick={event => event.target === dialog && dialog.close()}
         // Whoever closes it, or picks a city, is not waiting to be located anymore.
-        onClose={() => void attempt++}
+        onClose={cancel}
       >
         <div class="dialog">
           <div class="dialog-head">
@@ -129,7 +130,7 @@ export function CityPicker(props: { name?: TTranslation }) {
           <p class="near">
             <button id="city-near" type="button" class="link" disabled={!cities.data()} onClick={locate}>{t("nearMe")}</button>
             {" "}
-            <small role="status">{t(status())}</small>
+            <small role="status">{t(status() ?? "nearMePrivacy")}</small>
           </p>
 
           <Loaded query={cities}>

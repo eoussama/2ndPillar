@@ -34,6 +34,7 @@
   --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21S3.4 15.6 1.8 11C.5 7.2 2.8 3.8 6.4 3.8c2.3 0 4.2 1.2 5.6 3.2 1.4-2 3.3-3.2 5.6-3.2 3.6 0 5.9 3.4 4.6 7.2C20.6 15.6 12 21 12 21z'/%3E%3C/svg%3E");
   --copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8'%3E%3Crect x='8' y='8' width='12' height='12' rx='2.5'/%3E%3Cpath d='M16 5.5A1.5 1.5 0 0 0 14.5 4h-8A2.5 2.5 0 0 0 4 6.5v8A1.5 1.5 0 0 0 5.5 16'/%3E%3C/g%3E%3C/svg%3E");
   --share: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14.5v-11M7.8 7.4L12 3.2l4.2 4.2M7 10.8H5.5v9.7h13v-9.7H17' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --target: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='6.2'/%3E%3Cpath d='M12 2.5v3.3M12 18.2v3.3M2.5 12h3.3M18.2 12h3.3'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2.2'/%3E%3C/svg%3E");
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 12.5l5 5 10-11' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --half: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8.5' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3Cpath d='M12 3.5a8.5 8.5 0 0 1 0 17z'/%3E%3C/svg%3E");
@@ -605,6 +606,11 @@ h1 { font-size: 1.35rem; }
 .title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem 1.25rem; }
 .title .share { color: var(--soft); font-size: 1rem; text-decoration: none; }
 .title .share:is(:hover, .copied) { color: var(--green); }
+/* How it goes comes last, for what is around the button not to move. */
+.locate { display: contents; }
+.locate .pill { align-items: baseline; }
+.locate .icon { --icon: var(--target); align-self: center; width: 1em; height: 1em; }
+.locate small { order: 1; color: var(--soft); }
 
 .headline {
   margin-top: 1rem;

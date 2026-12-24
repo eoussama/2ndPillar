@@ -1,4 +1,4 @@
-import { preferences } from "../preferences";
+import { hasCity, preferences, setPreferences } from "../preferences";
 import { CITIES, click, enter, FakeApi, find, mount, read, settle } from "../testing";
 import { CityPicker } from "./city-picker";
 
@@ -76,6 +76,7 @@ describe("cityPicker", () => {
   });
 
   it("should change the city", async () => {
+    expect(read("#locate")).toEqual([]);
     await click("#city-open");
     await click("#city-list li:nth-child(2) button");
 
@@ -157,11 +158,15 @@ describe("cityPicker", () => {
       expect(api.requests).toEqual(["timings/cities"]);
     });
 
-    it("should tell that the visitor could not be located", async () => {
+    it("should tell that the visitor could not be located, until the cities are opened again", async () => {
       await answer();
 
       expect(status()).toEqual("Your position could not be found. Search for your city instead.");
       expect(dialog().open).toBe(true);
+
+      await click(".dialog-head button");
+      await click("#city-open");
+      expect(status()).toEqual("Your position stays on this device.");
     });
 
     it("should ignore a position nobody waits for anymore", async () => {
@@ -169,14 +174,128 @@ describe("cityPicker", () => {
       await answer({ latitude: 33.6, longitude: -7.6 });
       expect(preferences().city).toEqual(14);
 
+      // It may come once another one is waited for.
       await click("#city-open");
       await click("#city-near");
+      await click(".dialog-head button");
+      await click("#city-open");
+      await click("#city-near");
+      await answer({ latitude: 33.6, longitude: -7.6 });
+      expect(preferences().city).toEqual(14);
+      expect(status()).toEqual("Finding your position…");
+
       await click("#city-near");
       await answer();
       expect(status()).toEqual("Finding your position…");
 
       await answer({ latitude: 34, longitude: -6.8 });
       expect(preferences().city).toEqual(1);
+    });
+  });
+
+  describe("the button next to the city", () => {
+    const button = () => read("#locate");
+    const status = () => read(".locate [role=status]");
+    const casablanca = { latitude: 33.6, longitude: -7.6 };
+
+    // The city was picked for the other tests.
+    const forget = async () => {
+      setPreferences({ city: undefined });
+      await settle();
+    };
+
+    beforeEach(forget);
+
+    it("should find the one of the visitors who did not pick any, once they tap it", async () => {
+      expect(button()).toEqual(["Use my location"]);
+      expect(find("#locate").title).toEqual("Your position stays on this device.");
+      expect(status()).toEqual([""]);
+      expect(locate).not.toHaveBeenCalled();
+      expect(api.requests).toEqual([]);
+
+      const focus = vi.spyOn(find("#city-open"), "focus");
+
+      find("#locate").focus();
+      await click("#locate");
+      expect(status()).toEqual(["Finding your position…"]);
+
+      // Some browsers would never answer without a limit.
+      expect(locate).toHaveBeenCalledExactlyOnceWith(expect.any(Function), expect.any(Function), { maximumAge: 600_000, timeout: 15_000 });
+
+      await answer(casablanca);
+      expect(preferences().city).toEqual(58);
+      expect(button()).toEqual([]);
+      expect(document.activeElement).toBe(find("#city-open"));
+      expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+      expect(api.requests).toEqual(["timings/cities"]);
+    });
+
+    it("should go away for good even when they are in the default city", async () => {
+      await click("#locate");
+      await answer({ latitude: 34, longitude: -6.8 });
+
+      expect([preferences().city, hasCity()]).toEqual([1, true]);
+      expect(button()).toEqual([]);
+    });
+
+    it("should leave the focus alone when it is not on the button", async () => {
+      await click("#locate");
+      await answer(casablanca);
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it("should wait for the cities, which may come after the position", async () => {
+      const release = api.hold("timings/cities");
+
+      await click("#locate");
+      await answer(casablanca);
+      expect(status()).toEqual(["Finding your position…"]);
+      expect(hasCity()).toBe(false);
+
+      release();
+      await settle();
+      expect(preferences().city).toEqual(58);
+    });
+
+    it("should tell that the visitor could not be located, and let them try again", async () => {
+      await click("#locate");
+      await answer();
+      expect(status()).toEqual(["Your position could not be found. Search for your city instead."]);
+      expect(hasCity()).toBe(false);
+
+      await click("#locate");
+      expect(status()).toEqual(["Finding your position…"]);
+      await answer(casablanca);
+      expect(preferences().city).toEqual(58);
+    });
+
+    it("should tell so when the cities could not be loaded", async () => {
+      api.refuse("timings/cities");
+      await click("#locate");
+      await answer(casablanca);
+
+      expect(status()).toEqual(["Your position could not be found. Search for your city instead."]);
+    });
+
+    it("should not replace the city that was picked in the meantime", async () => {
+      await click("#locate");
+      await click("#city-open");
+      await click("#city-list li:nth-child(3) button");
+      expect(preferences().city).toEqual(14);
+      expect(button()).toEqual([]);
+
+      await answer(casablanca);
+      expect(preferences().city).toEqual(14);
+    });
+
+    it("should not be there where browsers do not locate anyone", async () => {
+      vi.stubGlobal("isSecureContext", false);
+
+      const root = await mount(() => <CityPicker name={CITIES[0].names} />);
+
+      expect(read("h1", root)).toEqual(["Prayer times in Rabat"]);
+      expect(read("#locate", root)).toEqual([]);
     });
   });
 

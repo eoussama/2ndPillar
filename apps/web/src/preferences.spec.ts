@@ -14,9 +14,10 @@ describe("preferences", () => {
     }
 
     const { flush } = await import("solid-js");
-    const { leaveLink, linked, preferences, setPreferences } = await import("./preferences");
+    const { hasCity, leaveLink, linked, preferences, setPreferences } = await import("./preferences");
 
     return {
+      hasCity,
       linked,
       preferences,
       leaveLink: (names: string[]) => {
@@ -51,6 +52,26 @@ describe("preferences", () => {
 
     expect(preferences()).toEqual({ ...defaults, city: 14, theme: "light" });
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...defaults, city: 14, theme: "light" });
+  });
+
+  it("should tell a city that was picked from the default one", async () => {
+    const first = await load();
+
+    expect(first.hasCity()).toBe(false);
+
+    // Something else is, which does not make it the city of the visitor.
+    first.setPreferences({ theme: "dark" });
+    expect([first.preferences().city, first.hasCity()]).toEqual([1, false]);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).not.toHaveProperty("city");
+
+    const second = await load();
+
+    expect([second.preferences().theme, second.hasCity()]).toEqual(["dark", false]);
+
+    // Even when it is the same one.
+    second.setPreferences({ city: 1 });
+    expect(second.hasCity()).toBe(true);
+    expect((await load()).hasCity()).toBe(true);
   });
 
   describe("from a link", () => {
@@ -94,6 +115,14 @@ describe("preferences", () => {
       expect(preferences()).toEqual({ ...mine, lang: "fr" });
       expect(stored()).toEqual(mine);
       expect(location.search).toEqual("?lang=fr");
+    });
+
+    it("should be about its city, although nobody picked it", async () => {
+      const { hasCity, leaveLink } = await load();
+
+      expect(hasCity()).toBe(true);
+      leaveLink(["city"]);
+      expect(hasCity()).toBe(false);
     });
   });
 
