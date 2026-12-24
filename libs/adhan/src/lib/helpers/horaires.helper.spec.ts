@@ -87,6 +87,13 @@ describe("horaires helper", () => {
       expect(parseHoraires(wrap({ ...base, fuseau: 1 })).timezone).toEqual("GMT");
     });
 
+    it("should only take a time zone for one", () => {
+      const read = (fuseau: string) => parseHoraires(wrap({ ...base, fuseau })).timezone;
+
+      expect(["Africa/Casablanca", "GMT + 01:00", "Etc/GMT-1"].map(read)).toEqual(["Africa/Casablanca", "GMT + 01:00", "Etc/GMT-1"]);
+      expect(["=HYPERLINK(\"https://example.com\")", "GMT\n=1", "GMT,1", ""].map(read)).toEqual(["GMT", "GMT", "GMT", "GMT"]);
+    });
+
     it("should not depend on how the script is spaced", () => {
       const month = parseHoraires(wrap(base));
       const json = JSON.stringify(base, null, 2);

@@ -1,5 +1,5 @@
 import { setPreferences } from "../preferences";
-import { at, click, enter, FakeApi, find, mountAt, read, settle } from "../testing";
+import { at, CITIES, click, enter, FakeApi, find, mountAt, read, settle } from "../testing";
 import { Elsewhere } from "./elsewhere";
 
 
@@ -44,6 +44,16 @@ describe("elsewhere", () => {
       expect(read("#widget-preview .place")).toEqual(["Rabat"]);
       expect(embed().src).toEqual("https://2ndpillar.example.com/?view=widget&city=1&lang=fr&theme=auto");
       expect(embed().title).toEqual("Horaires de prière à Rabat");
+    });
+
+    it("should not let the name of a city be anything else", async () => {
+      const name = "\"Tangier\" onload=\"alert(1)\" &quot;";
+
+      api.on("timings", () => ({ city: { ...CITIES[1], names: { ar: name, en: name, es: name, fr: name } }, timezone: "GMT", ...api.getTimes(api.today) }));
+      await open();
+
+      expect(embed().title).toEqual(`Prayer times in ${name}`);
+      expect(embed().hasAttribute("onload")).toBe(false);
     });
 
     it("should be in the theme that is picked, and leave the one of the page alone", async () => {

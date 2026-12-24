@@ -11,6 +11,13 @@ import { resolveCityId } from "./cities.helper";
 
 /**
  * @description
+ * What a time zone is written with, such as `GMT+1` or `Africa/Casablanca`. It ends up in files
+ * spreadsheets open, where anything else could be a formula.
+ */
+const TIMEZONE = /^[\w+/: -]+$/;
+
+/**
+ * @description
  * Gets the path of the prayer times of a Gregorian month.
  *
  * @param year The Gregorian year.
@@ -74,7 +81,7 @@ export function parseHoraires(source: string): THabousMonth {
   return {
     year,
     month,
-    timezone: typeof data.fuseau === "string" ? data.fuseau : "GMT",
+    timezone: typeof data.fuseau === "string" && TIMEZONE.test(data.fuseau) ? data.fuseau : "GMT",
     cities: cities.map(city => parseCity(city, fields, length)),
   };
 }

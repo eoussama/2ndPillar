@@ -24,11 +24,11 @@ export function Elsewhere(props: { today: TTodayQuery }) {
   const link = () => ({ city: preferences().city, lang: lang() });
   const screen = () => toView("screen", link());
 
-  // The names of the cities have no quotes in any language, and neither do the texts.
+  // The code ends up on another website, whatever the ministry calls its cities.
   const code = (city: string) => {
-    const src = toView("widget", { ...link(), theme: theme() }).replaceAll("&", "&amp;");
+    const [src, title] = [toView("widget", { ...link(), theme: theme() }), t("titleIn", { city })].map(text => text.replaceAll("&", "&amp;").replaceAll("\"", "&quot;"));
 
-    return `<iframe src="${src}" title="${t("titleIn", { city })}" width="320" height="440" style="border: 0; border-radius: 16px; max-width: 100%" loading="lazy"></iframe>`;
+    return `<iframe src="${src}" title="${title}" width="320" height="440" style="border: 0; border-radius: 16px; max-width: 100%" loading="lazy"></iframe>`;
   };
 
   return (
