@@ -11,6 +11,7 @@ import { describeBuild } from "../support/api";
 describeBuild("history", () => {
   let folder: string;
   let api: TStartedApi | undefined;
+  let ministry: Awaited<ReturnType<typeof startMinistry>> | undefined;
 
   const read = async (path: string) => JSON.parse(await (await fetch(`${api?.url}${path}`)).text());
 
@@ -20,12 +21,14 @@ describeBuild("history", () => {
 
   afterAll(async () => {
     await api?.stop();
+    ministry?.stop();
     await rm(folder, { recursive: true, force: true });
   });
 
   it("should serve what was published once it is not anymore", async () => {
     const HISTORY_PATH = join(folder, "history.db");
-    const ministry = await startMinistry();
+
+    ministry = await startMinistry();
 
     api = await startApi({ HABOUS_URL: ministry.url, HISTORY_PATH });
 

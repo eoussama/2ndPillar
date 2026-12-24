@@ -19,19 +19,36 @@ const NO_LIMITS = { API_THROTTLE_LIMIT: "1000000", API_THROTTLE_BURST_LIMIT: "10
  * @returns What stops them.
  */
 export default async function setup() {
-  const ministry = await startMinistry();
-  const api = await startApi({ HABOUS_URL: ministry.url, ...NO_LIMITS });
+  const started: Array<() => Promise<void> | void> = [];
 
-  const site = await preview({
-    configFile: false,
-    root: join(__dirname, "../../../web"),
-    build: { outDir: join(__dirname, "../../../../dist/apps/web") },
-    preview: { host: "127.0.0.1", port: PORT, strictPort: true, proxy: { "/api": api.url } },
-  });
-
-  return async () => {
-    await site.close();
-    await api.stop();
-    ministry.stop();
+  const stop = async () => {
+    for (const stopOne of started.toReversed()) {
+      await stopOne();
+    }
   };
+
+  try {
+    const ministry = await startMinistry();
+
+    started.push(ministry.stop);
+
+    const api = await startApi({ HABOUS_URL: ministry.url, ...NO_LIMITS });
+
+    started.push(api.stop);
+
+    const site = await preview({
+      configFile: false,
+      root: join(__dirname, "../../../web"),
+      build: { outDir: join(__dirname, "../../../../dist/apps/web") },
+      preview: { host: "127.0.0.1", port: PORT, strictPort: true, proxy: { "/api": api.url } },
+    });
+
+    started.push(async () => site.close());
+  }
+  catch (error) {
+    await stop();
+    throw error;
+  }
+
+  return stop;
 }
