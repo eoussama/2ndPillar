@@ -110,6 +110,24 @@ describe("hijriCalendar", () => {
       }
     });
 
+    it("should only have months of 29 or 30 days between announced ones that are far apart", () => {
+      const calculated = new HijriCalendar();
+
+      for (const month of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+        for (const drift of [-1, 0, 1]) {
+          const start = toGregorian(calculated.getMonthStart(1450, month) + drift);
+          const apart = new HijriCalendar([...anchors, { year: 1450, month, start, length: null }]);
+
+          for (let index = 0; index < 48; index++) {
+            expect([29, 30]).toContain(apart.getMonthLength(1448 + Math.floor(index / 12), index % 12 + 1));
+          }
+
+          expect(toGregorian(apart.getMonthStart(1450, month))).toEqual(start);
+          expect(apart.getMonthStart(1449, 6)).toEqual(calculated.getMonthStart(1449, 6));
+        }
+      }
+    });
+
     it("should match the calculated calendar away from the announced months", () => {
       const calculated = new HijriCalendar();
 
