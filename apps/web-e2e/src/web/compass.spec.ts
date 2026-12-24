@@ -35,13 +35,14 @@ it.describe("compass", () => {
       return;
     }
 
+    // The Kaaba is at 94.6° from Rabat.
     await toggle.click();
-    await hold(page, 7);
+    await hold(page, 5);
     await expect(status).toHaveText("Turn to the right");
     await expect(page.locator(".guide .lead")).toHaveText("90°");
 
     // The Kaaba is at the top once the phone points to it.
-    await hold(page, 97);
+    await hold(page, 95);
     await expect(status).toHaveText("You are facing the Qibla");
     await expect.poll(async () => {
       const [compass, kaaba] = await Promise.all(["#compass", "#compass .kaaba"].map(async part => page.locator(part).boundingBox()));

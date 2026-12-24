@@ -33,6 +33,7 @@ describe("timingsService", () => {
   describe("getCities", () => {
     it("should list the cities of the current month", async () => {
       expect(await service.getCities()).toEqual([
+        expect.objectContaining({ id: 1, name: "الرباط" }),
         expect.objectContaining({ id: 14, name: "طنجة" }),
         expect.objectContaining({ id: 94, name: "تاهلة" }),
       ]);
@@ -47,14 +48,14 @@ describe("timingsService", () => {
     it("should sort the cities by distance", async () => {
       const cities = await service.getCities(undefined, { latitude: 34, longitude: -4.5 });
 
-      expect(cities.map(city => city.id)).toEqual([94, 14]);
+      expect(cities.map(city => city.id)).toEqual([94, 1, 14]);
       expect(cities[0]).toHaveProperty("distance", expect.closeTo(9, 0));
     });
 
     it("should fall back to the previous month when the current one is not published yet", async () => {
       jest.spyOn(Date, "now").mockReturnValue(Date.UTC(2027, 0, 2));
 
-      expect((await service.getCities()).length).toEqual(2);
+      expect((await service.getCities()).length).toEqual(3);
       expect(getMonth.mock.calls).toEqual([[2027, 1], [2026, 12]]);
     });
 
@@ -73,7 +74,7 @@ describe("timingsService", () => {
         return buildMonth(year, month - 1);
       });
 
-      expect((await service.getCities()).length).toEqual(2);
+      expect((await service.getCities()).length).toEqual(3);
 
       getMonth.mockRejectedValue(new BadGatewayException());
       await expect(service.getCities()).rejects.toThrow(BadGatewayException);
@@ -81,10 +82,10 @@ describe("timingsService", () => {
   });
 
   describe("getDay", () => {
-    it("should get the prayer times of Tangier for the current date by default", async () => {
+    it("should get the prayer times of Rabat for the current date by default", async () => {
       const timings = await service.getDay();
 
-      expect(timings.city).toMatchObject({ id: 14, name: "طنجة", names: { fr: "Tanger" } });
+      expect(timings.city).toMatchObject({ id: 1, name: "الرباط", names: { fr: "Rabat" } });
       expect(timings.timezone).toEqual("GMT");
       expect(timings.date.gregorian.date).toEqual("2026-12-23");
       expect(timings.date.hijri.date).toEqual("1448-07-13");
@@ -133,7 +134,7 @@ describe("timingsService", () => {
     it("should get the next prayer of the day", async () => {
       const next = await service.getNext();
 
-      expect(next).toMatchObject({ prayer: "dhuhr", time: "12:23", name: { en: "Dhuhr" }, city: { id: 14 } });
+      expect(next).toMatchObject({ prayer: "dhuhr", time: "12:23", name: { en: "Dhuhr" }, city: { id: 1 } });
       expect(next.timestamp).toEqual(Date.UTC(2026, 11, 23, 12, 23) / 1000);
       expect(next.secondsLeft).toEqual((60 + 53) * 60);
     });
@@ -171,10 +172,10 @@ describe("timingsService", () => {
   describe("getRange", () => {
     const datesOf = ({ days }: Awaited<ReturnType<TimingsService["getRange"]>>) => days.map(({ date }) => date.gregorian.date);
 
-    it("should get the coming week of Tangier by default", async () => {
+    it("should get the coming week of Rabat by default", async () => {
       const range = await service.getRange();
 
-      expect(range).toMatchObject({ city: { id: 14, name: "طنجة" }, from: "2026-12-23", to: "2026-12-29" });
+      expect(range).toMatchObject({ city: { id: 1, name: "الرباط" }, from: "2026-12-23", to: "2026-12-29" });
       expect(datesOf(range)).toEqual(["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29"]);
       expect(Object.keys(range.days[0])).toEqual(["date", "sunrise", "prayers", "timezone"]);
       expect(range.days[0]).toMatchObject({ timezone: "GMT", sunrise: "06:23", prayers: { fajr: "05:23", isha: "19:23" } });
@@ -248,10 +249,10 @@ describe("timingsService", () => {
   });
 
   describe("getMonth", () => {
-    it("should get the timing table of Tangier for the current month by default", async () => {
+    it("should get the timing table of Rabat for the current month by default", async () => {
       const table = await service.getMonth();
 
-      expect(table.city).toMatchObject({ id: 14, name: "طنجة" });
+      expect(table.city).toMatchObject({ id: 1, name: "الرباط" });
       expect(table.timezone).toEqual("GMT");
       expect(table.year).toEqual(2026);
       expect(table.month).toEqual({ number: 12, name: { ar: "دجنبر", en: "December", es: "Diciembre", fr: "Décembre" } });

@@ -23,9 +23,9 @@ export const HABOUS_REACH = { before: 24, after: 12 } as const;
 
 /**
  * @description
- * Identifier of the default city, Tangier.
+ * Identifier of the default city, Rabat.
  */
-export const HABOUS_DEFAULT_CITY = 14;
+export const HABOUS_DEFAULT_CITY = 1;
 
 /**
  * @description

@@ -42,8 +42,8 @@ it.describe("the screen of a mosque", () => {
     await open(page);
     await page.getByRole("link", { name: "Open the screen" }).click();
 
-    await expect(page).toHaveURL(/\?view=screen&city=14&lang=en$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Tangier");
+    await expect(page).toHaveURL(/\?view=screen&city=1&lang=en$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Rabat");
     await expect(page.locator(".prayers li")).toHaveCount(6);
     await expect(page.locator(".clock")).toHaveText(/^\d\d:\d\d:\d\d$/);
     await expect(page.locator(".headline")).toHaveText(/ in \d|^It is time for /);

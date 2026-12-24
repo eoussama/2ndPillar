@@ -15,11 +15,11 @@ describe("main", () => {
 
     expect(document.body.textContent).not.toContain("JavaScript");
     expect(document.documentElement.dataset.view).toEqual("page");
-    expect(read("#app h1")).toEqual(["Prayer times in Tangier"]);
+    expect(read("#app h1")).toEqual(["Prayer times in Rabat"]);
   });
 
   it("should be the screen of a mosque for who asks for it", async () => {
-    visit("/?view=screen&city=1");
+    visit("/?view=screen&city=14");
     new FakeApi().install();
     document.body.innerHTML = "<div id=\"app\"></div>";
 
@@ -27,12 +27,12 @@ describe("main", () => {
     await settle();
 
     expect(document.documentElement.dataset.view).toEqual("screen");
-    expect(read(".screen h1")).toEqual(["Prayer times in Rabat"]);
+    expect(read(".screen h1")).toEqual(["Prayer times in Tangier"]);
     expect(read("header")).toEqual([]);
   });
 
   it("should be what another website embeds", async () => {
-    visit("/?view=widget&city=1");
+    visit("/?view=widget&city=14");
     new FakeApi().install();
     document.body.innerHTML = "<div id=\"app\"></div>";
 
@@ -40,7 +40,7 @@ describe("main", () => {
     await settle();
 
     expect(document.documentElement.dataset.view).toEqual("widget");
-    expect(read(".widget h1")).toEqual(["Prayer times in Rabat · The Second Pillar"]);
+    expect(read(".widget h1")).toEqual(["Prayer times in Tangier · The Second Pillar"]);
     expect(read("header")).toEqual([]);
   });
 

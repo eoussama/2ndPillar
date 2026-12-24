@@ -3,13 +3,13 @@ import { expect, it, open, reload } from "../support/page";
 
 
 const LANGUAGES = [
-  { locale: "en-US", lang: "en", dir: "ltr", title: "Prayer times in Tangier" },
-  { locale: "fr-MA", lang: "fr", dir: "ltr", title: "Tanger" },
-  { locale: "es-ES", lang: "es", dir: "ltr", title: "Tánger" },
-  { locale: "ar-MA", lang: "ar", dir: "rtl", title: "طنجة" },
-  { locale: "ary-MA", lang: "ary", dir: "rtl", title: "طنجة" },
+  { locale: "en-US", lang: "en", dir: "ltr", title: "Prayer times in Rabat" },
+  { locale: "fr-MA", lang: "fr", dir: "ltr", title: "Horaires de prière à Rabat" },
+  { locale: "es-ES", lang: "es", dir: "ltr", title: "Horarios de oración en Rabat" },
+  { locale: "ar-MA", lang: "ar", dir: "rtl", title: "مواقيت الصلاة في الرباط" },
+  { locale: "ary-MA", lang: "ary", dir: "rtl", title: "أوقات الصلاة ف الرباط" },
   // Not one of the page.
-  { locale: "de-DE", lang: "en", dir: "ltr", title: "Prayer times in Tangier" },
+  { locale: "de-DE", lang: "en", dir: "ltr", title: "Prayer times in Rabat" },
 ];
 
 it.describe("language", () => {
@@ -23,7 +23,7 @@ it.describe("language", () => {
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         await expect(page.locator("html")).toHaveAttribute("dir", dir);
         await expect(page.locator("#language")).toHaveValue(lang);
-        await expect(page.getByRole("heading", { level: 1 })).toContainText(title);
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
       });
     });
   }

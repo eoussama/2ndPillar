@@ -176,7 +176,7 @@ describe("app", () => {
       const { status, body } = await json("/api/v1/timings/month");
 
       expect(status).toEqual(200);
-      expect(body.result.city.id).toEqual(14);
+      expect(body.result.city.id).toEqual(1);
       expect(body.result.days.length).toEqual(31);
     });
 
@@ -186,7 +186,7 @@ describe("app", () => {
       expect(status).toEqual(200);
       expect(body.result).toMatchObject({ city: { id: 94 }, from: "2026-12-05", to: "2026-12-06" });
       expect(body.result.days.map((day: { sunrise: string }) => day.sunrise)).toEqual(["07:05", "07:06"]);
-      expect((await json("/api/v1/timings/range")).body.result).toMatchObject({ city: { id: 14 }, from: "2026-12-23", to: "2026-12-29" });
+      expect((await json("/api/v1/timings/range")).body.result).toMatchObject({ city: { id: 1 }, from: "2026-12-23", to: "2026-12-29" });
     });
 
     it("should get them as a file", async () => {
@@ -235,6 +235,7 @@ describe("app", () => {
 
     it("should list the cities", async () => {
       expect((await json("/api/v1/timings/cities")).body.result).toEqual([
+        expect.objectContaining({ id: 1, name: "الرباط" }),
         {
           id: 14,
           name: "طنجة",
@@ -250,7 +251,7 @@ describe("app", () => {
       const near = await json("/api/v1/timings/cities?near=34,-4.5");
 
       expect(search.body.result.map((city: { id: number }) => city.id)).toEqual([94]);
-      expect(near.body.result.map((city: { id: number }) => city.id)).toEqual([94, 14]);
+      expect(near.body.result.map((city: { id: number }) => city.id)).toEqual([94, 1, 14]);
       expect(near.body.result[0].distance).toBeCloseTo(9, 0);
     });
 

@@ -4,7 +4,7 @@ import { visit } from "./testing";
 
 describe("preferences", () => {
   const KEY = "2ndpillar:preferences";
-  const defaults = { lang: "en", city: 14, alarm: null, prayers: {}, sunrise: false, theme: "auto" };
+  const defaults = { lang: "en", city: 1, alarm: null, prayers: {}, sunrise: false, theme: "auto" };
 
   const load = async (stored?: unknown) => {
     vi.resetModules();
@@ -30,7 +30,7 @@ describe("preferences", () => {
     };
   };
 
-  it("should start with Tangier, in the language of the browser", async () => {
+  it("should start with Rabat, in the language of the browser", async () => {
     expect((await load()).preferences()).toEqual(defaults);
 
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-MA", "ar"]);
@@ -38,7 +38,7 @@ describe("preferences", () => {
   });
 
   it("should remember what was chosen", async () => {
-    const chosen = { lang: "ary", city: 1, alarm: 0, prayers: { fajr: 30, asr: null, isha: false }, sunrise: true, theme: "dark" };
+    const chosen = { lang: "ary", city: 58, alarm: 0, prayers: { fajr: 30, asr: null, isha: false }, sunrise: true, theme: "dark" };
 
     expect((await load(chosen)).preferences()).toEqual(chosen);
   });
@@ -46,35 +46,36 @@ describe("preferences", () => {
   it("should save every choice, along with the others", async () => {
     const { preferences, setPreferences } = await load();
 
-    setPreferences({ city: 1 });
+    setPreferences({ city: 14 });
     setPreferences({ theme: "light" });
 
-    expect(preferences()).toEqual({ ...defaults, city: 1, theme: "light" });
-    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...defaults, city: 1, theme: "light" });
+    expect(preferences()).toEqual({ ...defaults, city: 14, theme: "light" });
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...defaults, city: 14, theme: "light" });
   });
 
   describe("from a link", () => {
+    const mine = { ...defaults, city: 14 };
     const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "null");
 
     beforeEach(() => visit("/?city=58&lang=fr"));
 
     it("should go by what it asks for, without saving it", async () => {
-      const { preferences, setPreferences } = await load({ ...defaults, city: 1 });
+      const { preferences, setPreferences } = await load(mine);
 
       expect(preferences()).toEqual({ ...defaults, city: 58, lang: "fr" });
 
       setPreferences({ theme: "dark" });
       expect(preferences()).toEqual({ ...defaults, city: 58, lang: "fr", theme: "dark" });
-      expect(stored()).toEqual({ ...defaults, city: 1, theme: "dark" });
+      expect(stored()).toEqual({ ...mine, theme: "dark" });
       expect(location.search).toEqual("?city=58&lang=fr");
     });
 
     it("should go by what is chosen from then on, and save it", async () => {
-      const { preferences, setPreferences } = await load({ ...defaults, city: 1 });
+      const { preferences, setPreferences } = await load(mine);
 
-      setPreferences({ city: 14 });
-      expect(preferences()).toEqual({ ...defaults, city: 14, lang: "fr" });
-      expect(stored()).toEqual({ ...defaults, city: 14 });
+      setPreferences({ city: 1 });
+      expect(preferences()).toEqual({ ...defaults, city: 1, lang: "fr" });
+      expect(stored()).toEqual({ ...defaults, city: 1 });
       expect(location.search).toEqual("?lang=fr");
     });
 
@@ -87,11 +88,11 @@ describe("preferences", () => {
     });
 
     it("should do without it", async () => {
-      const { preferences, leaveLink } = await load({ ...defaults, city: 1 });
+      const { preferences, leaveLink } = await load(mine);
 
       leaveLink(["city"]);
-      expect(preferences()).toEqual({ ...defaults, city: 1, lang: "fr" });
-      expect(stored()).toEqual({ ...defaults, city: 1 });
+      expect(preferences()).toEqual({ ...mine, lang: "fr" });
+      expect(stored()).toEqual(mine);
       expect(location.search).toEqual("?lang=fr");
     });
   });
@@ -99,7 +100,7 @@ describe("preferences", () => {
   it("should not count on the website another one embeds", async () => {
     visit("/?view=widget&city=58");
 
-    expect((await load({ ...defaults, city: 1, lang: "fr", theme: "dark" })).preferences()).toEqual({ ...defaults, city: 58 });
+    expect((await load({ ...defaults, city: 14, lang: "fr", theme: "dark" })).preferences()).toEqual({ ...defaults, city: 58 });
   });
 
   it.each([
@@ -123,7 +124,7 @@ describe("preferences", () => {
     const { preferences, setPreferences } = await load();
 
     expect(preferences()).toEqual(defaults);
-    setPreferences({ city: 1 });
-    expect(preferences().city).toEqual(1);
+    setPreferences({ city: 14 });
+    expect(preferences().city).toEqual(14);
   });
 });

@@ -5,6 +5,7 @@ import { get, getError, readEvents, request, visited } from "../support/client";
 
 
 
+const RABAT = { id: 1, names: { ar: "الرباط", en: "Rabat", es: "Rabat", fr: "Rabat" } };
 const TANGIER = { id: 14, names: { ar: "طنجة", en: "Tangier", es: "Tánger", fr: "Tanger" } };
 const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 
@@ -104,13 +105,14 @@ describe("calendar", () => {
 });
 
 describe("prayer times", () => {
-  it("should tell the times of the day, in Tangier unless told otherwise", async () => {
+  it("should tell the times of the day, in Rabat unless told otherwise", async () => {
     const day = await get("/timings");
 
-    expect(day.city).toMatchObject(TANGIER);
+    expect(day.city).toMatchObject(RABAT);
     expect(day.date.gregorian.date).toEqual(formatDate(today));
     expect(Object.keys(day.prayers)).toEqual(PRAYERS);
-    expect(await get("/timings?city=14")).toEqual(day);
+    expect(await get("/timings?city=1")).toEqual(day);
+    expect((await get("/timings?city=14")).city).toMatchObject(TANGIER);
   });
 
   it("should tell the times that were published", async () => {

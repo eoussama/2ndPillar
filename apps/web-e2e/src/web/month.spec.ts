@@ -24,7 +24,7 @@ async function readTable(page: Page): Promise<string[][]> {
  * @returns The times.
  */
 async function askTable(page: Page, query = ""): Promise<string[][]> {
-  const { days } = await ask(page, `timings/month?city=14${query}`);
+  const { days } = await ask(page, `timings/month?city=1${query}`);
 
   return days.map(timesOf);
 }
@@ -33,7 +33,7 @@ it.describe("month", () => {
   it("should show the current one, and which day it is", async ({ page }) => {
     await open(page);
 
-    const { date } = await ask(page, "timings?city=14");
+    const { date } = await ask(page, "timings?city=1");
 
     expect(await readTable(page)).toEqual(await askTable(page));
     await expect(page.locator("#month-table [aria-current=date]")).toHaveCount(1);

@@ -122,7 +122,7 @@ describe("icalService", () => {
       const ids = eventsOf(await service.getTimings({ lang: Language.English, sunrise: true })).map(event => event.uid);
 
       expect(new Set(ids).size).toEqual(31 * 6);
-      expect(ids[0]).toEqual("2026-12-01-fajr-14@2ndpillar");
+      expect(ids[0]).toEqual("2026-12-01-fajr-1@2ndpillar");
     });
 
     it("should include the following month once it is published", async () => {

@@ -26,7 +26,7 @@ it.describe("subscribe", () => {
     const apple = page.getByRole("link", { name: "Add to iPhone, iPad or Mac" });
     const plain = await subscribe(page, await apple.getAttribute("href") ?? "");
 
-    expect(plain).toContain("Prayer times · Tangier");
+    expect(plain).toContain("Prayer times · Rabat");
     expect(plain).not.toContain("BEGIN:VALARM");
 
     await page.getByLabel("Language of the calendar").selectOption({ label: "Français" });
@@ -39,7 +39,7 @@ it.describe("subscribe", () => {
       const link = await apple.getAttribute("href") ?? "";
       const calendar = await subscribe(page, link);
 
-      expect(calendar).toContain("Tanger");
+      expect(calendar).toContain("Horaires de prière · Rabat");
       expect(calendar).toContain("TRIGGER:-PT10M");
       expect(calendar.split("BEGIN:VEVENT").length - 1).toEqual((plain.split("BEGIN:VEVENT").length - 1) * 6 / 5);
 
@@ -120,6 +120,6 @@ it.describe("subscribe", () => {
     await page.locator("#feed-copy").click();
 
     await expect(page.getByText("Copy this:")).toBeVisible();
-    await expect(page.locator("#feed-copy + [role=status] code")).toHaveText(/\/api\/v1\/ical\/timings\.ics\?city=14/);
+    await expect(page.locator("#feed-copy + [role=status] code")).toHaveText(/\/api\/v1\/ical\/timings\.ics\?city=1&/);
   });
 });

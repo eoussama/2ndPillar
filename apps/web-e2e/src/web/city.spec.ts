@@ -2,12 +2,12 @@ import { ask, expect, it, load, open, reload } from "../support/page";
 
 
 
-const RABAT = { latitude: 34.02, longitude: -6.84 };
+const CASABLANCA = { latitude: 33.59, longitude: -7.62 };
 
 it.describe("city", () => {
   it("should be searched for, then remembered", async ({ page }) => {
     await open(page);
-    await page.getByRole("button", { name: "Tangier" }).click();
+    await page.getByRole("button", { name: "Rabat" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Choose your city" });
     const search = dialog.getByRole("searchbox");
@@ -45,7 +45,7 @@ it.describe("city", () => {
     await expect(dialog.getByText("No city goes by that name.")).toBeVisible();
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
-    await expect(button).toHaveText("Tangier");
+    await expect(button).toHaveText("Rabat");
 
     // What was searched for is forgotten. A click does not give the focus to a button in Safari.
     await button.press("Enter");
@@ -56,7 +56,7 @@ it.describe("city", () => {
   });
 
   it.describe("near the visitor", () => {
-    it.use({ geolocation: RABAT, permissions: ["geolocation"] });
+    it.use({ geolocation: CASABLANCA, permissions: ["geolocation"] });
 
     it("should be found without telling anyone where they are", async ({ page }) => {
       const asked: string[] = [];
@@ -66,9 +66,9 @@ it.describe("city", () => {
       await page.locator("#city-open").click();
       await page.getByRole("button", { name: "Find the city nearest to me" }).click();
 
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Rabat");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Casablanca");
       await load(page);
-      expect(asked.filter(url => /[?&](?:lat|lng|near)=|34\.0/.test(url))).toEqual([]);
+      expect(asked.filter(url => /[?&](?:lat|lng|near)=|33\.5/.test(url))).toEqual([]);
     });
   });
 
@@ -80,8 +80,8 @@ it.describe("city", () => {
     await page.locator("#city-open").click();
     await page.getByRole("button", { name: "Find the city nearest to me" }).click();
 
-    await expect(page.getByText("Your position could not be found. Search for your city instead.")).toBeVisible();
-    await page.getByRole("button", { name: "Rabat" }).click();
-    await expect(page.locator("#city-open")).toHaveText("Rabat");
+    await expect(page.locator(".near").getByText("Your position could not be found. Search for your city instead.")).toBeVisible();
+    await page.getByRole("button", { name: "Tangier" }).click();
+    await expect(page.locator("#city-open")).toHaveText("Tangier");
   });
 });

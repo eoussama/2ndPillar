@@ -38,7 +38,7 @@ it.describe("the widget", () => {
 
       const code = await page.locator("#widget-code").textContent();
 
-      await page.evaluate(() => localStorage.setItem("2ndpillar:preferences", JSON.stringify({ city: 1, lang: "fr", theme: "light" })));
+      await page.evaluate(() => localStorage.setItem("2ndpillar:preferences", JSON.stringify({ city: 14, lang: "fr", theme: "light" })));
 
       const before = await page.evaluate(() => ({ ...localStorage }));
 
@@ -47,12 +47,12 @@ it.describe("the widget", () => {
 
       const widget = page.frameLocator("iframe");
 
-      await expect(widget.locator(".place")).toHaveText("Tangier");
+      await expect(widget.locator(".place")).toHaveText("Rabat");
       await expect(widget.locator(".block li")).toHaveCount(6);
       await expect(widget.locator("html")).toHaveAttribute("data-theme", "dark");
-      await expect(widget.getByRole("link", { name: "The Second Pillar" })).toHaveAttribute("href", /\/en\/tangier\/$/);
+      await expect(widget.getByRole("link", { name: "The Second Pillar" })).toHaveAttribute("href", /\/en\/rabat\/$/);
 
-      await page.goto("/?view=widget&city=14&lang=en");
+      await page.goto("/?view=widget&city=1&lang=en");
       await expect(page.locator(".block li")).toHaveCount(6);
       expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(before);
     });

@@ -14,7 +14,7 @@ it.describe("link", () => {
     // What is chosen on the way does not keep the city of someone else.
     await page.locator("#theme").selectOption("dark");
     await open(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Tangier");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Rabat");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 
@@ -22,9 +22,9 @@ it.describe("link", () => {
     await page.goto("/?city=58&lang=en");
     await load(page);
     await page.locator("#city-open").click();
-    await page.getByRole("button", { name: "Rabat" }).click();
+    await page.getByRole("button", { name: "Tangier" }).click();
 
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Rabat");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Tangier");
     await expect(page).toHaveURL(/\/\?lang=en$/);
   });
 
@@ -38,7 +38,7 @@ it.describe("link", () => {
     await open(page);
     await page.getByRole("button", { name: "Share" }).click();
 
-    await expect(page.locator("html")).toHaveAttribute("data-copied", /\/en\/tangier\/$/);
+    await expect(page.locator("html")).toHaveAttribute("data-copied", /\/en\/rabat\/$/);
     await expect(page.locator("#share")).toHaveClass(/copied/);
   });
 
@@ -49,7 +49,7 @@ it.describe("link", () => {
       await page.goto("/?city=99999");
       await load(page);
 
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Tangier");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Rabat");
       await expect(page).toHaveURL(/\/$/);
     });
   });

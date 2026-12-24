@@ -19,17 +19,17 @@ it.describe("offline", () => {
     await expect(page.locator("#kept")).toBeVisible();
     await expect(page.locator(".times time")).toHaveText(times);
     await expect(page.locator(".headline strong")).not.toBeEmpty();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Tanger");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Rabat");
     await expect(page.getByRole("alert")).toHaveCount(0);
 
     // The page of a city is there once it was visited, the first one stands for the others.
     await context.setOffline(false);
-    await page.goto("/fr/rabat/");
+    await page.goto("/fr/tanger/");
     await load(page);
     await context.setOffline(true);
-    await page.goto("/fr/rabat/");
+    await page.goto("/fr/tanger/");
     await load(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Rabat");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Tanger");
 
     // Playwright only takes the connection away from the page in Firefox, not from its worker.
     if (browserName !== "firefox") {

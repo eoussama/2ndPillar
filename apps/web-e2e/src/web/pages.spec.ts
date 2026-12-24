@@ -15,8 +15,8 @@ it.describe("the pages of the cities", () => {
     await expect(page.getByRole("link", { name: "Lire la documentation" })).toHaveAttribute("href", /:\d+\/docs\/$/);
 
     await page.locator("#city-open").click();
-    await page.locator("#city-list button", { hasText: "Rabat" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Rabat");
+    await page.locator("#city-list button", { hasText: "Tanger" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Tanger");
     await expect(page).toHaveURL(/:\d+\/\?lang=fr$/);
   });
 

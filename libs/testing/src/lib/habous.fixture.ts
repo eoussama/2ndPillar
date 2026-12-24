@@ -45,7 +45,7 @@ export function buildHijriSource(months: THijriAnchor[] = anchors): string {
  * @description
  * The cities, along with the hour the day starts at in each.
  */
-const CITIES = [{ id: 14, name: "طنجة", hour: 5 }, { id: 94, name: "تاهلة", hour: 6 }];
+const CITIES = [{ id: 1, name: "الرباط", hour: 5 }, { id: 14, name: "طنجة", hour: 5 }, { id: 94, name: "تاهلة", hour: 6 }];
 
 /**
  * @description

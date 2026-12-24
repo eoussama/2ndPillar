@@ -6,11 +6,11 @@ it.describe("page", () => {
   it("should show the prayer times of the day", async ({ page }) => {
     await open(page);
 
-    const day = await ask(page, "timings?city=14");
-    const next = await ask(page, "timings/next?city=14");
+    const day = await ask(page, "timings?city=1");
+    const next = await ask(page, "timings/next?city=1");
 
     await expect(page).toHaveTitle("Prayer times in Morocco · The Second Pillar");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Tangier");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Rabat");
     await expect(page.locator(".times time")).toHaveText(timesOf(day));
     await expect(page.locator(".headline strong")).toHaveText(next.name.en);
     await expect(page.locator(".headline span")).toHaveText(/^in \d+\s(?:hr|min|sec)/);
@@ -35,7 +35,7 @@ it.describe("page", () => {
 
     const events = [...await ask(page, "date/events")].filter(({ daysLeft }) => daysLeft >= 0);
 
-    await expect(page.locator("#qibla-text")).toHaveText("97.2° clockwise from the true north in Tangier, 4,684 km away from the Kaaba.");
+    await expect(page.locator("#qibla-text")).toHaveText("94.6° clockwise from the true north in Rabat, 4,757 km away from the Kaaba.");
     await expect(page.locator("#events strong").first()).toHaveText((events[0] ?? await ask(page, "date/events?year=1449").then(([first]) => first)).name.en);
   });
 

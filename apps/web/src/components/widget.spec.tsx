@@ -90,6 +90,6 @@ describe("widget", () => {
   it("should be there for a city that does not exist", async () => {
     await open(at(13, 0), "/?view=widget&city=9998&lang=en");
 
-    expect(read(".block .place")).toEqual(["Tangier"]);
+    expect(read(".block .place")).toEqual(["Rabat"]);
   });
 });

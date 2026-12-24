@@ -98,13 +98,13 @@ describe("app", () => {
     const api = new FakeApi().install();
     const root = await mount(() => <App />);
 
-    expect(api.requests.filter(request => request.startsWith("timings?"))).toEqual(["timings?city=77", "timings?city=14"]);
-    expect(read("h1", root)).toEqual(["Horaires de prière à Tanger"]);
+    expect(api.requests.filter(request => request.startsWith("timings?"))).toEqual(["timings?city=77", "timings?city=1"]);
+    expect(read("h1", root)).toEqual(["Horaires de prière à Rabat"]);
     expect(location.search).toEqual("?lang=fr");
   });
 
   it.each([0, 500])("should not give up on the city of a link when the API is out of reach (%i)", async (status) => {
-    visit("/?city=1");
+    visit("/?city=58");
     vi.resetModules();
 
     const { App } = await import("./app");
@@ -117,8 +117,8 @@ describe("app", () => {
     const root = await mount(() => <App />);
 
     expect(read("#today [role=alert]", root)).toEqual(["This could not be loaded. Try again"]);
-    expect(api.requests).not.toContain("timings?city=14");
-    expect(location.search).toEqual("?city=1");
+    expect(api.requests).not.toContain("timings?city=1");
+    expect(location.search).toEqual("?city=58");
   });
 
   it("should be about the city of the page, and about the country once it is left", async () => {
