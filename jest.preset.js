@@ -10,7 +10,8 @@ module.exports = {
   ...nxPreset,
   testEnvironment: "node",
   transform: {
-    "^.+\\.[tj]s$": ["ts-jest", { tsconfig: "<rootDir>/tsconfig.spec.json" }],
+    // `pnpm typecheck` checks the types of everything at once, tests included.
+    "^.+\\.[tj]s$": ["ts-jest", { tsconfig: "<rootDir>/tsconfig.spec.json", diagnostics: false }],
   },
 
   // Everything has to be tested, besides what stands for something else in the tests and what

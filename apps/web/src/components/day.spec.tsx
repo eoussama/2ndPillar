@@ -14,8 +14,9 @@ describe("day", () => {
   const place = () => ["--at", "--y"].map(name => Number(find("#now").style.getPropertyValue(name)));
   const isUp = () => [find(".day").classList.contains("up"), document.querySelector(".sun") !== null, document.querySelector(".moon") === null];
 
-  // The last point of the path the sun already went along.
-  const gone = () => find(".gone").getAttribute("d")!.split("L").at(-1)!.split(" ").map(Number);
+  // What a path goes through.
+  const points = (selector: string) =>
+    [...find(selector).getAttribute("d")!.matchAll(/([ML])([\d.]+) ([\d.]+)/g)].map(([, command, x, y]) => ({ command, x: Number(x), y: Number(y) }));
 
   beforeEach(() => {
     api = new FakeApi().install();
@@ -46,14 +47,12 @@ describe("day", () => {
 
     expect(x).toBeCloseTo((12 + 25 / 60) / 24, 6);
     expect(y).toBeCloseTo(0.062, 4);
-    expect(gone()).toEqual([expect.closeTo(x * 1_000, 0), expect.closeTo(62, 0)]);
+    expect(points(".gone").at(-1)).toMatchObject({ x: expect.closeTo(x * 1_000, 0), y: expect.closeTo(62, 0) });
     expect(isUp()).toEqual([true, true, true]);
     expect(read("#now time")).toEqual(["12:25:00"]);
   });
 
   it("should draw the path of the sun, and the light under it up to where it is", async () => {
-    const points = (selector: string) =>
-      [...find(selector).getAttribute("d")!.matchAll(/([ML])([\d.]+) ([\d.]+)/g)].map(([, command, x, y]) => ({ command, x: Number(x), y: Number(y) }));
     const ends = (selector: string) => [points(selector)[0].x, points(selector).at(-1)!.x];
     const [sunrise, sunset] = [(7 + 20 / 60) / 24 * 1_000, 17.5 / 24 * 1_000].map(x => expect.closeTo(x, 0));
 
@@ -174,11 +173,8 @@ describe("day", () => {
 
       const [x, y] = place().map(part => part * 1_000);
       const [left, top] = written().split(" ").map(Number.parseFloat);
-      const covered = [...find(".ahead").getAttribute("d")!.matchAll(/[ML]([\d.]+) ([\d.]+)/g)]
-        .map(([, x, y]) => [Number(x), Number(y)])
-        .filter(([pathX, pathY]) => pathX > x + left && pathX < x + left + 100 && pathY > y + top && pathY < y + top + 30);
 
-      expect(covered).toEqual([]);
+      expect(points(".ahead").filter(point => point.x > x + left && point.x < x + left + 100 && point.y > y + top && point.y < y + top + 30)).toEqual([]);
     });
 
     it("should be the other way around from right to left", async () => {

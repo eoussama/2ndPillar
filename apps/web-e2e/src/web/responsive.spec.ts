@@ -1,4 +1,4 @@
-import { expect, it, open } from "../support/page";
+import { expect, it, LOCALES, open } from "../support/page";
 
 
 
@@ -78,18 +78,13 @@ function measure(): string[] {
 }
 
 it.describe("responsive", () => {
-  for (const locale of ["en-US", "fr-FR", "es-ES", "ar-MA", "ary-MA"]) {
+  for (const locale of LOCALES) {
     it.describe(`in ${locale}`, () => {
       it.use({ locale });
 
       for (const [style, content] of Object.entries(STYLES)) {
         it(`should fit every screen ${style}`, async ({ page }) => {
           await open(page);
-          await page.evaluate(() => {
-            for (const part of document.querySelectorAll<HTMLElement>("section, footer")) {
-              part.dataset.seen = "";
-            }
-          });
 
           // The policy of the page does not allow a style that is not its own, a sheet of the document is.
           await page.evaluate((css) => {

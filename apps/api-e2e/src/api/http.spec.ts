@@ -22,7 +22,7 @@ async function read(path: string, headers: Record<string, string>) {
   return { status: response.statusCode, headers: response.headers, size: Buffer.concat(chunks).length };
 }
 
-useApi(3995);
+useApi();
 
 describe("http", () => {
   it("should let any website use it", async () => {

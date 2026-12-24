@@ -1,4 +1,4 @@
-import { ask, expect, it, open } from "../support/page";
+import { ask, expect, it, open, timesOf } from "../support/page";
 
 
 
@@ -6,12 +6,12 @@ it.describe("page", () => {
   it("should show the prayer times of the day", async ({ page }) => {
     await open(page);
 
-    const { sunrise, prayers } = await ask(page, "timings?city=14");
+    const day = await ask(page, "timings?city=14");
     const next = await ask(page, "timings/next?city=14");
 
     await expect(page).toHaveTitle("Prayer times in Morocco · The Second Pillar");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Tangier");
-    await expect(page.locator(".times time")).toHaveText([prayers.fajr, sunrise, prayers.dhuhr, prayers.asr, prayers.maghrib, prayers.isha]);
+    await expect(page.locator(".times time")).toHaveText(timesOf(day));
     await expect(page.locator(".headline strong")).toHaveText(next.name.en);
     await expect(page.locator(".headline span")).toHaveText(/^in \d+\s(?:hr|min|sec)/);
   });

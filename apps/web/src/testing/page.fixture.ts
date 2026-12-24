@@ -101,11 +101,10 @@ export function own<T>(run: () => T): T {
  * Finds an element, and fails when it is not there.
  *
  * @param selector What to look for.
- * @param root Where to look for it.
  * @returns The element.
  */
-export function find<T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T {
-  const element = root.querySelector<T>(selector);
+export function find<T extends Element = HTMLElement>(selector: string): T {
+  const element = document.querySelector<T>(selector);
 
   if (!element) {
     throw new Error(`Nothing matches ${selector}`);

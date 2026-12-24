@@ -11,7 +11,7 @@ class FakeObserver {
 
   /**
    * @description
-   * The ones that are watching something.
+   * The ones that are watching something, whatever they watch for.
    */
   static readonly active = new Set<FakeObserver>();
 
@@ -39,7 +39,7 @@ class FakeObserver {
    */
   observe(target: Element): void {
     this.targets.add(target);
-    (this.constructor as typeof FakeObserver).active.add(this);
+    FakeObserver.active.add(this);
   }
 
   /**
@@ -58,18 +58,25 @@ class FakeObserver {
    */
   disconnect(): void {
     this.targets.clear();
-    (this.constructor as typeof FakeObserver).active.delete(this);
+    FakeObserver.active.delete(this);
   }
 
   // #endregion
 }
 
-class FakeIntersectionObserver extends FakeObserver {
-  static override readonly active = new Set<FakeObserver>();
-}
+class FakeIntersectionObserver extends FakeObserver { }
 
-class FakeResizeObserver extends FakeObserver {
-  static override readonly active = new Set<FakeObserver>();
+class FakeResizeObserver extends FakeObserver { }
+
+/**
+ * @description
+ * Lists the observers of a kind that are watching something.
+ *
+ * @param type The kind.
+ * @returns The observers.
+ */
+function getActive(type: typeof FakeObserver): FakeObserver[] {
+  return [...FakeObserver.active].filter(observer => observer instanceof type);
 }
 
 /**
@@ -98,7 +105,7 @@ export const browser = {
    * @param isIntersecting Whether it is.
    */
   scrollTo(target: Element, isIntersecting = true): void {
-    for (const observer of FakeIntersectionObserver.active) {
+    for (const observer of getActive(FakeIntersectionObserver)) {
       if (observer.targets.has(target)) {
         observer.callback([{ target, isIntersecting }]);
       }
@@ -110,7 +117,7 @@ export const browser = {
    * Tells that something has another size.
    */
   resize(): void {
-    for (const observer of FakeResizeObserver.active) {
+    for (const observer of getActive(FakeResizeObserver)) {
       observer.callback([]);
     }
   },
@@ -122,7 +129,7 @@ export const browser = {
    * @param target The element.
    * @returns Whether it is.
    */
-  isMeasured: (target: Element) => [...FakeResizeObserver.active].some(observer => observer.targets.has(target)),
+  isMeasured: (target: Element) => getActive(FakeResizeObserver).some(observer => observer.targets.has(target)),
 };
 
 /**

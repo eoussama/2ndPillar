@@ -36,10 +36,8 @@ export function getUrl(path: string): string {
  * @description
  * Starts the build of the API for the tests of a file, along with a website that stands
  * for the one of the Ministry of Habous. `E2E_URL` targets another API instead.
- *
- * @param port The port of the API.
  */
-export function useApi(port: number): void {
+export function useApi(): void {
   let stop: (() => Promise<void>) | undefined;
 
   beforeAll(async () => {
@@ -50,14 +48,14 @@ export function useApi(port: number): void {
     }
 
     const ministry = await startMinistry();
-    const started = await startApi(port, { HABOUS_URL: ministry.url });
+    const started = await startApi({ HABOUS_URL: ministry.url });
 
     api = started.url;
     stop = async () => {
       await started.stop();
       ministry.stop();
     };
-  }, 60_000);
+  });
 
   afterAll(async () => stop?.());
 }

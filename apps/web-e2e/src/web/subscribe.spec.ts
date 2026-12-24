@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, it, load, open } from "../support/page";
+import { expect, it, open, reload } from "../support/page";
 
 
 
@@ -33,13 +33,7 @@ it.describe("subscribe", () => {
     await page.getByLabel("Reminder").selectOption({ label: "10 minutes before" });
     await page.getByLabel("Include the sunrise").check();
 
-    for (const isReloaded of [false, true]) {
-      if (isReloaded) {
-        await page.reload();
-        await load(page);
-        await page.getByLabel("Language of the calendar").selectOption({ label: "Français" });
-      }
-
+    const check = async () => {
       await expect(apple).toHaveAttribute("href", /^webcal:\/\/.+alarm=10&sunrise=true$/);
 
       const link = await apple.getAttribute("href") ?? "";
@@ -54,7 +48,13 @@ it.describe("subscribe", () => {
 
       expect(google.origin).toEqual("https://calendar.google.com");
       expect(google.searchParams.get("cid")).toEqual(link);
-    }
+    };
+
+    // The language of the calendar follows the one of the page, it is not remembered.
+    await check();
+    await reload(page);
+    await page.getByLabel("Language of the calendar").selectOption({ label: "Français" });
+    await check();
   });
 
   it("should lead to the notable dates", async ({ page }) => {

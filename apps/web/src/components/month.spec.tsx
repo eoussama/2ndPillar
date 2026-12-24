@@ -191,7 +191,7 @@ describe("month", () => {
   });
 
   it("should not mind a month without days", async () => {
-    api.on("timings/month", () => ({ ...api.getTimes(20_810), city: { names: { en: "Tangier" } }, timezone: "GMT", year: 2026, month: { number: 12 }, days: [] }));
+    api.on("timings/month", () => ({ city: { names: { en: "Tangier" } }, timezone: "GMT", year: 2026, month: { number: 12 }, days: [] }));
     await open();
 
     expect(read("#month-hijri")).toEqual([""]);

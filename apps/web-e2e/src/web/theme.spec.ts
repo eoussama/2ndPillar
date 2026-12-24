@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, it, load, open } from "../support/page";
+import { expect, it, open, reload } from "../support/page";
 
 
 
@@ -46,8 +46,7 @@ it.describe("theme", () => {
         }
       }).observe(document, { childList: true, subtree: true });
     });
-    await page.reload();
-    await load(page);
+    await reload(page);
 
     expect(await page.evaluate(() => sessionStorage.getItem("first-theme"))).toEqual("dark");
     expect(await isDark(page)).toBe(true);

@@ -1,4 +1,4 @@
-import { ask, expect, it, load, open } from "../support/page";
+import { ask, expect, it, load, open, reload } from "../support/page";
 
 
 
@@ -19,12 +19,7 @@ it.describe("city", () => {
     await search.press("Enter");
     await expect(dialog).toBeHidden();
 
-    for (const isReloaded of [false, true]) {
-      if (isReloaded) {
-        await page.reload();
-        await load(page);
-      }
-
+    const check = async () => {
       const { sunrise } = await ask(page, "timings?city=58");
 
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prayer times in Casablanca");
@@ -32,7 +27,11 @@ it.describe("city", () => {
       await expect(page.locator("#qibla-text")).toContainText("Casablanca");
       await expect(page.locator("#feed-apple")).toHaveAttribute("href", /[?&]city=58(?:&|$)/);
       await expect(page.locator("#api-example")).toHaveAttribute("href", /city=58$/);
-    }
+    };
+
+    await check();
+    await reload(page);
+    await check();
   });
 
   it("should stay the same when the dialog is closed", async ({ page }) => {

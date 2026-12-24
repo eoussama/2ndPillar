@@ -1,5 +1,5 @@
 import type { THijriAnchor } from "./types";
-import { formatDate, fromEpochDay, toEpochDay } from "./helpers";
+import { formatDate, fromEpochDay, fromMonthIndex, toEpochDay, toMonthIndex } from "./helpers";
 import { HijriCalendar } from "./hijri-calendar";
 
 const toGregorian = (epochDay: number) => formatDate(fromEpochDay(epochDay));
@@ -192,7 +192,7 @@ describe("hijriCalendar", () => {
       ]);
 
       for (let index = 0; index < 36; index++) {
-        const [year, month] = [1447 + Math.floor(index / 12), index % 12 + 1];
+        const { year, month } = fromMonthIndex(toMonthIndex(1447, 1) + index);
 
         expect(broken.getMonthStart(year, month)).toEqual(calculated.getMonthStart(year, month));
         expect(broken.isEstimated(year, month)).toBe(true);

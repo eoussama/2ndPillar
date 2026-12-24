@@ -7,14 +7,12 @@ import { createToday } from "./today";
 
 describe("today", () => {
   let api: FakeApi;
-  let stop: () => void;
 
   beforeEach(() => {
     api = new FakeApi().install();
-    stop = startClock();
-  });
 
-  afterEach(() => stop());
+    return startClock();
+  });
 
   const load = async () => {
     const [city, setCity] = createSignal(14);

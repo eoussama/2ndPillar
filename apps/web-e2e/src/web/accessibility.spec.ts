@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, it, open } from "../support/page";
+import { expect, it, LOCALES, open } from "../support/page";
 
 
 
@@ -19,30 +19,14 @@ async function check(page: Page): Promise<void> {
   expect(violations.flatMap(({ id, nodes }) => nodes.map(({ target, failureSummary }) => `${id} ${target.join(" ")}: ${failureSummary}`))).toEqual([]);
 }
 
-/**
- * @description
- * Reveals everything, as if the page had been scrolled through.
- *
- * @param page The page.
- * @returns A promise that resolves once everything can be seen.
- */
-async function reveal(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    for (const part of document.querySelectorAll<HTMLElement>("section, footer")) {
-      part.dataset.seen = "";
-    }
-  });
-}
-
 it.describe("accessibility", () => {
-  for (const locale of ["en-US", "fr-FR", "es-ES", "ar-MA", "ary-MA"]) {
+  for (const locale of LOCALES) {
     for (const colorScheme of ["light", "dark"] as const) {
       it.describe(`in ${locale}, ${colorScheme}`, () => {
         it.use({ locale, colorScheme });
 
         it("should have nothing in the way", async ({ page }) => {
           await open(page);
-          await reveal(page);
           await check(page);
 
           await page.setViewportSize({ width: 390, height: 844 });
@@ -67,14 +51,12 @@ it.describe("accessibility", () => {
       await page.route("**/api/v1/**", async route => route.abort());
       await page.goto("/");
       await expect(page.getByRole("alert")).toHaveCount(5);
-      await reveal(page);
       await check(page);
     });
   });
 
   it("should be usable with a keyboard alone", async ({ page }) => {
     await open(page);
-    await reveal(page);
 
     const stops: Array<{ name: string; top: number; isMarked: boolean; isSeen: boolean }> = [];
 

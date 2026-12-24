@@ -70,7 +70,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
       - run: pnpm e2e
       - name: Keep what the browsers went through
         if: failure()

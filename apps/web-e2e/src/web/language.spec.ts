@@ -1,4 +1,4 @@
-import { expect, it, load, open } from "../support/page";
+import { expect, it, open, reload } from "../support/page";
 
 
 
@@ -32,19 +32,18 @@ it.describe("language", () => {
     await open(page);
     await page.getByLabel("Language", { exact: true }).selectOption({ label: "العربية" });
 
-    for (const isReloaded of [false, true]) {
-      if (isReloaded) {
-        await page.reload();
-        await load(page);
-      }
-
+    const check = async () => {
       await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
       await expect(page).toHaveTitle(/الصلاة/);
       await expect(page.locator(".times li").first()).toContainText("الفجر");
 
       // The calendar to subscribe to follows it.
       await expect(page.locator("#feed-apple")).toHaveAttribute("href", /[?&]lang=ar(?:&|$)/);
-    }
+    };
+
+    await check();
+    await reload(page);
+    await check();
 
     // The first prayer is on the side the page is read from.
     const [first, last] = [await page.locator("#month-table th").first().boundingBox(), await page.locator("#month-table th").nth(7).boundingBox()];

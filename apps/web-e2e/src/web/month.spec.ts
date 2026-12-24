@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { ask, expect, it, open } from "../support/page";
+import { ask, expect, it, open, timesOf } from "../support/page";
 
 
 
@@ -11,9 +11,8 @@ import { ask, expect, it, open } from "../support/page";
  * @returns The times.
  */
 async function readTable(page: Page): Promise<string[][]> {
-  const rows = await page.locator("#month-table tbody tr").all();
-
-  return Promise.all(rows.map(async row => (await row.locator("td").allTextContents()).slice(1)));
+  return page.locator("#month-table tbody tr").evaluateAll(rows =>
+    rows.map(row => [...row.querySelectorAll("td")].slice(1).map(({ textContent }) => textContent)));
 }
 
 /**
@@ -27,8 +26,7 @@ async function readTable(page: Page): Promise<string[][]> {
 async function askTable(page: Page, query = ""): Promise<string[][]> {
   const { days } = await ask(page, `timings/month?city=14${query}`);
 
-  return days.map(({ sunrise, prayers }: { sunrise: string; prayers: Record<string, string> }) =>
-    [prayers.fajr, sunrise, prayers.dhuhr, prayers.asr, prayers.maghrib, prayers.isha]);
+  return days.map(timesOf);
 }
 
 it.describe("month", () => {

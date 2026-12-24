@@ -23,6 +23,5 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.unstubAllEnvs();
   document.documentElement.removeAttribute("data-theme");
 });

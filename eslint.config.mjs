@@ -3,6 +3,16 @@ import nx from "@nx/eslint-plugin";
 
 
 
+/**
+ * @description
+ * Which projects can depend on which.
+ */
+const BOUNDARIES = [
+  { sourceTag: "type:lib", onlyDependOnLibsWithTags: ["type:lib"] },
+  { sourceTag: "type:testing", onlyDependOnLibsWithTags: ["type:lib"] },
+  { sourceTag: "*", onlyDependOnLibsWithTags: ["*"] },
+];
+
 export default dx({
   ignores: ["**/__fixtures__/**"],
 }, {
@@ -11,11 +21,14 @@ export default dx({
   plugins: { "@nx": nx },
   rules: {
     "@nx/enforce-module-boundaries": ["error", {
-      depConstraints: [
-        { sourceTag: "type:lib", onlyDependOnLibsWithTags: ["type:lib"] },
-        { sourceTag: "*", onlyDependOnLibsWithTags: ["*"] },
-      ],
+      depConstraints: [...BOUNDARIES, { sourceTag: "*", notDependOnLibsWithTags: ["type:testing"] }],
     }],
+  },
+}, {
+  name: "2ndpillar/module-boundaries-of-tests",
+  files: ["**/*.spec.{ts,tsx}", "**/testing/**/*.ts", "apps/*-e2e/**/*.ts"],
+  rules: {
+    "@nx/enforce-module-boundaries": ["error", { depConstraints: BOUNDARIES }],
   },
 }, {
   name: "2ndpillar/api",

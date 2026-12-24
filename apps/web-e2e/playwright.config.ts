@@ -26,7 +26,7 @@ export default defineConfig({
     // The times are the ones of Morocco wherever the visitor is.
     timezoneId: "America/New_York",
     contextOptions: { reducedMotion: "reduce" },
-    trace: "retain-on-failure",
+    trace: process.env.CI ? "on-first-retry" : "retain-on-failure",
   },
 
   projects: [

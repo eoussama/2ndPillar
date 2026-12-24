@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { startApi, startMinistry } from "@2ndpillar/testing";
 import { preview } from "vite";
-import { PORTS } from "./site";
+import { PORT } from "./site";
 
 
 
@@ -20,13 +20,13 @@ const NO_LIMITS = { API_THROTTLE_LIMIT: "1000000", API_THROTTLE_BURST_LIMIT: "10
  */
 export default async function setup() {
   const ministry = await startMinistry();
-  const api = await startApi(PORTS.api, { HABOUS_URL: ministry.url, ...NO_LIMITS });
+  const api = await startApi({ HABOUS_URL: ministry.url, ...NO_LIMITS });
 
   const site = await preview({
     configFile: false,
     root: join(__dirname, "../../../web"),
     build: { outDir: join(__dirname, "../../../../dist/apps/web") },
-    preview: { host: "127.0.0.1", port: PORTS.site, strictPort: true, proxy: { "/api": api.url } },
+    preview: { host: "127.0.0.1", port: PORT, strictPort: true, proxy: { "/api": api.url } },
   });
 
   return async () => {

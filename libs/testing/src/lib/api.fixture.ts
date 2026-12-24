@@ -1,7 +1,9 @@
 import type { ChildProcess } from "node:child_process";
+import type { AddressInfo } from "node:net";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import process from "node:process";
 import { setTimeout } from "node:timers/promises";
@@ -62,6 +64,26 @@ export function spawnApi(env: Record<string, string>): ChildProcess {
 
 /**
  * @description
+ * Finds a port nothing listens to. An API that was left running would otherwise answer in place
+ * of the one being tested.
+ *
+ * @returns The port.
+ */
+async function findPort(): Promise<number> {
+  const server = createServer().listen(0, "127.0.0.1");
+
+  await once(server, "listening");
+
+  const { port } = server.address() as AddressInfo;
+
+  server.close();
+  await once(server, "close");
+
+  return port;
+}
+
+/**
+ * @description
  * Waits for the API to answer.
  *
  * @param url Its address.
@@ -92,14 +114,15 @@ export async function waitForApi(url: string, server?: ChildProcess): Promise<vo
  * Starts the build of the API, and waits for it. What it keeps in Redis is its own: neither
  * the other tests nor whoever uses the same Redis for development are to find it.
  *
- * @param port The port it listens to.
- * @param env The other variables of the environment.
+ * @param env The variables of the environment.
  * @returns The API.
  */
-export async function startApi(port: number, env: Record<string, string> = {}): Promise<TStartedApi> {
+export async function startApi(env: Record<string, string> = {}): Promise<TStartedApi> {
   const prefix = `2ndpillar-e2e:${randomUUID()}:`;
   const address = process.env.REDIS_URL || "redis://localhost:6379";
   const redis = `${address}?keyPrefix=${prefix}`;
+
+  const port = await findPort();
 
   // Not `localhost`: requests would come from two addresses, each with its own limits.
   const url = `http://127.0.0.1:${port}`;

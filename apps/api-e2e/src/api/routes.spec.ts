@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-import { formatDate, fromEpochDay, getToday, MS_PER_DAY } from "@2ndpillar/core";
+import { formatDate, fromEpochDay, getToday, MS_PER_DAY, SECONDS_PER_DAY } from "@2ndpillar/core";
 import { describeBuild, useApi } from "../support/api";
 import { get, getError, readEvents, request, visited } from "../support/client";
 
@@ -10,7 +10,7 @@ const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
 
 const today = fromEpochDay(getToday());
 
-useApi(3999);
+useApi();
 
 describe("index", () => {
   it("should introduce the API", async () => {
@@ -32,7 +32,7 @@ describe("dates", () => {
     const date = await get("/date");
 
     expect(date.gregorian.date).toEqual(formatDate(today));
-    expect(date.timestamp).toEqual(getToday() * MS_PER_DAY / 1_000);
+    expect(date.timestamp).toEqual(getToday() * SECONDS_PER_DAY);
     expect(date.hijri.day.weekDay).toEqual(date.gregorian.day.weekDay);
   });
 
@@ -55,11 +55,10 @@ describe("dates", () => {
 
   it("should list the notable dates of a year", async () => {
     const events = await get("/date/events?year=1446");
+    const timestamps: number[] = events.map(({ date }: { date: { timestamp: number } }) => date.timestamp);
 
     expect(events[0]).toMatchObject({ id: "new-year", date: { hijri: { date: "1446-01-01" } } });
-    expect(events.map(({ date }: { date: { timestamp: number } }) => date.timestamp)).toEqual(
-      events.map(({ date }: { date: { timestamp: number } }) => date.timestamp).toSorted((a: number, b: number) => a - b),
-    );
+    expect(timestamps).toEqual(timestamps.toSorted((a, b) => a - b));
     expect(events.every(({ daysLeft }: { daysLeft: number }) => daysLeft < 0)).toBe(true);
   });
 
@@ -125,7 +124,7 @@ describe("prayer times", () => {
 
     expect(PRAYERS).toContain(next.prayer);
     expect(next.secondsLeft).toBeGreaterThanOrEqual(0);
-    expect(next.secondsLeft).toBeLessThan(MS_PER_DAY / 1_000);
+    expect(next.secondsLeft).toBeLessThan(SECONDS_PER_DAY);
     expect(new Date(next.timestamp * 1_000).toISOString()).toContain(`${next.date.gregorian.date}T${next.time}`);
   });
 

@@ -24,12 +24,13 @@ describe("main", () => {
     const { Logger } = await import("@nestjs/common");
     const { NestApplication } = await import("@nestjs/core");
     const { CacheService } = await import("./modules");
-    const { listen: start, close: stop } = NestApplication.prototype;
+    const { listen: start } = NestApplication.prototype;
 
     Logger.overrideLogger(false);
     log = jest.spyOn(Logger, "log").mockImplementation();
     error = jest.spyOn(Logger, "error").mockImplementation();
     jest.spyOn(CacheService.prototype, "connect").mockImplementation(connect);
+    close = jest.spyOn(NestApplication.prototype, "close");
 
     const done = new Promise<void>((resolve) => {
       exit = jest.spyOn(process, "exit").mockImplementation((() => resolve()) as () => never);
@@ -38,10 +39,6 @@ describe("main", () => {
         await start.apply(this, options);
         [app] = listen.mock.contexts;
         setImmediate(resolve);
-      });
-
-      close = jest.spyOn(NestApplication.prototype, "close").mockImplementation(async function (this: INestApplication) {
-        await stop.call(this);
       });
     });
 

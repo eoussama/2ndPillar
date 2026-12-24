@@ -1,5 +1,5 @@
 import { change, isStill, reveal } from "./motion";
-import { browser } from "./testing";
+import { browser, settle } from "./testing";
 
 
 
@@ -33,7 +33,6 @@ describe("motion", () => {
   describe("change", () => {
     const transitions: Array<{ update: () => void; ready: PromiseWithResolvers<void>; finished: PromiseWithResolvers<void> }> = [];
     const animate = vi.fn();
-    const flush = async () => vi.advanceTimersByTimeAsync(0);
 
     beforeEach(() => {
       browser.isStill = false;
@@ -91,7 +90,7 @@ describe("motion", () => {
       change(update);
       transitions[0].ready.resolve();
       transitions[0].finished.resolve();
-      await flush();
+      await settle();
 
       expect(update).toHaveBeenCalledTimes(1);
       expect(root.dataset.growing).toBeUndefined();
@@ -106,11 +105,11 @@ describe("motion", () => {
       change(() => {}, place(80, 190));
       expect(root.dataset.growing).toEqual("");
       transitions[0].ready.resolve();
-      await flush();
+      await settle();
 
       change(() => {}, place(880, 690));
       transitions[1].ready.resolve();
-      await flush();
+      await settle();
 
       expect(animate.mock.calls.map(([{ clipPath }]) => clipPath)).toEqual([
         ["circle(0 at 100px 200px)", `circle(${Math.hypot(900, 600)}px at 100px 200px)`],
@@ -125,12 +124,12 @@ describe("motion", () => {
 
       transitions[0].ready.reject(new DOMException("Skipped", "AbortError"));
       transitions[0].finished.resolve();
-      await flush();
+      await settle();
       expect(root.dataset.growing).toEqual("");
       expect(animate).not.toHaveBeenCalled();
 
       transitions[1].finished.resolve();
-      await flush();
+      await settle();
       expect(root.dataset.growing).toBeUndefined();
     });
 

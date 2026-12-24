@@ -129,15 +129,18 @@ describe("horaires helper", () => {
         expect(() => parseHoraires(wrap({ ...base, villes: [city] }))).toThrow("Invalid city");
       }
 
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [] }] }))).toThrow("Unexpected number of days");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: Array.from({ length: 29 }).fill(day) }] }))).toThrow("Unexpected number of days");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["5:00", ...day.slice(1)]] }] }))).toThrow("Invalid time for city 1 on day 1");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["25:00", ...day.slice(1)]] }] }))).toThrow("Invalid time");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["05:00:00", ...day.slice(1)]] }] }))).toThrow("Invalid time");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [["à 05:00", ...day.slice(1)]] }] }))).toThrow("Invalid time");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [[["05:00"], ...day.slice(1)]] }] }))).toThrow("Invalid time");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [day, day.slice(1)] }] }))).toThrow("Invalid time for city 1 on day 2");
-      expect(() => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h: [null] }] }))).toThrow("Invalid time for city 1 on day 1");
+      const parseDays = (h: unknown[]) => () => parseHoraires(wrap({ ...base, villes: [{ c: 1, n: "x", h }] }));
+
+      for (const days of [[], Array.from({ length: 29 }).fill(day)]) {
+        expect(parseDays(days)).toThrow("Unexpected number of days");
+      }
+
+      for (const time of ["5:00", "25:00", "05:00:00", "à 05:00", ["05:00"]]) {
+        expect(parseDays([[time, ...day.slice(1)]])).toThrow("Invalid time for city 1 on day 1");
+      }
+
+      expect(parseDays([null])).toThrow("Invalid time for city 1 on day 1");
+      expect(parseDays([day, day.slice(1)])).toThrow("Invalid time for city 1 on day 2");
     });
   });
 

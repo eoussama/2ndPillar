@@ -16,9 +16,9 @@ describeBuild("limits", () => {
   beforeAll(async () => {
     const limits = { API_THROTTLE_BURST_LIMIT: String(LIMIT), API_THROTTLE_BURST_TTL: "60000" };
 
-    first = await startApi(3998, limits);
-    second = await startApi(3997, { ...limits, REDIS_URL: first.redis });
-  }, 60_000);
+    first = await startApi(limits);
+    second = await startApi({ ...limits, REDIS_URL: first.redis });
+  });
 
   afterAll(async () => {
     await second?.stop();
