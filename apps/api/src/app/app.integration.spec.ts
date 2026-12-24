@@ -347,6 +347,7 @@ describe("app", () => {
       expect(status).toEqual(404);
       expect(type).toContain("application/json");
       expect(headers.get("cache-control")).toEqual("no-store");
+      expect(headers.get("content-disposition")).toBeNull();
       expect(JSON.parse(body).error.message).toEqual("City 999 does not exist");
     });
 

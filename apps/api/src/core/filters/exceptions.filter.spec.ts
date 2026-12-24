@@ -9,7 +9,7 @@ import { ExceptionsFilter } from "./exceptions.filter";
 describe("exceptionsFilter", () => {
   const reply = jest.fn();
   const setHeader = jest.fn();
-  const response = {};
+  const response = { removeHeader: jest.fn() };
   const host = { switchToHttp: () => ({ getResponse: () => response }) } as ArgumentsHost;
   const filter = new ExceptionsFilter({ httpAdapter: { reply, setHeader } } as unknown as HttpAdapterHost);
 

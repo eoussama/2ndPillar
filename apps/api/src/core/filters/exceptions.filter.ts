@@ -1,3 +1,4 @@
+import type { ServerResponse } from "node:http";
 import { TApiError, TResponse } from "@2ndpillar/core";
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import { APP_FILTER, HttpAdapterHost } from "@nestjs/core";
@@ -41,9 +42,10 @@ export class ExceptionsFilter implements ExceptionFilter {
       this.logger.error(exception instanceof Error ? exception.stack : exception);
     }
 
-    const response = host.switchToHttp().getResponse();
+    const response = host.switchToHttp().getResponse<ServerResponse>();
 
-    // The route may have set these for the response it did not get to send.
+    // The route may have set these for the response it did not get to send, which may be a file.
+    response.removeHeader("Content-Disposition");
     httpAdapter.setHeader(response, "Cache-Control", "no-store");
     httpAdapter.setHeader(response, "Content-Type", "application/json; charset=utf-8");
     httpAdapter.reply(response, body, error.status);
