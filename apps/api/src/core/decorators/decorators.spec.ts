@@ -22,10 +22,15 @@ describe("apiFailure", () => {
   });
 
   it("should describe every failure", () => {
-    const failures = document(HttpStatus.NOT_FOUND, HttpStatus.I_AM_A_TEAPOT);
+    const failures = document(HttpStatus.BAD_REQUEST, HttpStatus.NOT_FOUND, HttpStatus.I_AM_A_TEAPOT, HttpStatus.BAD_GATEWAY);
 
-    expect(failures[404].description).toEqual("What was requested does not exist or is not published yet.");
-    expect(failures[418].description).toEqual("The request failed.");
+    expect(Object.values(failures).map(({ description }) => description)).toEqual([
+      "The request is not valid.",
+      "What was requested does not exist or is not published yet.",
+      "The request failed.",
+      "Too many requests were sent.",
+      "The Ministry of Habous could not be reached or sent back something unexpected.",
+    ]);
   });
 });
 

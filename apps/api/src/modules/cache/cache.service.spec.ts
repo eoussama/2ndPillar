@@ -29,12 +29,24 @@ describe("cacheService", () => {
   });
 
   it("should do without Redis, reporting it once", async () => {
+    redis.set.mockResolvedValueOnce("OK").mockRejectedValue(new Error("Connection is closed."));
     redis.get.mockRejectedValue(new Error("Connection is closed."));
-    redis.set.mockRejectedValue(new Error("Connection is closed."));
 
-    expect(await service.get("key")).toBeNull();
+    await service.set("key", 1, 5000);
+    expect(warn).not.toHaveBeenCalled();
+
     await expect(service.set("key", 1, 5000)).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
+
+    expect(await service.get("key")).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("should report what could not be read", async () => {
+    redis.get.mockRejectedValue(new Error("Connection is closed."));
+    await service.get("key");
+
+    expect(warn).toHaveBeenCalledWith("Redis failed: Connection is closed.");
   });
 
   it("should report it again when it fails after having worked", async () => {

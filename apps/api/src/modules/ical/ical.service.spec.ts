@@ -1,5 +1,5 @@
 import type { HabousService } from "../habous";
-import { Language } from "@2ndpillar/core";
+import { HIJRI_MAX_YEAR, Language, MS_PER_DAY } from "@2ndpillar/core";
 import { BadGatewayException } from "@nestjs/common";
 import ICAL from "ical.js";
 import { buildMonth, calendar, NOW } from "../../testing";
@@ -53,6 +53,7 @@ describe("icalService", () => {
 
       expect(arabic.getFirstPropertyValue("x-wr-calname")).toEqual("مواقيت الصلاة · تاهلة");
       expect(french.getFirstPropertyValue("x-wr-calname")).toEqual("Horaires de prière · Tahla");
+      expect(french.getFirstPropertyValue("prodid")).toEqual("-//2ndPillar//2ndPillar//FR");
       expect(french.getFirstPropertyValue("x-published-ttl")).toEqual("PT6H");
     });
 
@@ -81,6 +82,12 @@ describe("icalService", () => {
       expect(Number((now.getFirstSubcomponent("valarm")?.getFirstPropertyValue("trigger") as ICAL.Duration).toSeconds())).toBeCloseTo(0);
       expect(sunrise.getFirstPropertyValue("summary")).toEqual("Sunrise");
       expect(sunrise.getFirstSubcomponent("valarm")).toBeNull();
+    });
+
+    it("should date the events from the day they take place, for them not to change", async () => {
+      const [event] = parse(await service.getTimings({ lang: Language.English })).getAllSubcomponents("vevent");
+
+      expect(String(event.getFirstPropertyValue("dtstamp"))).toEqual("2026-12-01T00:00:00Z");
     });
 
     it("should result in the same calendar no matter when it is asked for", async () => {
@@ -125,6 +132,14 @@ describe("icalService", () => {
       expect(eid?.startDate.isDate).toBe(true);
       expect(eid?.duration.toSeconds()).toEqual(86400);
       expect(eid?.summary).toEqual("Eid al-Fitr");
+    });
+
+    it("should stop at the last year that can be calculated", async () => {
+      const day = calendar.toEpochDay({ year: HIJRI_MAX_YEAR, month: 1, day: 1 });
+
+      jest.spyOn(Date, "now").mockReturnValue(day * MS_PER_DAY);
+
+      expect(eventsOf(await service.getEvents(Language.English)).length).toEqual(10);
     });
 
     it("should tell apart the dates that were not announced yet", async () => {

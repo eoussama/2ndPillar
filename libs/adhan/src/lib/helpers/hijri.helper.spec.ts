@@ -18,8 +18,8 @@ describe("hijri helper", () => {
       ]);
     });
 
-    it("should not depend on the order of the keys nor on the quotes", () => {
-      const source = "window.HIJRI = { mois: [ { annee: 1448, duree: 29, mois: 8, debut: \"2027-01-10\" } ] };";
+    it("should not depend on the order of the keys, the quotes nor the spaces", () => {
+      const source = "window.HIJRI={mois:[{annee:1448,duree:29,mois:8,debut:\"2027-01-10\"}]};";
 
       expect(parseHijri(source)).toEqual([{ year: 1448, month: 8, start: "2027-01-10", length: 29 }]);
     });

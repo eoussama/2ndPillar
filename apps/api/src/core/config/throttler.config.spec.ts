@@ -42,6 +42,7 @@ describe("resilientThrottlerStorage", () => {
 
     expect([await send(0), await send(5_000), await send(10_000), await send(10_001)]).toEqual([2, 2, 1, 2]);
     expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledWith("Counting requests in memory, Redis failed: down");
   });
 
   it("should leave Redis alone for a while after it failed", async () => {

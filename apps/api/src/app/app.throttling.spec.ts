@@ -7,11 +7,11 @@ describe("app throttling", () => {
   let app: INestApplication;
   let url: string;
 
-  const send = async (path: string, count: number, headers: Record<string, string> = {}) => {
+  const send = async (path: string, count: number, headers: Record<string, string> = {}, base = url) => {
     const statuses: number[] = [];
 
     for (let index = 0; index < count; index++) {
-      statuses.push((await fetch(`${url}${path}`, { headers })).status);
+      statuses.push((await fetch(`${base}${path}`, { headers })).status);
     }
 
     return statuses;
@@ -70,6 +70,15 @@ describe("app throttling", () => {
 
   it("should give calendar feeds a limit of their own", async () => {
     expect(await send("/api/v1/ical/events.ics", 5)).toEqual([200, 200, 200, 200, 429]);
+  });
+
+  it("should not take too many requests at once, besides those for the calendar feeds", async () => {
+    const strict = await startApp({ API_THROTTLE_LIMIT: "100", API_THROTTLE_FEED_LIMIT: "100", API_THROTTLE_BURST_LIMIT: "2", API_THROTTLE_BURST_TTL: "60000" });
+
+    expect(await send("/api/v1", 3, {}, strict.url)).toEqual([200, 200, 429]);
+    expect(await send("/api/v1/ical/events.ics", 3, {}, strict.url)).toEqual([200, 200, 200]);
+
+    await strict.app.close();
   });
 
   it("should never limit the health check", async () => {

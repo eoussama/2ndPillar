@@ -1,7 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { MS_PER_DAY } from "@2ndpillar/core";
 
 import { BadGatewayException, Logger } from "@nestjs/common";
-
 import { anchors, buildHijriSource, buildMonth, buildMonthSource, MemoryCacheService, NOW } from "../../testing";
 import { CacheService } from "../cache";
 import { HistoryService } from "../history";
@@ -21,6 +23,9 @@ describe("habousService", () => {
   let now: jest.SpyInstance;
 
   const create = () => new HabousService(cache as unknown as CacheService, history);
+
+  // A slow website is not worth slowing the tests down for.
+  const losePatience = () => jest.replaceProperty(HabousService as unknown as { PATIENCE: number }, "PATIENCE", 10);
 
   beforeEach(() => {
     delete process.env.HABOUS_URL;
@@ -49,13 +54,17 @@ describe("habousService", () => {
       get.mockImplementation(ok(buildMonthSource()));
 
       expect(await service.getMonth(2026, 12)).toEqual(buildMonth());
-      expect(get).toHaveBeenCalledWith("https://www.habous.gov.ma/data/horaires-2026-12.js", expect.objectContaining({ signal: expect.any(AbortSignal) }));
+      expect(get).toHaveBeenCalledWith("https://www.habous.gov.ma/data/horaires-2026-12.js", {
+        signal: expect.any(AbortSignal),
+        headers: { "User-Agent": expect.stringContaining("https://github.com/eoussama/2ndPillar") },
+      });
+      expect(Logger.prototype.warn).not.toHaveBeenCalled();
     });
 
     it("should follow the configuration", async () => {
       const timeout = jest.spyOn(AbortSignal, "timeout");
 
-      Object.assign(process.env, { HABOUS_URL: "http://localhost:8099/", HABOUS_TIMEOUT: "500" });
+      Object.assign(process.env, { HABOUS_URL: "http://localhost:8099//", HABOUS_TIMEOUT: "500" });
       get.mockImplementation(ok(buildMonthSource()));
 
       await service.getMonth(2026, 12);
@@ -65,12 +74,15 @@ describe("habousService", () => {
     });
 
     it("should load a month once", async () => {
+      const read = jest.spyOn(cache, "get");
+
       get.mockImplementation(ok(buildMonthSource()));
 
       const [first, second] = await Promise.all([service.getMonth(2026, 12), service.getMonth(2026, 12)]);
       const third = await service.getMonth(2026, 12);
 
       expect(get).toHaveBeenCalledTimes(1);
+      expect(read).toHaveBeenCalledTimes(1);
       expect(second).toBe(first);
       expect(third).toBe(first);
     });
@@ -124,6 +136,7 @@ describe("habousService", () => {
     });
 
     it("should not wait for a slow website to tell that a month was not published", async () => {
+      losePatience();
       get.mockImplementationOnce(status(404)).mockImplementation(async () => new Promise(() => {}));
 
       await service.getMonth(2027, 1);
@@ -133,11 +146,11 @@ describe("habousService", () => {
     });
 
     it("should report the cities whose details are missing", async () => {
-      get.mockImplementation(ok(buildMonthSource().replace("\"c\":94", "\"c\":9999")));
+      get.mockImplementation(ok(buildMonthSource().replace("\"c\":14", "\"c\":9998").replace("\"c\":94", "\"c\":9999")));
 
       await service.getMonth(2026, 12);
 
-      expect(Logger.prototype.warn).toHaveBeenCalledWith("Cities to add to cities.const.ts: تاهلة (9999)");
+      expect(Logger.prototype.warn).toHaveBeenCalledWith("Cities to add to cities.const.ts: طنجة (9998), تاهلة (9999)");
     });
 
     it("should not ask for months that are too far away to be published", async () => {
@@ -165,6 +178,8 @@ describe("habousService", () => {
     });
 
     it("should not wait for a slow website when it has something to serve", async () => {
+      losePatience();
+
       let answer: (response: Response) => void = () => {};
 
       get.mockImplementationOnce(ok(buildMonthSource())).mockImplementationOnce(async () => new Promise<Response>((resolve) => {
@@ -183,12 +198,24 @@ describe("habousService", () => {
       expect(get).toHaveBeenCalledTimes(2);
     });
 
+    it("should wait for a slow website when it has nothing to serve", async () => {
+      losePatience();
+      get.mockImplementation(async (url: string) => {
+        await sleep(50);
+
+        return new Response(url.includes("horaires") ? buildMonthSource() : buildHijriSource());
+      });
+
+      expect(await Promise.all([service.getMonth(2026, 12), service.getAnchors()])).toEqual([buildMonth(), anchors]);
+    });
+
     it("should report a month that cannot be loaded, and try again later", async () => {
       get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(ok(buildMonthSource()));
 
-      await expect(service.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
+      await expect(service.getMonth(2026, 12)).rejects.toThrow(new BadGatewayException("The Ministry of Habous could not be reached or sent back something unexpected"));
       await expect(service.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
       expect(get).toHaveBeenCalledTimes(2);
+      expect(Logger.prototype.warn).toHaveBeenCalledWith("Could not load data/horaires-2026-12.js: fetch failed");
 
       now.mockReturnValue(NOW + 30000);
       expect(await service.getMonth(2026, 12)).toEqual(buildMonth());
@@ -201,9 +228,21 @@ describe("habousService", () => {
     });
 
     it("should report a month that is not the requested one", async () => {
-      get.mockImplementation(ok(buildMonthSource(2026, 11)));
+      get.mockImplementationOnce(ok(buildMonthSource(2026, 11))).mockImplementation(ok(buildMonthSource(2025, 12)));
 
       await expect(service.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
+      expect(Logger.prototype.warn).toHaveBeenLastCalledWith(expect.stringContaining("Expected 2026-12, got 2026-11"));
+
+      now.mockReturnValue(NOW + 30000);
+      await expect(service.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
+      expect(Logger.prototype.warn).toHaveBeenLastCalledWith(expect.stringContaining("Expected 2026-12, got 2025-12"));
+    });
+
+    it("should tell what the website answered", async () => {
+      get.mockImplementation(status(503));
+
+      await expect(service.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
+      expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining("Unexpected status: 503"));
     });
   });
 
@@ -225,12 +264,47 @@ describe("habousService", () => {
 
   describe("cache", () => {
     it("should share what was loaded with the other instances", async () => {
-      get.mockImplementation(ok(buildMonthSource()));
+      const write = jest.spyOn(cache, "set");
+      const read = jest.spyOn(cache, "get");
+      const other = create();
 
+      get.mockImplementation(ok(buildMonthSource()));
       await service.getMonth(2026, 12);
 
-      expect(await create().getMonth(2026, 12)).toEqual(buildMonth());
+      // For way longer than it is fresh, in case the website goes down.
+      expect(write).toHaveBeenCalledWith("habous:data/horaires-2026-12.js", { value: buildMonth(), loadedAt: NOW }, 45 * MS_PER_DAY);
+
+      expect(await other.getMonth(2026, 12)).toEqual(buildMonth());
+      expect(await other.getMonth(2026, 12)).toEqual(buildMonth());
       expect(get).toHaveBeenCalledTimes(1);
+
+      // It is kept in memory from there.
+      expect(read).toHaveBeenCalledTimes(2);
+    });
+
+    it("should tell when the latest data was loaded, wherever it comes from", async () => {
+      const other = create();
+
+      get.mockImplementationOnce(ok(buildMonthSource())).mockImplementation(ok(buildHijriSource()));
+      await service.getMonth(2026, 12);
+
+      now.mockReturnValue(NOW + 1000);
+      await other.getAnchors();
+      await other.getMonth(2026, 12);
+
+      expect(other.getStatus()).toEqual({ loadedAt: NOW + 1000, stale: false });
+    });
+
+    it("should be up to date again thanks to what another instance loaded", async () => {
+      const other = create();
+
+      get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(ok(buildMonthSource()));
+      await other.getAnchors();
+      expect(other.getStatus().stale).toBe(true);
+
+      await service.getMonth(2026, 12);
+      await other.getMonth(2026, 12);
+      expect(other.getStatus().stale).toBe(false);
     });
 
     it("should not make what comes from it look newer than it is", async () => {
@@ -260,6 +334,7 @@ describe("habousService", () => {
     });
 
     it("should not wait for a slow website after a restart", async () => {
+      losePatience();
       get.mockImplementationOnce(ok(buildMonthSource())).mockImplementation(async () => new Promise(() => {}));
       await service.getMonth(2026, 12);
       now.mockReturnValue(NOW + 7200000);
@@ -303,6 +378,7 @@ describe("habousService", () => {
     });
 
     it("should not wait for a slow website", async () => {
+      losePatience();
       get.mockImplementationOnce(ok(buildMonthSource())).mockImplementation(async () => new Promise(() => {}));
       await service.getMonth(2026, 12);
       forget();
@@ -366,10 +442,9 @@ describe("habousService", () => {
   });
 
   describe("check", () => {
-    const DAY = 86_400_000;
     const HOUR = 3_600_000;
 
-    // Stands for a website that only has some months.
+    // Stands for a website that only has some months, all of them when none is given.
     const publish = (...months: string[]) => get.mockImplementation(async (url: string) => {
       const [, year, month] = /horaires-(\d{4})-(\d{2})/.exec(url) ?? [];
 
@@ -377,7 +452,7 @@ describe("habousService", () => {
         return new Response(buildHijriSource());
       }
 
-      return months.includes(`${year}-${month}`) ? new Response(buildMonthSource(Number(year), Number(month))) : new Response("", { status: 404 });
+      return months.length === 0 || months.includes(`${year}-${month}`) ? new Response(buildMonthSource(Number(year), Number(month))) : new Response("", { status: 404 });
     });
 
     const list = () => service.getMonths().map(({ year, month }) => `${year}-${String(month).padStart(2, "0")}`);
@@ -390,6 +465,15 @@ describe("habousService", () => {
       expect(list()).toEqual(["2026-11", "2026-12", "2027-01"]);
       expect(history.getStarts()).toEqual(anchors);
       expect(get).toHaveBeenCalledTimes(6);
+    });
+
+    it("should not look for months that are too far away to be published", async () => {
+      publish();
+      await service.check();
+
+      expect(list()).toHaveLength(37);
+      expect([list().at(0), list().at(-1)]).toEqual(["2024-12", "2027-12"]);
+      expect(get).toHaveBeenCalledTimes(38);
     });
 
     it("should not trust what is in Redis, which another instance may have loaded", async () => {
@@ -408,7 +492,7 @@ describe("habousService", () => {
 
       publish("2026-12");
       await service.check();
-      expect(wait).toHaveBeenLastCalledWith(expect.any(Function), DAY);
+      expect(wait).toHaveBeenLastCalledWith(expect.any(Function), MS_PER_DAY);
 
       publish("2026-12", "2027-01");
       (wait.mock.lastCall![0] as () => void)();
@@ -447,7 +531,7 @@ describe("habousService", () => {
       await service.check();
       expect(history.isUp()).toBe(false);
 
-      now.mockReturnValue(NOW + DAY);
+      now.mockReturnValue(NOW + MS_PER_DAY);
       publish("2026-12");
       await service.check();
       expect(list()).toEqual(["2026-12"]);
@@ -460,7 +544,7 @@ describe("habousService", () => {
       publish("2026-12");
       database.exec("pragma query_only = 1");
       await service.check();
-      now.mockReturnValue(NOW + DAY);
+      now.mockReturnValue(NOW + MS_PER_DAY);
       await service.check();
 
       expect(history.isUp()).toBe(false);
@@ -496,6 +580,17 @@ describe("habousService", () => {
 
       expect(get).toHaveBeenCalledTimes(1);
       expect(wait).not.toHaveBeenCalled();
+    });
+
+    it("should not check again once the application is stopped", async () => {
+      const wait = jest.spyOn(globalThis, "setTimeout");
+      const clear = jest.spyOn(globalThis, "clearTimeout");
+
+      publish("2026-12");
+      await service.check();
+      service.onModuleDestroy();
+
+      expect(clear).toHaveBeenCalledWith(wait.mock.results.at(-1)?.value);
     });
 
     it("should not make the application wait", () => {
@@ -566,6 +661,14 @@ describe("habousService", () => {
       now.mockReturnValue(NOW + 3600000);
 
       expect(await service.getAnchors()).toEqual(anchors);
+    });
+
+    it("should not take an empty list for an announcement", async () => {
+      get.mockImplementation(ok(buildHijriSource([])));
+
+      expect(await service.getAnchors()).toEqual([]);
+      expect(service.getStatus().stale).toBe(true);
+      expect(Logger.prototype.warn).toHaveBeenCalledWith("Could not load data/hijri.js: No month start found");
     });
 
     it("should have none when they are not published", async () => {

@@ -61,12 +61,18 @@ describe("main", () => {
   });
 
   it("should serve the API and its documentation once Redis is reachable", async () => {
+    const listeners = process.listenerCount("SIGTERM");
+
     await run(async () => {});
 
     const url = await app?.getUrl();
 
     expect((await fetch(`${url}/api/v1`)).status).toEqual(200);
     expect((await fetch(`${url}/api/docs`)).status).toEqual(200);
+
+    // It neither reads what it is sent, nor stops without closing what is open.
+    expect((await fetch(`${url}/api/v1`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{" })).status).toEqual(404);
+    expect(process.listenerCount("SIGTERM")).toEqual(listeners + 1);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("http://localhost:0/api/v1"), "Bootstrap");
     expect(log).toHaveBeenCalledWith(expect.stringContaining("http://localhost:0/api/docs"), "Bootstrap");
     expect(exit).not.toHaveBeenCalled();

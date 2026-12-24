@@ -98,6 +98,12 @@ describe("app", () => {
   });
 
   describe("date", () => {
+    it("should only take dates that are written as expected", async () => {
+      for (const date of ["2026-12-23T00:00", "on 2026-12-23", "23-12-2026"]) {
+        expect((await json(`/api/v1/date?date=${date}`)).body.error.message).toEqual("Validation failed");
+      }
+    });
+
     it("should get the current date", async () => {
       const { status, body } = await json("/api/v1/date");
 
@@ -202,6 +208,12 @@ describe("app", () => {
       expect(near.body.result[0].distance).toBeCloseTo(9, 0);
     });
 
+    it("should read positions however precise they are", async () => {
+      for (const near of ["34,-4", "34.0531,-16", "-34.05, -16.9983", "0,180"]) {
+        expect((await json(`/api/v1/timings/cities?near=${near}`)).status).toEqual(200);
+      }
+    });
+
     it("should reject positions that are not valid", async () => {
       for (const near of ["rabat", "34", "91,0", "0,181", "34,-4.5,1", ""]) {
         expect((await json(`/api/v1/timings/cities?near=${near}`)).status).toEqual(400);
@@ -267,6 +279,7 @@ describe("app", () => {
       expect(status).toEqual(200);
       expect(type).toEqual("text/calendar; charset=utf-8");
       expect(headers.get("cache-control")).toEqual("public, max-age=3600");
+      expect(headers.get("content-disposition")).toEqual("inline; filename=\"prayer-times.ics\"");
       expect(new ICAL.Component(ICAL.parse(body)).getAllSubcomponents("vevent").length).toEqual(31 * 5);
     });
 
@@ -344,12 +357,23 @@ describe("app", () => {
       expect(headers.get("cross-origin-resource-policy")).toEqual("cross-origin");
     });
 
+    it("should tell websites once a day that they can only read", async () => {
+      const { headers } = await fetch(`${url}/api/v1`, { method: "OPTIONS" });
+
+      expect(headers.get("access-control-allow-methods")).toEqual("GET,HEAD");
+      expect(headers.get("access-control-max-age")).toEqual("86400");
+    });
+
+    it("should be compressed", async () => {
+      expect((await request("/api/v1/timings/month")).headers.get("content-encoding")).toEqual("gzip");
+    });
+
     it("should be hardened", async () => {
       const { headers } = await request("/api/v1");
 
       expect(headers.get("x-powered-by")).toBeNull();
       expect(headers.get("x-content-type-options")).toEqual("nosniff");
-      expect(headers.get("content-security-policy")).toContain("default-src 'none'");
+      expect(headers.get("content-security-policy")).toEqual("default-src 'none';frame-ancestors 'none'");
     });
 
     it("should only let the documentation run what it needs", async () => {
@@ -361,6 +385,8 @@ describe("app", () => {
     });
 
     it("should tell how long responses can be reused", async () => {
+      expect((await request("/api/docs")).headers.get("cache-control")).toEqual("public, max-age=3600");
+      expect((await request("/api/docs/openapi.json")).headers.get("cache-control")).toEqual("public, max-age=3600");
       expect((await request("/api/v1/timings/cities")).headers.get("cache-control")).toEqual("public, max-age=3600");
       expect((await request("/api/v1/timings/month")).headers.get("cache-control")).toEqual("public, max-age=60");
       expect((await request("/api/v1/timings/next")).headers.get("cache-control")).toEqual("no-store");
@@ -393,6 +419,18 @@ describe("app", () => {
         "/api/v1/qibla",
         "/healthz",
       ]);
+    });
+
+    it("should introduce the API", async () => {
+      const { body: { info, externalDocs, tags, paths } } = await json("/api/docs/openapi.json");
+      const used = Object.values<{ get: { tags: string[] } }>(paths).flatMap(path => path.get.tags);
+
+      expect(info.description.split("\n\n")).toEqual(Array.from({ length: 4 }, () => expect.stringMatching(/\.$/)));
+      expect(info.license).toEqual({ name: "MIT", url: "https://opensource.org/license/mit" });
+      expect(externalDocs).toEqual({ description: "GitHub", url: "https://github.com/eoussama/2ndPillar" });
+
+      // Every part of the API is described, whatever is described is there.
+      expect(tags).toEqual([...new Set(used)].map(name => ({ name, description: expect.stringMatching(/\.$/) })));
     });
 
     it("should document the response wrapper", async () => {

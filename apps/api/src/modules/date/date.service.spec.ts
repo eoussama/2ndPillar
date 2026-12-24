@@ -53,7 +53,7 @@ describe("dateService", () => {
     });
 
     it("should reject dates that do not exist", async () => {
-      await expect(service.getDate("2026-02-30")).rejects.toThrow(BadRequestException);
+      await expect(service.getDate("2026-02-30")).rejects.toThrow(new BadRequestException("2026-02-30 is not a Gregorian date"));
     });
 
     it("should reject dates that are out of range", async () => {

@@ -145,15 +145,15 @@ describe("horaires helper", () => {
   });
 
   describe("findCity", () => {
-    const month = parseHoraires(wrap(base));
+    const find = (id: number) => findCity(parseHoraires(wrap(base)), id);
 
     it("should find a city by its identifier", () => {
-      expect(findCity(month, 94)?.name).toEqual("تاهلة");
-      expect(findCity(month, 2)).toBeNull();
+      expect(find(94)?.name).toEqual("تاهلة");
+      expect(find(2)).toBeNull();
     });
 
     it("should follow the identifiers that were replaced", () => {
-      expect(findCity(month, 303)?.id).toEqual(94);
+      expect(find(303)?.id).toEqual(94);
     });
   });
 });
