@@ -102,7 +102,7 @@ export type THabousStatus = {
 
   /**
    * @description
-   * Whether data could not be loaded the last time it was asked for,
+   * Whether a file could not be loaded the last time it was asked for,
    * in which case what is served may be out of date.
    */
   stale: boolean;
@@ -156,6 +156,13 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * @description
+   * How long a file that could not be loaded is told about, in milliseconds. The check fails again
+   * by then if it still matters, whereas nobody may ever ask again for a month that is not published.
+   */
+  private static readonly FAILURE_DURATION = 2 * HabousService.CHECK_DELAY.failure;
+
+  /**
+   * @description
    * What stands for the month starts when they could not be loaded, always
    * the same for the calendar built from it to be reused.
    */
@@ -187,7 +194,18 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
    */
   private calendar?: { anchors: ReadonlyArray<THijriAnchor>; value: HijriCalendar };
 
-  private status: THabousStatus = { loadedAt: null, stale: false };
+  /**
+   * @description
+   * When data was last loaded, in milliseconds since the Unix epoch.
+   */
+  private loadedAt: TNullable<number> = null;
+
+  /**
+   * @description
+   * When the files that could not be loaded last time were asked for, in milliseconds since
+   * the Unix epoch, by path. Loading another file says nothing about them.
+   */
+  private readonly failures = new Map<string, number>();
 
   /**
    * @description
@@ -266,7 +284,9 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
    * @returns The state of the data.
    */
   getStatus(): THabousStatus {
-    return { ...this.status };
+    const since = Date.now() - HabousService.FAILURE_DURATION;
+
+    return { loadedAt: this.loadedAt, stale: [...this.failures.values()].some(failedAt => failedAt > since) };
   }
 
   /**
@@ -469,11 +489,11 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
     const stored = await this.cacheService.get<TStoredEntry>(this.getKey(path));
 
     if (stored) {
-      this.status = { ...this.status, loadedAt: Math.max(stored.loadedAt, this.status.loadedAt ?? 0) };
+      this.loadedAt = Math.max(stored.loadedAt, this.loadedAt ?? 0);
     }
 
     if (stored && stored.loadedAt + settings.habousCacheTtl > Date.now()) {
-      this.status = { ...this.status, stale: false };
+      this.failures.delete(path);
 
       return this.keep(path, stored.value, stored.loadedAt + settings.habousCacheTtl);
     }
@@ -534,7 +554,7 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
 
       if (source === null) {
         // The website answered, there is just nothing to load.
-        this.status = { ...this.status, stale: false };
+        this.failures.delete(path);
 
         return null;
       }
@@ -542,13 +562,14 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
       const value = file.save(file.parse(source), source);
       const loadedAt = Date.now();
 
-      this.status = { loadedAt, stale: false };
+      this.loadedAt = loadedAt;
+      this.failures.delete(path);
       void this.cacheService.set(this.getKey(path), { value, loadedAt } satisfies TStoredEntry, HabousService.RETENTION);
 
       return this.keep(path, value, loadedAt + settings.habousCacheTtl);
     }
     catch (error) {
-      this.status = { ...this.status, stale: true };
+      this.failures.set(path, Date.now());
       this.logger.warn(`Could not load ${path}: ${toError(error).message}`);
 
       throw error;

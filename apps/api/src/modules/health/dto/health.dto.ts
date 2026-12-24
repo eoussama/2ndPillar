@@ -14,7 +14,7 @@ export class HabousHealthDto {
   loadedAt: TNullable<string>;
 
   @ApiProperty({
-    description: "Whether the Ministry of Habous could not be reached last time, what is served being possibly out of date.",
+    description: "Whether something of the Ministry of Habous could not be loaded last time, what is served being possibly out of date.",
     example: false,
   })
   stale: boolean;

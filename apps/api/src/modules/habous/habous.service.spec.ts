@@ -299,9 +299,10 @@ describe("habousService", () => {
       const other = create();
 
       get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(ok(buildMonthSource()));
-      await other.getAnchors();
+      await expect(other.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
       expect(other.getStatus().stale).toBe(true);
 
+      now.mockReturnValue(NOW + 30000);
       await service.getMonth(2026, 12);
       await other.getMonth(2026, 12);
       expect(other.getStatus().stale).toBe(false);
@@ -537,6 +538,20 @@ describe("habousService", () => {
       expect(wait).toHaveBeenLastCalledWith(expect.any(Function), HOUR);
     });
 
+    it("should tell that the month starts cannot be read, whatever else is published", async () => {
+      publish("2026-12");
+
+      const website = get.getMockImplementation()!;
+
+      get.mockImplementation(async (url: string) => url.includes("hijri") ? new Response("<html></html>") : website(url));
+      await service.check();
+      expect(service.getStatus()).toEqual({ loadedAt: NOW, stale: true });
+
+      publish("2026-12");
+      await service.check();
+      expect(service.getStatus()).toEqual({ loadedAt: NOW, stale: false });
+    });
+
     it("should not mind a month that could not be kept once it is taken down", async () => {
       const { database } = history as unknown as { database: DatabaseSync };
 
@@ -647,12 +662,33 @@ describe("habousService", () => {
       expect(service.getStatus().stale).toBe(false);
     });
 
-    it("should get over a failure once the website answers, even without a month", async () => {
+    it("should get over a failure once the website answers, even without the month", async () => {
       get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(status(404));
       await expect(service.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
       expect(service.getStatus().stale).toBe(true);
 
-      expect(await service.getMonth(2027, 1)).toBeNull();
+      now.mockReturnValue(NOW + 30000);
+      expect(await service.getMonth(2026, 12)).toBeNull();
+      expect(service.getStatus().stale).toBe(false);
+    });
+
+    it("should not get over a failure for having loaded something else", async () => {
+      get.mockImplementation(async (url: string) => new Response(url.includes("2026-12") ? buildMonthSource() : "", { status: url.includes("2027-01") ? 404 : 200 }));
+      await service.getAnchors();
+      await service.getMonth(2026, 12);
+      await service.getMonth(2027, 1);
+
+      expect(service.getStatus()).toEqual({ loadedAt: NOW, stale: true });
+    });
+
+    it("should tell about a failure until the check had the time to run into it again", async () => {
+      get.mockImplementation(down);
+      await expect(service.getMonth(2027, 12)).rejects.toThrow(BadGatewayException);
+
+      now.mockReturnValue(NOW + 7199999);
+      expect(service.getStatus().stale).toBe(true);
+
+      now.mockReturnValue(NOW + 7200000);
       expect(service.getStatus().stale).toBe(false);
     });
   });
