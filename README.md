@@ -213,12 +213,15 @@ If Excel puts everything in a single column, add `&separator=semicolon`: it expe
 
 [`infra/compose.yaml`](infra/compose.yaml) is all a server needs: it runs the released image along with Redis, and there is nothing to build.
 
-**With Portainer**, add a stack, pick "Repository", then fill in:
+**With Portainer**, add a stack, pick "Git Repository", then fill in:
 
 | Field | Value |
 | --- | --- |
-| Repository URL | `https://github.com/eoussama/2ndPillar` |
+| Source | "Create new source", with `https://github.com/eoussama/2ndPillar` as its repository URL. Turn "Authentication" off, as this repo is public. |
+| Repository reference | `refs/heads/main` |
 | Compose path | `infra/compose.yaml` |
+
+Older versions have no sources, and ask for the repository URL right there.
 
 **With a terminal**, from a copy of this repo:
 
@@ -226,18 +229,40 @@ If Excel puts everything in a single column, add `&separator=semicolon`: it expe
 podman compose -f infra/compose.yaml up --detach
 ```
 
-These are the environment variables you may need, and [`.env.example`](.env.example) lists the others. In a terminal, put them in a `.env` file and add `--env-file .env` right after `podman compose`.
+These are the environment variables you may need, and [`.env.example`](.env.example) lists the others. In Portainer, add them to the stack under "Environment variables". In a terminal, put them in a `.env` file and add `--env-file .env` right after `podman compose`.
 
 | Variable | When to set it |
 | --- | --- |
-| `API_TRUST_PROXY` | Set it to `1` behind a reverse proxy, or to how many there are. Without it, all your visitors share the limits of a single address. |
-| `API_BIND` | The API only answers on `127.0.0.1` by default. Set it to `0.0.0.0` if your reverse proxy runs in a container or on another machine. |
-| `API_PORT` | The API uses port `3000` by default. |
+| `API_TRUST_PROXY` | Set it to `1` behind a reverse proxy or a Cloudflare Tunnel, or to `2` if a tunnel or Cloudflare goes through your own reverse proxy first. Without it, all your visitors share the limits of a single address. |
+| `API_BIND` | The API only answers on `127.0.0.1` by default. Set it to `0.0.0.0` if your reverse proxy or your tunnel is on another machine, or in a container with a network of its own. |
+| `API_PORT` | The API uses port `3000` by default. Set another one, such as `7205`, if something on your server already uses it. |
 | `TAG` | Set it to a release, such as `0.1.0`, to stay on it instead of following the latest. |
 
-To update, pull the image again: "Pull and redeploy" with "Re-pull image and redeploy" in Portainer, or `podman compose -f infra/compose.yaml pull` before starting it again.
+The API doesn't start without Redis, which keeps the latest data of the ministry and counts the requests. The compose file already runs one and connects the API to it, so there is no `REDIS_URL` to set. If Redis stops later on, the API keeps answering from its memory.
 
-The API doesn't start without Redis, which keeps the latest data of the ministry and counts the requests. If Redis stops later on, the API keeps answering from its memory.
+### Putting it online
+
+Point your reverse proxy or your tunnel to `http://localhost:3000`, or to the port you set. It's `http` and not `https`: the API leaves HTTPS to what is in front of it. With a Cloudflare Tunnel, that address is the service of the route, and `API_TRUST_PROXY` is `1`.
+
+Then open `/healthz` on your own address. `redis` and `history` should both be `true`: if they are and the status is still `degraded`, it's the website of the ministry that can't be loaded for now.
+
+* **You get a 502**: the proxy or the tunnel can't reach the API. Check that its address starts with `http://` and has the right port, then that the container is running.
+* **The calendars don't update**: calendar apps can't log in nor prove they are human. With Cloudflare, don't put the API behind Access, and turn Bot Fight Mode off.
+
+### Updating it
+
+A server stays on the release it has until you update it:
+
+* **With Portainer**, open the stack, pick "Pull and redeploy", turn "Re-pull image and redeploy" on, then "Update". Leave the automatic updates off: they look for new commits, not for new images.
+* **With a terminal**, get the latest files and the latest image, then start it again:
+
+  ```bash
+  git pull
+  podman compose -f infra/compose.yaml pull
+  podman compose -f infra/compose.yaml up --detach
+  ```
+
+`/healthz` says which release is running. The months it keeps and the data of Redis are on volumes, which an update leaves alone. To go back to an earlier release, set `TAG` to it and do the same.
 
 ### The months it keeps
 
@@ -248,6 +273,17 @@ To back it up, copy the file:
 ```bash
 podman compose -f infra/compose.yaml exec -T api cat /data/history.db > history.db
 ```
+
+### A website for your API
+
+The website is made of static files, which any host can serve. Build it from a copy of this repo with the address of your API and its own, then publish `dist/apps/web`:
+
+```bash
+pnpm install
+VITE_API_URL=https://api.example.com VITE_SITE_URL=https://example.com pnpm site
+```
+
+In PowerShell, set them beforehand instead, as in `$env:VITE_API_URL = "https://api.example.com"`.
 
 ## Working on the Code
 
