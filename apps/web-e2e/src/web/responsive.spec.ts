@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { expect, it, LOCALES, open } from "../support/page";
 
 
@@ -77,6 +78,30 @@ function measure(): string[] {
   return [...problems];
 }
 
+/**
+ * @description
+ * Checks that everything fits on every screen, going on with the next one when it does not.
+ *
+ * @param page The page.
+ * @param name What is being looked at.
+ * @returns A promise that resolves once every screen was checked.
+ */
+async function checkSizes(page: Page, name: string): Promise<void> {
+  const check = expect.configure({ soft: true });
+
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+
+    // What depends on the width of the window may only follow on the next frame.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+
+    await check.poll(async () => page.evaluate(measure), { message: `${name}, ${width}×${height}` }).toEqual([]);
+  }
+}
+
 it.describe("responsive", () => {
   for (const locale of LOCALES) {
     it.describe(`in ${locale}`, () => {
@@ -94,23 +119,11 @@ it.describe("responsive", () => {
             document.adoptedStyleSheets = [sheet];
           }, content);
 
-          const problems: Record<string, string[]> = {};
-
-          for (const [width, height] of SIZES) {
-            await page.setViewportSize({ width, height });
-            await expect.poll(async () => page.evaluate(() => document.fonts.status)).toEqual("loaded");
-            problems[`${width}×${height}`] = await page.evaluate(measure);
-          }
+          await checkSizes(page, "The page");
 
           await page.locator("#city-open").click();
           await expect(page.locator("#city-list li")).toHaveCount(4);
-
-          for (const [width, height] of SIZES) {
-            await page.setViewportSize({ width, height });
-            problems[`${width}×${height}, dialog`] = await page.evaluate(measure);
-          }
-
-          expect(Object.entries(problems).filter(([, found]) => found.length > 0)).toEqual([]);
+          await checkSizes(page, "The list of cities");
         });
       }
     });
