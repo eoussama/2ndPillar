@@ -38,8 +38,8 @@ export function getUrl(path: string): string {
  * for the one of the Ministry of Habous. `E2E_URL` targets another API instead.
  */
 export function useApi(): void {
-  // What was started, even when the rest of it could not be.
-  const started: Array<{ stop: () => Promise<void> | void }> = [];
+  // What was started is stopped even when the rest of it could not be started.
+  const started = new AsyncDisposableStack();
 
   beforeAll(async () => {
     if (E2E_URL) {
@@ -50,17 +50,13 @@ export function useApi(): void {
 
     const ministry = await startMinistry();
 
-    started.push(ministry);
+    started.defer(ministry.stop);
 
     const server = await startApi({ HABOUS_URL: ministry.url });
 
-    started.push(server);
+    started.defer(server.stop);
     api = server.url;
   });
 
-  afterAll(async () => {
-    for (const { stop } of started.toReversed()) {
-      await stop();
-    }
-  });
+  afterAll(async () => started.disposeAsync());
 }

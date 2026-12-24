@@ -19,22 +19,16 @@ const NO_LIMITS = { API_THROTTLE_LIMIT: "1000000", API_THROTTLE_BURST_LIMIT: "10
  * @returns What stops them.
  */
 export default async function setup() {
-  const started: Array<() => Promise<void> | void> = [];
-
-  const stop = async () => {
-    for (const stopOne of started.toReversed()) {
-      await stopOne();
-    }
-  };
+  const started = new AsyncDisposableStack();
 
   try {
     const ministry = await startMinistry();
 
-    started.push(ministry.stop);
+    started.defer(ministry.stop);
 
     const api = await startApi({ HABOUS_URL: ministry.url, ...NO_LIMITS });
 
-    started.push(api.stop);
+    started.defer(api.stop);
 
     const site = await preview({
       configFile: false,
@@ -43,12 +37,12 @@ export default async function setup() {
       preview: { host: "127.0.0.1", port: PORT, strictPort: true, proxy: { "/api": api.url } },
     });
 
-    started.push(async () => site.close());
+    started.defer(async () => site.close());
   }
   catch (error) {
-    await stop();
+    await started.disposeAsync();
     throw error;
   }
 
-  return stop;
+  return async () => started.disposeAsync();
 }

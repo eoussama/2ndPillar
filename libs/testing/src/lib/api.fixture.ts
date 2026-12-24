@@ -119,16 +119,15 @@ export async function waitForApi(url: string, server?: ChildProcess): Promise<vo
  */
 export async function startApi(env: Record<string, string> = {}): Promise<TStartedApi> {
   const prefix = `2ndpillar-e2e:${randomUUID()}:`;
-  const address = new URL(process.env.REDIS_URL || "redis://localhost:6379");
+  const address = process.env.REDIS_URL || "redis://localhost:6379";
+  const redis = new URL(address);
   const port = await findPort();
 
-  address.searchParams.set("keyPrefix", prefix);
-
-  const redis = address.href;
+  redis.searchParams.set("keyPrefix", prefix);
 
   // Not `localhost`: requests would come from two addresses, each with its own limits.
   const url = `http://127.0.0.1:${port}`;
-  const server = spawnApi({ API_PORT: String(port), REDIS_URL: redis, ...env });
+  const server = spawnApi({ API_PORT: String(port), REDIS_URL: redis.href, ...env });
 
   // What is not read would end up blocking it.
   server.stdout?.resume();
@@ -141,7 +140,7 @@ export async function startApi(env: Record<string, string> = {}): Promise<TStart
     }
 
     // Redis may be what kept the API from starting: there is no use in trying again.
-    const client = new Redis(redis, { retryStrategy: () => null });
+    const client = new Redis(address, { retryStrategy: () => null });
 
     client.on("error", () => {});
 
@@ -149,7 +148,7 @@ export async function startApi(env: Record<string, string> = {}): Promise<TStart
       const keys = await client.keys(`${prefix}*`);
 
       if (keys.length > 0) {
-        await client.unlink(keys.map(key => key.slice(prefix.length)));
+        await client.unlink(keys);
       }
     }
     finally {
@@ -166,5 +165,5 @@ export async function startApi(env: Record<string, string> = {}): Promise<TStart
     throw error;
   }
 
-  return { url, redis, stop };
+  return { url, redis: redis.href, stop };
 }

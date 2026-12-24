@@ -6,6 +6,7 @@ import { describeBuild } from "../support/api";
 
 describeBuild("limits", () => {
   const LIMIT = 5;
+  const started = new AsyncDisposableStack();
 
   let first: TStartedApi;
   let second: TStartedApi;
@@ -17,13 +18,12 @@ describeBuild("limits", () => {
     const limits = { API_THROTTLE_BURST_LIMIT: String(LIMIT), API_THROTTLE_BURST_TTL: "60000" };
 
     first = await startApi(limits);
+    started.defer(first.stop);
     second = await startApi({ ...limits, REDIS_URL: first.redis });
+    started.defer(second.stop);
   });
 
-  afterAll(async () => {
-    await second?.stop();
-    await first?.stop();
-  });
+  afterAll(async () => started.disposeAsync());
 
   it("should be shared by every instance", async () => {
     expect(await send(first, "/api/v1/date", LIMIT)).toEqual(Array.from({ length: LIMIT }).fill(200));

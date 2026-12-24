@@ -1,4 +1,3 @@
-import type { TStartedApi } from "@2ndpillar/testing";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,28 +8,27 @@ import { describeBuild } from "../support/api";
 
 
 describeBuild("history", () => {
-  let folder: string;
-  let api: TStartedApi | undefined;
-  let ministry: Awaited<ReturnType<typeof startMinistry>> | undefined;
+  const started = new AsyncDisposableStack();
+  let url: string;
 
-  const read = async (path: string) => JSON.parse(await (await fetch(`${api?.url}${path}`)).text());
+  const read = async (path: string) => JSON.parse(await (await fetch(`${url}${path}`)).text());
 
-  beforeAll(async () => {
-    folder = await mkdtemp(join(tmpdir(), "2ndpillar-e2e-"));
-  });
-
-  afterAll(async () => {
-    await api?.stop();
-    ministry?.stop();
-    await rm(folder, { recursive: true, force: true });
-  });
+  afterAll(async () => started.disposeAsync());
 
   it("should serve what was published once it is not anymore", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "2ndpillar-e2e-"));
+
+    started.defer(async () => rm(folder, { recursive: true, force: true }));
+
     const HISTORY_PATH = join(folder, "history.db");
+    const ministry = await startMinistry();
 
-    ministry = await startMinistry();
+    started.defer(ministry.stop);
 
-    api = await startApi({ HABOUS_URL: ministry.url, HISTORY_PATH });
+    const api = await startApi({ HABOUS_URL: ministry.url, HISTORY_PATH });
+
+    started.defer(api.stop);
+    ({ url } = api);
 
     // It goes through everything that is published on its own.
     for (let attempt = 0; attempt < 50 && (await read("/healthz")).status !== "ok"; attempt++) {
@@ -44,7 +42,11 @@ describeBuild("history", () => {
     // Another one takes over, without Redis nor the ministry to help.
     await api.stop();
     ministry.stop();
-    api = await startApi({ HISTORY_PATH });
+
+    const other = await startApi({ HISTORY_PATH });
+
+    started.defer(other.stop);
+    ({ url } = other);
 
     expect(await read("/api/v1/timings/month?city=94")).toEqual(table);
     expect(await read("/healthz")).toMatchObject({ status: "degraded", history: true, habous: { stale: true } });
