@@ -1201,8 +1201,9 @@ footer > * { transition: opacity .8s var(--smooth), translate .9s var(--smooth);
     animation: none !important;
   }
 
-  /* On its own, as a browser that does not know it leaves out the whole rule. */
+  /* Each on its own, as a browser that does not know one leaves out the whole rule. */
   ::picker(select) { transition-duration: 1ms !important; }
+  ::picker-icon { transition-duration: 1ms !important; }
 
   .now::after { content: none; }
 }
