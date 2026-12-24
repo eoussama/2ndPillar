@@ -3,6 +3,7 @@
     { "path": "./apps/api" },
     { "path": "./apps/api-e2e" },
     { "path": "./apps/web" },
+    { "path": "./apps/web-e2e" },
     { "path": "./libs/adhan" },
     { "path": "./libs/core" },
     { "path": "./libs/testing" }

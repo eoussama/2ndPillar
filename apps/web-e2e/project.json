@@ -1,0 +1,13 @@
+{
+  "name": "web-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "implicitDependencies": ["api", "web"],
+  "targets": {
+    "e2e": {
+      "command": "playwright test --config apps/web-e2e",
+      "cache": false,
+      "dependsOn": ["api:build", "web:build"]
+    }
+  }
+}
