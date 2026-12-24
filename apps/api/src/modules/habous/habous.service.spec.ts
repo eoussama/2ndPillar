@@ -25,7 +25,7 @@ describe("habousService", () => {
   const create = () => new HabousService(cache as unknown as CacheService, history);
 
   // A slow website is not worth slowing the tests down for.
-  const losePatience = () => jest.replaceProperty(HabousService as unknown as { PATIENCE: number }, "PATIENCE", 10);
+  const losePatience = (failure = 10) => jest.replaceProperty(HabousService as unknown as { PATIENCE: object }, "PATIENCE", { value: 10, failure });
 
   beforeEach(() => {
     delete process.env.HABOUS_URL;
@@ -178,7 +178,7 @@ describe("habousService", () => {
     });
 
     it("should not wait for a slow website when it has something to serve", async () => {
-      losePatience();
+      losePatience(MS_PER_DAY);
 
       let answer: (response: Response) => void = () => {};
 
@@ -219,6 +219,43 @@ describe("habousService", () => {
 
       now.mockReturnValue(NOW + 30000);
       expect(await service.getMonth(2026, 12)).toEqual(buildMonth());
+    });
+
+    it("should not wait again for what could not be loaded, and have it once it is there", async () => {
+      losePatience();
+
+      let answer: (response: Response) => void = () => {};
+
+      get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(async () => new Promise<Response>((resolve) => {
+        answer = resolve;
+      }));
+
+      await expect(service.getMonth(2027, 1)).rejects.toThrow(BadGatewayException);
+
+      now.mockReturnValue(NOW + 30000);
+      await expect(service.getMonth(2027, 1)).rejects.toThrow(BadGatewayException);
+      await expect(service.getMonth(2027, 1)).rejects.toThrow(BadGatewayException);
+      expect(get).toHaveBeenCalledTimes(3);
+
+      answer(new Response(buildMonthSource(2027, 1)));
+      await new Promise(setImmediate);
+
+      expect(await service.getMonth(2027, 1)).toEqual(buildMonth(2027, 1));
+      expect(get).toHaveBeenCalledTimes(3);
+    });
+
+    it("should wait a little longer for what could not be loaded, as there is nothing to serve", async () => {
+      losePatience(5000);
+      get.mockImplementationOnce(down).mockImplementationOnce(down).mockImplementation(async () => {
+        await sleep(50);
+
+        return new Response(buildMonthSource(2027, 1));
+      });
+
+      await expect(service.getMonth(2027, 1)).rejects.toThrow(BadGatewayException);
+
+      now.mockReturnValue(NOW + 30000);
+      expect(await service.getMonth(2027, 1)).toEqual(buildMonth(2027, 1));
     });
 
     it("should report a month that cannot be parsed", async () => {
