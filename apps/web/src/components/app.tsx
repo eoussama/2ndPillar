@@ -69,7 +69,7 @@ export function App() {
           <span>{t("name")}</span>
         </a>
         <div class="settings">
-          <a id="support-link" class="pill" href="#support" aria-label={t("support")}>
+          <a id="support-link" class="pill" href="#support">
             <i class="icon heart" aria-hidden="true" />
             <span>{t("support")}</span>
           </a>

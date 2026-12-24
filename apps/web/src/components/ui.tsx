@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { Accessor } from "solid-js";
 import type { TQuery } from "../state/query";
+import { tryCatch } from "@eoussama/core";
 import { createSignal, For, Match, onSettled, Show, Switch } from "solid-js";
 import { RequestError } from "../api";
 import { reveal } from "../motion";
@@ -24,7 +25,7 @@ export function Section(props: { id: string; title: string; children: JSX.Elemen
   onSettled(() => reveal(section));
 
   return (
-    <section ref={section} id={props.id} aria-labelledby={`${props.id}-title`}>
+    <section ref={section} id={props.id} class="part" aria-labelledby={`${props.id}-title`}>
       <h2 id={`${props.id}-title`}>{props.title}</h2>
       <div class="content">{props.children}</div>
     </section>
@@ -116,14 +117,8 @@ export function CopyButton(props: { id: string; link: string }) {
   const isCopied = () => status()?.failed === false;
 
   const copy = async (link: string) => {
-    let failed = false;
-
-    try {
-      await navigator.clipboard.writeText(link);
-    }
-    catch {
-      failed = true;
-    }
+    const [error] = await tryCatch(async () => navigator.clipboard.writeText(link));
+    const failed = error !== null;
 
     clearTimeout(timer);
     setLast({ link, failed });

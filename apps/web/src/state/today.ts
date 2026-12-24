@@ -1,10 +1,12 @@
 import type { Accessor } from "solid-js";
 import type { TToday } from "./deadlines";
+import type { TQuery } from "./query";
 import { tryCatch } from "@eoussama/core";
-import { createEffect, createMemo, createSignal } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { api } from "../api";
 import { now } from "./clock";
 import { getDeadlines, keep, RETRY_DELAY } from "./deadlines";
+import { createQuery } from "./query";
 
 
 
@@ -12,31 +14,13 @@ import { getDeadlines, keep, RETRY_DELAY } from "./deadlines";
  * @description
  * The prayer times of the day, which keep themselves up to date.
  */
-export type TTodayQuery = {
-
-  /**
-   * @description
-   * The times, undefined until they are loaded and once they could not be.
-   */
-  data: Accessor<TToday | undefined>;
-
-  /**
-   * @description
-   * Whether they could not be loaded.
-   */
-  failed: Accessor<boolean>;
+export type TTodayQuery = TQuery<TToday> & {
 
   /**
    * @description
    * How many days went by since the page was opened.
    */
   days: Accessor<number>;
-
-  /**
-   * @description
-   * Loads them again.
-   */
-  retry: () => void;
 };
 
 /**
@@ -62,32 +46,32 @@ async function fetchToday(city: number): Promise<TToday> {
  * @returns The prayer times.
  */
 export function createToday(city: Accessor<number>): TTodayQuery {
-  const [state, setState] = createSignal<{ data?: TToday; failed: boolean }>({ failed: false });
   const [days, setDays] = createSignal(0);
-  const current = createMemo(city);
 
-  let asked = 0;
-  let latest = 0;
   let last: TToday | undefined;
-  let reload = Number.POSITIVE_INFINITY;
 
-  const load = async (): Promise<void> => {
-    const attempt = ++latest;
+  // When to load them again, which is never for as long as they are being loaded.
+  let due = Number.POSITIVE_INFINITY;
 
-    reload = Number.POSITIVE_INFINITY;
+  const query = createQuery(city, async (asked) => {
+    due = Number.POSITIVE_INFINITY;
 
     const [error, loaded] = await tryCatch(fetchToday(asked));
-
-    if (attempt !== latest) {
-      return;
-    }
-
-    const data = error ? keep(last, asked, Date.now()) : loaded as TToday;
+    const data = loaded ?? keep(last, asked, Date.now());
 
     if (!data) {
-      reload = Date.now() + RETRY_DELAY;
-      setState({ failed: true });
+      throw error;
+    }
 
+    return data;
+  });
+
+  createEffect(() => ({ data: query.data(), error: query.error() }), ({ data, error }) => {
+    if (error) {
+      due = Date.now() + RETRY_DELAY;
+    }
+
+    if (!data) {
       return;
     }
 
@@ -96,26 +80,14 @@ export function createToday(city: Accessor<number>): TTodayQuery {
     }
 
     last = data;
-    reload = data.deadlines.reload;
-    setState({ data, failed: false });
-  };
-
-  // The failure goes away until the next attempt is over, which would go unnoticed otherwise.
-  const retry = (): void => {
-    setState({ failed: false });
-    void load();
-  };
-
-  createEffect(current, (id) => {
-    asked = id;
-    void load();
+    due = data.deadlines.reload;
   });
 
   createEffect(now, (time) => {
-    if (time >= reload) {
-      void load();
+    if (time >= due) {
+      query.reload();
     }
   });
 
-  return { data: () => state().data, failed: () => state().failed, days, retry };
+  return { ...query, days };
 }

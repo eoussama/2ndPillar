@@ -1,6 +1,7 @@
 import type { TTarikhDetail, TTranslation } from "@2ndpillar/core";
 import type { TPageLanguage, TStringKey } from "./i18n";
 import { formatTarikh, toSentenceName } from "@2ndpillar/core";
+import { createMemo, createRoot } from "solid-js";
 import { formatDuration, formatNumber, formatUnit, getDirection, toApiLanguage, translate } from "./i18n";
 import { preferences } from "./preferences";
 
@@ -9,11 +10,12 @@ import { preferences } from "./preferences";
 /**
  * @description
  * Gets the language of the page. Whatever reads it, or calls one of the functions below,
- * follows it.
+ * follows it, and only it: the other preferences changing is no reason to write everything
+ * again, nor to forget the language that was picked for the calendar or for the printed page.
  *
  * @returns The language.
  */
-export const lang = () => preferences().lang;
+export const lang = createRoot(() => createMemo(() => preferences().lang));
 
 /**
  * @description

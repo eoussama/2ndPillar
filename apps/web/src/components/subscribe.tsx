@@ -23,13 +23,7 @@ const REMINDERS: ReadonlyArray<TNullable<number>> = [null, 0, 5, 10, 15, 30];
  */
 export function Subscribe() {
   // The one of the page, until another one is picked for it.
-  const [picked, setPicked] = createSignal<{ page: string; feed: ReturnType<typeof toApiLanguage> }>();
-
-  const feedLang = () => {
-    const choice = picked();
-
-    return choice?.page === lang() ? choice.feed : toApiLanguage(lang());
-  };
+  const [feedLang, setFeedLang] = createSignal(() => toApiLanguage(lang()));
 
   const timings = () => getTimingsFeed(API_URL, { ...preferences(), lang: feedLang() });
   const events = () => getEventsFeed(API_URL, feedLang());
@@ -49,7 +43,7 @@ export function Subscribe() {
       <div class="options">
         <label>
           <span>{t("feedLanguage")}</span>
-          <LanguageSelect id="feed-lang" names={API_LANGUAGES} value={feedLang()} onPick={feed => setPicked({ page: lang(), feed })} />
+          <LanguageSelect id="feed-lang" names={API_LANGUAGES} value={feedLang()} onPick={setFeedLang} />
         </label>
         <label>
           <span>{t("reminder")}</span>

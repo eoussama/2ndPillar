@@ -4,7 +4,7 @@ import { now } from "../state/clock";
 import { dateOf, duration, nameOf, t } from "../text";
 import { CityPicker } from "./city-picker";
 import { Day } from "./day";
-import { Failure } from "./ui";
+import { Loaded } from "./ui";
 
 
 
@@ -27,9 +27,7 @@ export function Hero(props: { today: TTodayQuery }) {
     <section id="today" class="hero">
       <CityPicker name={props.today.data()?.day.city.names} />
 
-      <Show when={props.today.failed()}><Failure retry={props.today.retry} /></Show>
-
-      <Show when={props.today.data()}>
+      <Loaded query={props.today}>
         {today => (
           <>
             <Show when={today().next}>
@@ -58,7 +56,7 @@ export function Hero(props: { today: TTodayQuery }) {
             <Day today={today()} />
           </>
         )}
-      </Show>
+      </Loaded>
     </section>
   );
 }

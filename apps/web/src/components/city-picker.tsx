@@ -86,7 +86,7 @@ export function CityPicker(props: { name?: TTranslation }) {
     <>
       <h1>
         {parts()[0]}
-        <button id="city-open" type="button" title={t("changeCity")} aria-haspopup="dialog" onClick={open}>{props.name ? nameOf(props.name) : "…"}</button>
+        <button id="city-open" type="button" class="link" title={t("changeCity")} aria-haspopup="dialog" onClick={open}>{props.name ? nameOf(props.name) : "…"}</button>
         {parts()[1]}
       </h1>
 

@@ -1,6 +1,6 @@
 import type { TTimingTable } from "@2ndpillar/core";
-import type { TPageLanguage } from "../i18n";
 import type { TTodayQuery } from "../state/today";
+import { HABOUS_REACH } from "@2ndpillar/adhan";
 import { DAY_TIMES, formatDate, FRIDAY, fromEpochDay, fromMonthIndex, getDayTimes, getToday, GREGORIAN_MONTHS, parseTimezone, PRAYER_NAMES, toMonthIndex } from "@2ndpillar/core";
 import { createMemo, createSignal, flush, For } from "solid-js";
 import { api } from "../api";
@@ -14,9 +14,15 @@ import { LanguageSelect, Loaded, Section } from "./ui";
 
 /**
  * @description
- * The months to offer when the API could not list the ones it has, counted from the current one.
+ * Gets the current month, according to the device.
+ *
+ * @returns The index of the month.
  */
-const REACH = { before: 24, after: 12 };
+function getThisMonth(): number {
+  const { year, month } = fromEpochDay(getToday());
+
+  return toMonthIndex(year, month);
+}
 
 /**
  * @description
@@ -27,18 +33,12 @@ const REACH = { before: 24, after: 12 };
  * @returns The part of the page.
  */
 export function Month(props: { today: TTodayQuery }) {
-  // The month that was asked for, undefined for the current one.
-  const [target, setTarget] = createSignal<{ year: number; month: number }>();
+  // The month that was asked for, undefined for the current one. Months are told by their index.
+  const [target, setTarget] = createSignal<number>();
 
-  // The language to print in, the one of the page until another one is picked.
-  const [picked, setPicked] = createSignal<{ page: TPageLanguage; print: TPageLanguage }>();
+  // The language to print in, the one of the page until another one is picked for it.
+  const [printLang, setPrintLang] = createSignal(lang);
   const [isPrinting, setPrinting] = createSignal(false);
-
-  const printLang = () => {
-    const choice = picked();
-
-    return choice?.page === lang() ? choice.print : lang();
-  };
 
   // The language of the table, which is only the one to print in for as long as it takes.
   const tableLang = () => isPrinting() ? printLang() : lang();
@@ -53,44 +53,50 @@ export function Month(props: { today: TTodayQuery }) {
 
   const table = createQuery(
     // The current month is another one once the day changes.
-    () => ({ city: preferences().city, year: target()?.year, month: target()?.month, days: props.today.days() }),
-    async ({ city, year, month }) => api.month(city, year, month),
+    () => ({ city: preferences().city, month: target(), days: props.today.days() }),
+    async ({ city, month }) => api.month(city, month === undefined ? undefined : fromMonthIndex(month)),
   );
 
   // The month the table is about, undefined for as long as there is none.
   const loaded = () => {
     const data = table.data();
 
-    return data && { year: data.year, month: data.month.number };
+    return data && toMonthIndex(data.year, data.month.number);
   };
 
   // The month that was picked, whether or not it is there yet.
-  const shown = () => target() ?? loaded() ?? fromEpochDay(getToday());
+  const shown = () => target() ?? loaded() ?? getThisMonth();
 
   // The table stays until the picked month is there, and so does its title for it to be printed.
   const titled = () => loaded() ?? shown();
-  const isLate = () => titled().month !== shown().month || titled().year !== shown().year;
+  const isLate = () => titled() !== shown();
+
+  const title = () => {
+    const { year, month } = fromMonthIndex(titled());
+
+    return `${name(GREGORIAN_MONTHS[month - 1])} ${year}`;
+  };
 
   // A month may have been published once the day changes.
   const available = createQuery(() => props.today.days(), async () => api.months());
 
-  // The months to pick from, by index and in order. The shown one is always part of them.
+  // The months to pick from, in order. The shown one is always part of them. All the ones that may
+  // be published are offered when the API could not list the ones it has.
   const months = createMemo(() => {
-    const today = fromEpochDay(getToday());
     const listed = available.error()
-      ? Array.from({ length: REACH.before + REACH.after + 1 }, (_, index) => toMonthIndex(today.year, today.month) - REACH.before + index)
+      ? Array.from({ length: HABOUS_REACH.before + 1 + HABOUS_REACH.after }, (_, index) => getThisMonth() - HABOUS_REACH.before + index)
       : available.data()?.map(({ year, month }) => toMonthIndex(year, month.number)) ?? [];
 
-    return [...new Set([...listed, toMonthIndex(shown().year, shown().month)])].sort((a, b) => a - b);
+    return [...new Set([...listed, shown()])].sort((a, b) => a - b);
   });
 
+  const picked = () => fromMonthIndex(shown());
   const years = () => [...new Set(months().map(index => fromMonthIndex(index).year))];
-  const monthsOf = (year: number) => months().map(fromMonthIndex).filter(date => date.year === year).map(({ month }) => month);
+  const monthsOf = (year: number) => months().filter(index => fromMonthIndex(index).year === year);
 
   // The closest months there are before and after the shown one, undefined when there is none.
-  const shownIndex = () => toMonthIndex(shown().year, shown().month);
-  const previous = () => months().findLast(index => index < shownIndex());
-  const next = () => months().find(index => index > shownIndex());
+  const previous = () => months().findLast(index => index < shown());
+  const next = () => months().find(index => index > shown());
 
   // The current date according to the API, as the clock of the device may be off.
   const current = () => props.today.data()?.day.date.gregorian.date
@@ -102,37 +108,40 @@ export function Month(props: { today: TTodayQuery }) {
     return [...new Set(names)].filter(Boolean).join(" – ");
   };
 
-  const goTo = (index = shownIndex()) => setTarget(fromMonthIndex(index));
-
   // The same month of another year, or the closest one that year has.
   const goToYear = (year: number) => {
-    const { month } = shown();
-    const [closest] = monthsOf(year).sort((a, b) => Math.abs(a - month) - Math.abs(b - month));
+    const same = toMonthIndex(year, picked().month);
 
-    setTarget({ year, month: closest });
+    setTarget(monthsOf(year).sort((a, b) => Math.abs(a - same) - Math.abs(b - same))[0]);
   };
 
   return (
     <Section id="month" title={t("monthLabel")}>
       <div class="month-head" lang={tableLang()} dir={getDirection(tableLang())}>
         <div class="turn">
-          <button id="month-previous" type="button" class="link back" disabled={previous() === undefined} onClick={() => goTo(previous())}><span>{t("previousMonth")}</span></button>
+          <button id="month-previous" type="button" class="link" disabled={previous() === undefined} onClick={() => setTarget(previous())}>
+            <i class="icon back" aria-hidden="true" />
+            <span>{t("previousMonth")}</span>
+          </button>
           <span class="pick">
-            <select id="month-pick" value={shown().month} aria-label={t("month")} onChange={({ currentTarget }) => goTo(toMonthIndex(shown().year, Number(currentTarget.value)))}>
-              <For each={monthsOf(shown().year)}>{month => <option value={month}>{nameOf(GREGORIAN_MONTHS[month - 1])}</option>}</For>
+            <select id="month-pick" value={picked().month} aria-label={t("month")} onChange={({ currentTarget }) => setTarget(toMonthIndex(picked().year, Number(currentTarget.value)))}>
+              <For each={monthsOf(picked().year).map(index => fromMonthIndex(index).month)}>{month => <option value={month}>{nameOf(GREGORIAN_MONTHS[month - 1])}</option>}</For>
             </select>
-            <select id="year-pick" value={shown().year} aria-label={t("year")} onChange={({ currentTarget }) => goToYear(Number(currentTarget.value))}>
+            <select id="year-pick" value={picked().year} aria-label={t("year")} onChange={({ currentTarget }) => goToYear(Number(currentTarget.value))}>
               <For each={years()}>{year => <option value={year}>{year}</option>}</For>
             </select>
           </span>
-          <button id="month-next" type="button" class="link forward" disabled={next() === undefined} onClick={() => goTo(next())}><span>{t("nextMonth")}</span></button>
+          <button id="month-next" type="button" class="link" disabled={next() === undefined} onClick={() => setTarget(next())}>
+            <span>{t("nextMonth")}</span>
+            <i class="icon forward" aria-hidden="true" />
+          </button>
         </div>
         <span class="print">
           <button id="month-print" type="button" class="link" onClick={printTable}>{t("print")}</button>
-          <LanguageSelect id="print-lang" names={PAGE_LANGUAGES} value={printLang()} label={t("printLanguage")} onPick={print => setPicked({ page: lang(), print })} />
+          <LanguageSelect id="print-lang" names={PAGE_LANGUAGES} value={printLang()} label={t("printLanguage")} onPick={setPrintLang} />
         </span>
         <p class="lead">
-          <strong id="month-name" class="print-only">{`${name(GREGORIAN_MONTHS[titled().month - 1])} ${titled().year}`}</strong>
+          <strong id="month-name" class="print-only">{title()}</strong>
           {" "}
           <span class="print-only">{table.data() ? name(table.data()!.city.names) : ""}</span>
           <span id="month-hijri">{table.data() ? nameHijri(table.data()!) : ""}</span>

@@ -25,7 +25,13 @@ export type TQuery<T> = {
 
   /**
    * @description
-   * Loads it again.
+   * Loads it again, what is there staying in the meantime.
+   */
+  reload: () => void;
+
+  /**
+   * @description
+   * Loads it again after a failure, which goes away in the meantime.
    */
   retry: () => void;
 };
@@ -36,17 +42,17 @@ export type TQuery<T> = {
  * then, and the responses that come after it changed again are ignored.
  *
  * @param source What it depends on, null for not to load anything.
- * @param load Loads it, from what it depends on.
+ * @param fetch Loads it, from what it depends on.
  * @returns What is loaded.
  */
-export function createQuery<S, T>(source: Accessor<TNullable<S>>, load: (source: S) => Promise<T>): TQuery<T> {
+export function createQuery<S, T>(source: Accessor<TNullable<S>>, fetch: (source: S) => Promise<T>): TQuery<T> {
   const [state, setState] = createSignal<{ data?: T; error?: Error }>({});
   const current = createMemo(source, { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
 
   let asked: TNullable<S> = null;
   let latest = 0;
 
-  const run = async (): Promise<void> => {
+  const load = async (): Promise<void> => {
     const attempt = ++latest;
 
     if (asked === null) {
@@ -55,23 +61,25 @@ export function createQuery<S, T>(source: Accessor<TNullable<S>>, load: (source:
       return;
     }
 
-    const [error, data] = await tryCatch(load(asked));
+    const [error, data] = await tryCatch(fetch(asked));
 
     if (attempt === latest) {
       setState(error ? { error } : { data: data as T });
     }
   };
 
-  // The failure goes away until the next attempt is over, which would go unnoticed otherwise.
+  const reload = (): void => void load();
+
+  // The next attempt would go unnoticed if the failure stayed until it is over.
   const retry = (): void => {
     setState({});
-    void run();
+    reload();
   };
 
   createEffect(current, (value) => {
     asked = value;
-    void run();
+    reload();
   });
 
-  return { data: () => state().data, error: () => state().error, retry };
+  return { data: () => state().data, error: () => state().error, reload, retry };
 }

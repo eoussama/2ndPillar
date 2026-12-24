@@ -28,9 +28,6 @@
   --smooth: cubic-bezier(.2, .7, .2, 1);
   --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, .991, .977 51%, .974 53.8%, .975 57.1%, .997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
 
-  /* Which way to move along the text: 1 to the right, -1 to the left. */
-  --dir: 1;
-
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M0 -11.3L3.3 -8H8V-3.3L11.3 0L8 3.3V8H3.3L0 11.3L-3.3 8H-8V3.3L-11.3 0L-8 -3.3V-8H-3.3Z'/%3E%3C/svg%3E");
   --heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21S3.4 15.6 1.8 11C.5 7.2 2.8 3.8 6.4 3.8c2.3 0 4.2 1.2 5.6 3.2 1.4-2 3.3-3.2 5.6-3.2 3.6 0 5.9 3.4 4.6 7.2C20.6 15.6 12 21 12 21z'/%3E%3C/svg%3E");
@@ -45,6 +42,7 @@
   --zellige: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cpath d='M40 0L51.7 11.7H68.3V28.3L80 40L68.3 51.7V68.3H51.7L40 80L28.3 68.3H11.7V51.7L0 40L11.7 28.3V11.7H28.3Z' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3C/svg%3E");
 }
 
+/* Which way to move along the text: 1 to the right, -1 to the left. */
 [dir="ltr"] { --dir: 1; }
 [dir="rtl"] { --dir: -1; }
 
@@ -69,7 +67,6 @@
 html, body { overflow-x: clip; }
 
 html {
-  accent-color: var(--green);
   caret-color: var(--green);
   scroll-behavior: smooth;
   scrollbar-color: color-mix(in srgb, var(--green) 45%, transparent) transparent;
@@ -94,13 +91,22 @@ body {
   padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
 }
 
-h1, h2, h3, p, ol, ul, pre { margin: 0; padding: 0; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
 h1, h2, h3 { font-weight: 400; }
 ol, ul { list-style: none; }
 small { font-size: .9375rem; }
-[hidden] { display: none !important; }
 
 /* #region Links and fields */
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
 
 a,
 .link {
@@ -108,14 +114,6 @@ a,
   text-decoration: underline var(--green) 2px;
   text-underline-offset: .22em;
   transition: color .2s, text-underline-offset .25s var(--smooth);
-}
-
-.link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  cursor: pointer;
 }
 
 a:hover,
@@ -131,8 +129,7 @@ a:hover,
 :is(a, .link):where(:focus-visible) { border-radius: 2px; }
 
 .icon,
-:is(.back, .forward)::before,
-.forward::after {
+#theme option::before {
   display: inline-block;
   flex: none;
   width: 1em;
@@ -143,6 +140,12 @@ a:hover,
 
 .heart { --icon: var(--heart); }
 :is(a, button):hover > .heart { animation: beat .9s ease-in-out infinite; }
+
+/* What goes back and forth. */
+.back { --way: 1; }
+.forward { --way: -1; }
+:is(.back, .forward) { --icon: var(--chevron); rotate: calc(90deg * var(--way) * var(--dir)); transition: translate .3s var(--smooth); }
+:enabled:hover > :is(.back, .forward) { translate: calc(-.2rem * var(--way) * var(--dir)) 0; }
 
 .button {
   display: inline-flex;
@@ -315,14 +318,7 @@ option {
     mask: var(--star) center / contain no-repeat;
   }
 
-  #theme option::before {
-    content: "";
-    width: 1em;
-    height: 1em;
-    background: currentcolor;
-    mask: var(--icon) center / contain no-repeat;
-  }
-
+  #theme option::before { content: ""; }
   #theme option[value="auto"] { --icon: var(--half); }
   #theme option[value="light"] { --icon: var(--sun); }
   #theme option[value="dark"] { --icon: var(--moon); }
@@ -427,31 +423,11 @@ input[type="search"]::-webkit-search-cancel-button {
 
 .stepper:is(:hover, :focus-within) { border-color: var(--green); }
 .stepper input { width: 3.6rem; height: 2.65rem; border: 0; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
-
-.stepper button {
-  width: 1.9rem;
-  height: 2.25rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--soft);
-  font-size: .85rem;
-  cursor: pointer;
-  transition: color .2s;
-}
+.stepper input:focus { box-shadow: none; }
+.stepper button { display: grid; place-content: center; width: 1.9rem; height: 2.25rem; color: var(--soft); font-size: .85rem; transition: color .2s; }
 
 .stepper button:hover { color: var(--green); }
 .stepper button:disabled { opacity: .3; cursor: default; }
-
-/* What goes back and forth. */
-.back::before { --icon: var(--chevron); content: ""; rotate: calc(90deg * var(--dir)); transition: translate .3s var(--smooth); }
-.stepper .forward::before { --icon: var(--chevron); content: ""; rotate: calc(-90deg * var(--dir)); transition: translate .3s var(--smooth); }
-.link.forward::after { --icon: var(--chevron); content: ""; rotate: calc(-90deg * var(--dir)); transition: translate .3s var(--smooth); }
-.link:is(.back, .forward) { display: inline-flex; align-items: center; gap: .4rem; }
-.link.back::before, .link.forward::after { width: .65em; height: .65em; }
-.link.forward::before { content: none; }
-.back:enabled:hover::before { translate: calc(-.2rem * var(--dir)) 0; }
-.link.forward:enabled:hover::after, .stepper .forward:enabled:hover::before { translate: calc(.2rem * var(--dir)) 0; }
 
 /* #endregion */
 
@@ -497,14 +473,14 @@ header {
 
 section { position: relative; }
 
-section:not(.hero) {
+.part {
   display: grid;
   grid-template-columns: var(--margin) minmax(0, 1fr);
   padding-block: 2.75rem;
 }
 
 /* Drawn once it is scrolled to. */
-section:not(.hero)::before {
+.part::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -514,7 +490,7 @@ section:not(.hero)::before {
   transition: scale 1.2s var(--smooth);
 }
 
-[dir="rtl"] section::before { transform-origin: right; }
+[dir="rtl"] .part::before { transform-origin: right; }
 
 h2 {
   color: var(--soft);
@@ -522,7 +498,7 @@ h2 {
   font-style: italic;
 }
 
-section:not(.hero) > h2::before {
+.part > h2::before {
   content: "";
   display: inline-block;
   width: .6em;
@@ -609,20 +585,6 @@ footer {
 
 h1 { font-size: 1.35rem; }
 
-h1 button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline var(--green) 2px;
-  text-underline-offset: .22em;
-  cursor: pointer;
-  transition: color .2s, text-underline-offset .25s var(--smooth);
-}
-
-h1 button:hover { color: var(--green); text-underline-offset: .36em; }
-
 .headline {
   margin-top: 1rem;
   font-size: clamp(2.75rem, 8.2vw, 5.75rem);
@@ -698,7 +660,7 @@ h1 button:hover { color: var(--green); text-underline-offset: .36em; }
 /* Where the time is on the path, wherever it is read from. */
 .now {
   position: absolute;
-  inset-block-start: calc(var(--y) * 33cqi);
+  inset-block-start: calc(var(--y) * 100cqi);
   inset-inline-start: calc(var(--at) * 100%);
   z-index: 1;
   width: 0;
@@ -766,7 +728,7 @@ h1 button:hover { color: var(--green); text-underline-offset: .36em; }
 @media (width > 48rem) {
   .times li {
     position: absolute;
-    inset-block-start: calc(var(--y) * 33cqi);
+    inset-block-start: calc(var(--y) * 100cqi);
     inset-inline-start: calc(var(--at) * 100%);
     display: grid;
     line-height: 1.25;
@@ -813,9 +775,6 @@ h1 button:hover { color: var(--green); text-underline-offset: .36em; }
   .times { margin-top: 1.75rem; }
   .orb { scale: .8; }
   .now::before { inset: -2.5rem; }
-
-  /* Only read out: without it, the time fits closer to the sun. */
-  .now-time span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
   .times li {
     display: grid;
@@ -877,6 +836,8 @@ h1 button:hover { color: var(--green); text-underline-offset: .36em; }
 .month-head .lead span { color: var(--soft); font-size: 1.125rem; }
 
 .turn { display: flex; align-items: center; gap: 1.5rem; }
+.turn .link { display: inline-flex; flex: none; align-items: center; gap: .4rem; }
+.turn .icon { width: .65em; height: .65em; }
 .pick { display: flex; gap: .75rem; font-size: 1.375rem; font-weight: 500; }
 .pick #month-pick { min-width: 9.5rem; }
 .pick #year-pick { min-width: 5.5rem; font-variant-numeric: lining-nums tabular-nums; }
@@ -1112,13 +1073,7 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 #city-list button {
   width: 100%;
   padding: .45rem 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
   line-height: 1.3;
-  text-align: start;
-  cursor: pointer;
   transition: color .15s, translate .25s var(--smooth);
 }
 
@@ -1131,7 +1086,7 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 
 /* The titles go above what they are about once the margin is too narrow for them. */
 @media (width <= 60rem) {
-  section:not(.hero) { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-block: 2.25rem; }
+  .part { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-block: 2.25rem; }
   .month-head { column-gap: 1rem; }
   .month-head .turn { flex-basis: 100%; }
   .month-head .lead { flex: 1 1 9rem; }
@@ -1148,16 +1103,14 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
   header { gap: .5rem; }
   .settings { gap: .5rem; }
   .settings .pill { padding: .5rem; }
-  .pill span { display: none; }
   .fields { column-gap: .75rem; }
   .fields #convert-month { min-width: 8rem; }
 
   /* The arrows alone say it, with the picked month between them. */
   .turn { justify-content: space-between; gap: .5rem; }
   .turn .link { padding: .75rem .5rem; }
-  .turn .link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .turn .link::before, .turn .link::after { width: 1.1rem; height: 1.1rem; }
-  .pick { gap: .5rem; font-size: 1.25rem; }
+  .turn .icon { width: 1.1rem; height: 1.1rem; }
+  .pick { flex-wrap: wrap; justify-content: center; gap: 0 .5rem; font-size: 1.25rem; }
   .pick #month-pick { min-width: 7rem; }
   .pick #year-pick { min-width: 4.5rem; }
   .card { padding: 1.75rem 1.5rem; }
@@ -1167,7 +1120,16 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
   table { font-size: clamp(.75rem, 3.7vw, 1rem); }
   thead th { font-size: .8em; letter-spacing: -.01em; }
   th, td { padding-inline: .08rem; }
-  .week-day { display: none; }
+
+  /* Only read out. */
+  .now-time span, .pill span, .turn .link span, .week-day {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* #region Motion */
@@ -1185,21 +1147,21 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 }
 
 /* Each part shows up as it is scrolled to. */
-section:not(.hero) > h2,
-section:not(.hero) > .content > *,
+.part > h2,
+.part > .content > *,
 footer > * { transition: opacity .8s var(--smooth), translate .9s var(--smooth); }
 
-section > .content > :nth-child(2) { transition-delay: .07s; }
-section > .content > :nth-child(3) { transition-delay: .14s; }
-section > .content > :nth-child(n + 4) { transition-delay: .21s; }
+.part > .content > :nth-child(2) { transition-delay: .07s; }
+.part > .content > :nth-child(3) { transition-delay: .14s; }
+.part > .content > :nth-child(n + 4) { transition-delay: .21s; }
 
 @media screen {
-  section:not(.hero, [data-seen])::before { scale: 0 1; }
-  section:not(.hero, [data-seen]) > h2 { opacity: 0; translate: calc(-1rem * var(--dir)) 0; }
-  section:not(.hero, [data-seen]) > h2::before { rotate: -180deg; scale: 0; }
-  section:not(.hero, [data-seen]) > .content > *, footer:not([data-seen]) > * { opacity: 0; translate: 0 1.75rem; }
-  section:not(.hero, [data-seen]) * { animation-play-state: paused; }
-  section:not([data-seen]) #needle { rotate: 0deg; }
+  .part:not([data-seen])::before { scale: 0 1; }
+  .part:not([data-seen]) > h2 { opacity: 0; translate: calc(-1rem * var(--dir)) 0; }
+  .part:not([data-seen]) > h2::before { rotate: -180deg; scale: 0; }
+  :is(.part:not([data-seen]) > .content, footer:not([data-seen])) > * { opacity: 0; translate: 0 1.75rem; }
+  .part:not([data-seen]) * { animation-play-state: paused; }
+  .part:not([data-seen]) #needle { rotate: 0deg; }
 }
 
 /* Another theme grows out of where it was picked. */
@@ -1239,7 +1201,7 @@ section > .content > :nth-child(n + 4) { transition-delay: .21s; }
   body { background: #fff; color: #000; }
   header, footer, main > section:not(#month), h2, .turn, .print { display: none !important; }
   #app { max-width: none; padding: 0; }
-  section:not(.hero) { display: block; padding: 0; border: 0; }
+  .part { display: block; padding: 0; }
   .print-only { display: inline; }
   p.print-only { display: block; }
   .print-only + span { margin-inline-start: 1rem; }

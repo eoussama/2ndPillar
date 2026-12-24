@@ -169,9 +169,9 @@ function Converter(props: { today: TTodayQuery }) {
               <For each={CALENDARS[from()].months} keyed={false}>{(month, index) => <option value={index + 1}>{nameOf(month())}</option>}</For>
             </select>
             <span class="stepper">
-              <button type="button" class="back" tabindex="-1" aria-hidden="true" disabled={current().year <= years()[0]} onClick={() => update({ year: current().year - 1 })} />
+              <button type="button" tabindex="-1" aria-hidden="true" disabled={current().year <= years()[0]} onClick={() => update({ year: current().year - 1 })}><i class="icon back" /></button>
               <input id="convert-year" type="number" inputmode="numeric" min={years()[0]} max={years()[1]} aria-label={t("year")} value={current().year} onChange={({ currentTarget }) => update({ year: Number(currentTarget.value) })} />
-              <button type="button" class="forward" tabindex="-1" aria-hidden="true" disabled={current().year >= years()[1]} onClick={() => update({ year: current().year + 1 })} />
+              <button type="button" tabindex="-1" aria-hidden="true" disabled={current().year >= years()[1]} onClick={() => update({ year: current().year + 1 })}><i class="icon forward" /></button>
             </span>
           </div>
         )}

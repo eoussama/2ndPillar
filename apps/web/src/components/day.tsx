@@ -54,11 +54,11 @@ export function Day(props: { today: TToday }) {
 
   const times = () => getDayTimes(props.today.day);
 
-  const hours = () => {
+  const hours = createMemo(() => {
     const { sunrise, prayers } = props.today.day;
 
     return { sunrise: toHours(sunrise), sunset: toHours(prayers.maghrib) };
-  };
+  });
 
   const x = (hour: number) => hour / 24 * WIDTH;
   const y = (hour: number) => HORIZON - getHeight(hour, hours().sunrise, hours().sunset) * (HORIZON - PEAK);
@@ -93,6 +93,10 @@ export function Day(props: { today: TToday }) {
 
   // What is under the path, down to the horizon.
   const light = (to: number) => `${path(hours().sunrise, Math.min(Math.max(to, hours().sunrise), hours().sunset))}V${HORIZON}Z`;
+
+  // Neither changes during the day, unlike what is drawn over them.
+  const wholePath = createMemo(() => path(0, 24));
+  const wholeLight = createMemo(() => light(24));
 
   const nextId = (): TNullable<string> => {
     const { next, day } = props.today;
@@ -144,8 +148,6 @@ export function Day(props: { today: TToday }) {
 
   // Once it is on the page, then with the fonts or in another language.
   onSettled(() => {
-    setResized(count => count + 1);
-
     const observer = new ResizeObserver(() => setResized(count => count + 1));
 
     observer.observe(day);
@@ -187,10 +189,10 @@ export function Day(props: { today: TToday }) {
             )}
           </For>
         </g>
-        <path class="light" d={light(24)} />
+        <path class="light" d={wholeLight()} />
         <path class="light lit" d={light(hour())} />
         <path class="horizon" d={`M0 ${HORIZON}H${WIDTH}`} />
-        <path class="ahead" d={path(0, 24)} />
+        <path class="ahead" d={wholePath()} />
         <path class="gone" d={path(0, hour())} />
       </svg>
 
@@ -199,7 +201,7 @@ export function Day(props: { today: TToday }) {
           {entry => (
             <li
               class={[entry().id, { next: entry().id === nextId(), passed: toHours(entry().time) < hour() }]}
-              style={{ "--at": toHours(entry().time) / 24, "--y": y(toHours(entry().time)) / HEIGHT }}
+              style={{ "--at": toHours(entry().time) / 24, "--y": y(toHours(entry().time)) / WIDTH }}
             >
               <Show when={entry().id === nextId()} fallback={<i class="dot" />}><Star /></Show>
               <span>{nameOf(entry().name)}</span>
@@ -213,7 +215,7 @@ export function Day(props: { today: TToday }) {
       <div
         id="now"
         class={["now", { settled: intro() === 1 }]}
-        style={{ "--at": hour() / 24, "--y": y(hour()) / HEIGHT }}
+        style={{ "--at": hour() / 24, "--y": y(hour()) / WIDTH }}
       >
         <svg class="orb" viewBox="-24 -24 48 48" aria-hidden="true">
           <Show when={isUp()} fallback={<path class="moon" d="M5.5 -10.5A11.5 11.5 0 1 0 5.5 10.5A9 9 0 1 1 5.5 -10.5Z" />}>

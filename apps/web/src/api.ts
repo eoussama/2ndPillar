@@ -1,4 +1,4 @@
-import type { Calendar, TCity, TDayTimings, TEvent, TNextPrayer, TQibla, TResponse, TTarikh, TTimingMonth, TTimingTable } from "@2ndpillar/core";
+import type { Calendar, TCity, TDateParts, TDayTimings, TEvent, TNextPrayer, TQibla, TResponse, TTarikh, TTimingMonth, TTimingTable } from "@2ndpillar/core";
 import { API_URL } from "./config";
 import { getUrl } from "./url";
 
@@ -64,7 +64,7 @@ export const api = {
   cities: async () => request<TCity[]>("timings/cities"),
   today: async (city: number) => request<TDayTimings>("timings", { city }),
   next: async (city: number) => request<TNextPrayer>("timings/next", { city }),
-  month: async (city: number, year?: number, month?: number) => request<TTimingTable>("timings/month", { city, year, month }),
+  month: async (city: number, date?: Pick<TDateParts, "year" | "month">) => request<TTimingTable>("timings/month", { city, ...date }),
   months: async () => request<TTimingMonth[]>("timings/months"),
   events: async (year?: number) => request<TEvent[]>("date/events", { year }),
   convert: async (date: string, from: Calendar) => request<TTarikh>("date/convert", { date, from }),
