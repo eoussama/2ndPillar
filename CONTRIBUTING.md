@@ -70,16 +70,20 @@ The tests are next to what they test, in `*.spec.ts` files. `pnpm nx test api` o
 
 ### Releasing
 
-Push a tag that starts with `v`, once `main` is ready:
+Merge `develop` into `main` with a pull request, wait for the CI, then push a tag that starts with `v`. The release takes its version from it:
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git switch main
+git pull
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src/assets/history.db), for a new server not to miss the ones that were taken down before it started. It is [kept up to date](#updating-the-history) by a pull request: merge it before you push the tag.
 
-The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v0.1.0-rc.1` replaces neither the website nor the `latest` image.
+The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v0.2.0-rc.1` replaces neither the website nor the `latest` image.
+
+The website is updated by then, but not the servers that run the API: [update them](README.md#updating-it) once the workflow is over.
 
 It needs GitHub Pages to be published from GitHub Actions and the `github-pages` environment to accept tags. The website it publishes calls the API on `https://2ndpillar-api.ouss.es`, which has to be up. To use another address, set the `API_URL` variable of the repository, under "Secrets and variables" then "Actions" in its settings. `SITE_URL` does the same for the address of the website, which its sitemap and its pages give to search engines and to whatever shows a preview of its links.
 
