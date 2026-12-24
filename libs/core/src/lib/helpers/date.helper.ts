@@ -122,10 +122,9 @@ export function parseGregorianDate(value: string): TNullable<number> {
   }
 
   const epochDay = toEpochDay(parts.year, parts.month, parts.day);
-  const check = fromEpochDay(epochDay);
-  const exists = check.year === parts.year && check.month === parts.month && check.day === parts.day;
 
-  return exists ? epochDay : null;
+  // A date that does not exist ends up being another one.
+  return formatDate(fromEpochDay(epochDay)) === value ? epochDay : null;
 }
 
 /**

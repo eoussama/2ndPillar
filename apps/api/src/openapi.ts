@@ -20,7 +20,10 @@ import { getDocsDocument, getDocsPage, setupApp } from "./core";
  * @returns A promise that resolves once the files are written.
  */
 async function generate(): Promise<void> {
-  const { values: { out } } = parseArgs({ options: { out: { type: "string", default: "dist/docs" } } });
+  const { values: { out } } = parseArgs({
+    args: process.argv.slice(2),
+    options: { out: { type: "string", default: "dist/docs" } },
+  });
   const server = process.env.VITE_API_URL || undefined;
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ["error", "warn"] });
 

@@ -1,3 +1,5 @@
+import type { TNextPrayer } from "@2ndpillar/core";
+import type { TDeadlines } from "../state/deadlines";
 import type { TTodayQuery } from "../state/today";
 import { Show } from "solid-js";
 import { now } from "../state/clock";
@@ -17,11 +19,8 @@ import { Loaded } from "./ui";
  * @returns The first part of the page.
  */
 export function Hero(props: { today: TTodayQuery }) {
-  const left = () => {
-    const prayer = props.today.data()?.deadlines.prayer;
-
-    return prayer ? duration((prayer - now()) / 1_000) : "";
-  };
+  const left = ({ next, deadlines }: { next: TNextPrayer; deadlines: TDeadlines }) =>
+    duration(next.timestamp - (now() + deadlines.drift) / 1_000);
 
   return (
     <section id="today" class="hero">
@@ -35,7 +34,7 @@ export function Hero(props: { today: TTodayQuery }) {
                 <p class="headline" role="timer">
                   <strong>{nameOf(next().name)}</strong>
                   {" "}
-                  <Show when={left()} keyed>{time => <span>{t("timeLeft", { time })}</span>}</Show>
+                  <Show when={left({ ...today(), next: next() })} keyed>{time => <span>{t("timeLeft", { time })}</span>}</Show>
                 </p>
               )}
             </Show>

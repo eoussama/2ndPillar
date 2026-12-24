@@ -110,14 +110,8 @@ function Converter(props: { today: TTodayQuery }) {
     return error instanceof RequestError && error.status === 400;
   };
 
-  const update = (changes: Partial<TDateParts>) => {
-    const current = parts();
-
-    if (current) {
-      const changed = { ...current, ...changes };
-
-      setEntered({ date: { ...changed, day: Math.min(changed.day, countDays(from(), changed)) }, from: from() });
-    }
+  const update = (date: TDateParts) => {
+    setEntered({ date: { ...date, day: Math.min(date.day, countDays(from(), date)) }, from: from() });
   };
 
   // Picking the other calendar goes on with the same date, unless it could not be converted, which
@@ -132,12 +126,7 @@ function Converter(props: { today: TTodayQuery }) {
     }
   });
 
-  const days = () => {
-    const current = parts();
-
-    return Array.from({ length: current ? countDays(from(), current) : 0 }, (_, index) => index + 1);
-  };
-
+  const daysOf = (date: TDateParts) => Array.from({ length: countDays(from(), date) }, (_, index) => index + 1);
   const years = () => CALENDARS[from()].years;
 
   const result = () => {
@@ -164,16 +153,16 @@ function Converter(props: { today: TTodayQuery }) {
       <Show when={parts()}>
         {current => (
           <div class="fields">
-            <select id="convert-day" class="grid" value={current().day} aria-label={t("day")} onChange={({ currentTarget }) => update({ day: Number(currentTarget.value) })}>
-              <For each={days()}>{day => <option value={day}>{day}</option>}</For>
+            <select id="convert-day" class="grid" value={current().day} aria-label={t("day")} onChange={({ currentTarget }) => update({ ...current(), day: Number(currentTarget.value) })}>
+              <For each={daysOf(current())}>{day => <option value={day}>{day}</option>}</For>
             </select>
-            <select id="convert-month" value={current().month} aria-label={t("month")} onChange={({ currentTarget }) => update({ month: Number(currentTarget.value) })}>
+            <select id="convert-month" value={current().month} aria-label={t("month")} onChange={({ currentTarget }) => update({ ...current(), month: Number(currentTarget.value) })}>
               <For each={CALENDARS[from()].months} keyed={false}>{(month, index) => <option value={index + 1}>{nameOf(month())}</option>}</For>
             </select>
             <span class="stepper">
-              <button type="button" tabindex="-1" aria-hidden="true" disabled={current().year <= years()[0]} onClick={() => update({ year: current().year - 1 })}><i class="icon back" /></button>
-              <input id="convert-year" type="number" inputmode="numeric" min={years()[0]} max={years()[1]} aria-label={t("year")} value={current().year} onChange={({ currentTarget }) => update({ year: Number(currentTarget.value) })} />
-              <button type="button" tabindex="-1" aria-hidden="true" disabled={current().year >= years()[1]} onClick={() => update({ year: current().year + 1 })}><i class="icon forward" /></button>
+              <button type="button" tabindex="-1" aria-hidden="true" disabled={current().year <= years()[0]} onClick={() => update({ ...current(), year: current().year - 1 })}><i class="icon back" /></button>
+              <input id="convert-year" type="number" inputmode="numeric" min={years()[0]} max={years()[1]} aria-label={t("year")} value={current().year} onChange={({ currentTarget }) => update({ ...current(), year: Number(currentTarget.value) })} />
+              <button type="button" tabindex="-1" aria-hidden="true" disabled={current().year >= years()[1]} onClick={() => update({ ...current(), year: current().year + 1 })}><i class="icon forward" /></button>
             </span>
           </div>
         )}

@@ -16,7 +16,7 @@ import { parseGregorianDate } from "@2ndpillar/core";
 export function parseHijri(source: string): THijriAnchor[] {
   const code = (source ?? "")
     .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\/\/.*$/gm, "");
+    .replace(/\/\/.*/g, "");
 
   const anchors: THijriAnchor[] = [];
 

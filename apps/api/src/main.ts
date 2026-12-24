@@ -19,7 +19,8 @@ async function bootstrap(): Promise<void> {
   catch (error) {
     Logger.error(`Redis is needed to start, set REDIS_URL to reach it: ${toError(error).message}`, "Bootstrap");
     await app.close();
-    process.exit(1);
+
+    return process.exit(1);
   }
 
   setupApp(app);

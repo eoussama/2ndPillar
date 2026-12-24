@@ -1,4 +1,4 @@
-import type { TTimingTable } from "@2ndpillar/core";
+import type { TPrayerTimes, TTimingTable } from "@2ndpillar/core";
 import type { TTodayQuery } from "../state/today";
 import { HABOUS_REACH } from "@2ndpillar/adhan";
 import { DAY_TIMES, formatDate, FRIDAY, fromEpochDay, fromMonthIndex, getDayTimes, getToday, GREGORIAN_MONTHS, parseTimezone, PRAYER_NAMES, toMonthIndex } from "@2ndpillar/core";
@@ -99,13 +99,13 @@ export function Month(props: { today: TTodayQuery }) {
   const next = () => months().find(index => index > shown());
 
   // The current date according to the API, as the clock of the device may be off.
-  const current = () => props.today.data()?.day.date.gregorian.date
-    ?? formatDate(fromEpochDay(getToday(parseTimezone(table.data()?.timezone ?? "") ?? 0)));
+  const isToday = ({ date }: TPrayerTimes, { timezone }: TTimingTable) =>
+    date.gregorian.date === (props.today.data()?.day.date.gregorian.date ?? formatDate(fromEpochDay(getToday(parseTimezone(timezone) ?? 0))));
 
   const nameHijri = ({ days }: TTimingTable) => {
     const names = [days[0], days.at(-1)].map(day => day && `${name(day.date.hijri.month.name)} ${day.date.hijri.year}`);
 
-    return [...new Set(names)].filter(Boolean).join(" – ");
+    return [...new Set(names)].join(" – ");
   };
 
   // The same month of another year, or the closest one that year has.
@@ -162,8 +162,8 @@ export function Month(props: { today: TTodayQuery }) {
               <tbody>
                 <For each={data().days} keyed={day => day.date.gregorian.date}>
                   {(day, index) => (
-                    <tr style={{ "--i": index() }} class={{ today: day().date.gregorian.date === current(), friday: day().date.gregorian.day.weekDay === FRIDAY }}>
-                      <th scope="row" aria-current={day().date.gregorian.date === current() ? "date" : undefined}>
+                    <tr style={{ "--i": index() }} class={{ today: isToday(day(), data()), friday: day().date.gregorian.day.weekDay === FRIDAY }}>
+                      <th scope="row" aria-current={isToday(day(), data()) ? "date" : undefined}>
                         <span class="week-day">{name(day().date.gregorian.day.name)}</span>
                         {` ${day().date.gregorian.day.monthDay}`}
                       </th>

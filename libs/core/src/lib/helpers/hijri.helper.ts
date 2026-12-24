@@ -137,7 +137,7 @@ export function calculatedFromEpochDay(epochDay: number): TDateParts {
     const read = (type: string) => parseInt(parts.find(part => part.type === type)?.value ?? "", 10);
     const date = { year: read("year"), month: read("month"), day: read("day") };
 
-    if (Number.isInteger(date.year) && Number.isInteger(date.month) && Number.isInteger(date.day)) {
+    if (Object.values(date).every(Number.isInteger)) {
       return date;
     }
   }
@@ -160,17 +160,11 @@ export function calculatedMonthStart(index: number): number {
     return cached;
   }
 
+  // The calculated calendar never drifts from the civil one by more than a few days: the middle
+  // of a month is the same month in both, and tells when it started.
   const { year, month } = fromMonthIndex(index);
-  const civil = civilToEpochDay(year, month, 1);
-
-  // The calculated calendar never drifts from the civil one by more than a few days.
-  const offset = [0, -1, 1, -2, 2, -3, 3].find((candidate) => {
-    const date = calculatedFromEpochDay(civil + candidate);
-
-    return date.year === year && date.month === month && date.day === 1;
-  });
-
-  const start = civil + (offset ?? 0);
+  const middle = civilToEpochDay(year, month, 15);
+  const start = middle - calculatedFromEpochDay(middle).day + 1;
 
   starts.set(index, start);
 

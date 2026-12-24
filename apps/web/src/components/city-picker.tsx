@@ -30,10 +30,12 @@ export function CityPicker(props: { name?: TTranslation }) {
   // Hundreds of cities are not worth loading before they are asked for.
   const cities = createQuery(() => isAsked() || null, async () => api.cities());
 
+  const known = () => cities.data() ?? [];
+
   const found = createMemo(() => {
     const collator = new Intl.Collator(lang());
 
-    return searchCities(cities.data() ?? [], search()).sort((a, b) => collator.compare(nameOf(a.names), nameOf(b.names)));
+    return searchCities(known(), search()).sort((a, b) => collator.compare(nameOf(a.names), nameOf(b.names)));
   });
 
   const parts = () => t("titleIn").split("{city}");
@@ -71,7 +73,7 @@ export function CityPicker(props: { name?: TTranslation }) {
     }
 
     navigator.geolocation.getCurrentPosition(({ coords }) => {
-      const [nearest] = sortCitiesByDistance(cities.data() ?? [], coords);
+      const [nearest] = sortCitiesByDistance(known(), coords);
 
       if (!nearest) {
         fail();

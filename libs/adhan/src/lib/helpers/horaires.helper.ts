@@ -31,7 +31,7 @@ export function getHorairesPath(year: number, month: number): string {
  * @throws {HabousParseError} When the content does not have the expected shape.
  */
 export function parseHoraires(source: string): THabousMonth {
-  const match = /\.push\(\s*(\{[\s\S]*\})\s*\)\s*(?:;\s*)?$/.exec((source ?? "").trim());
+  const match = /\.push\(\s*(\{[\s\S]*\})\s*\)\s*(?:;\s*)?$/.exec(source ?? "");
 
   if (!match) {
     throw new HabousParseError("No month found");
@@ -142,5 +142,5 @@ function parseCity(city: unknown, fields: Array<{ index: number; field: keyof TH
  * @returns Whether it is one.
  */
 function isInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value);
+  return Number.isInteger(value);
 }

@@ -12,9 +12,10 @@ import { SECONDS_PER_DAY } from "./date.helper";
  * @returns The offset in minutes, null when it is not a time zone.
  */
 export function parseTimezone(timezone: string): TNullable<number> {
-  const match = /^(?:GMT|UTC|Z)?\s*(?:([+-])\s*(\d{1,2})(?::?([0-5]\d))?)?$/i.exec(timezone.trim());
+  const value = timezone.trim();
+  const match = /^(?:GMT|UTC|Z)?\s*(?:([+-])\s*(\d{1,2})(?::?([0-5]\d))?)?$/i.exec(value);
 
-  if (!match || timezone.trim() === "") {
+  if (!match || value === "") {
     return null;
   }
 
