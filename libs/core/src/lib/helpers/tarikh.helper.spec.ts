@@ -1,7 +1,7 @@
 import { Language } from "../enums";
 import { HijriCalendar } from "../hijri-calendar";
 import { toEpochDay } from "./date.helper";
-import { formatTarikh, getCalendarMonth, getCalendarYear, getEvents, toGregorianMonth, toHijriMonth, toTarikh } from "./tarikh.helper";
+import { formatTarikh, getCalendarMonth, getCalendarYear, getEvents, getFastingDays, toGregorianMonth, toHijriMonth, toTarikh } from "./tarikh.helper";
 
 
 
@@ -63,6 +63,44 @@ describe("tarikh helper", () => {
       expect(isra?.daysLeft).toEqual(14);
       expect(isra?.name).toMatchObject({ ar: expect.any(String), en: expect.stringMatching(/Isra/) });
       expect(newYear?.daysLeft).toBeLessThan(0);
+    });
+  });
+
+  describe("getFastingDays", () => {
+    const days = getFastingDays(calendar, 1448);
+    const find = (hijri: string) => days.find(({ date }) => date.hijri.date === hijri);
+
+    it("should list the Mondays, the Thursdays and the white days, in order", () => {
+      const timestamps = days.map(({ date }) => date.timestamp);
+
+      expect(timestamps).toEqual([...new Set(timestamps)].sort((a, b) => a - b));
+      expect(days.every(({ date, reasons }) => {
+        const { monthDay, weekDay } = date.hijri.day;
+        const expected = [[13, 14, 15].includes(monthDay) && "white", weekDay === 1 && "monday", weekDay === 4 && "thursday"].filter(Boolean);
+
+        return reasons.length > 0 && JSON.stringify(reasons) === JSON.stringify(expected);
+      })).toBe(true);
+
+      // Wednesday to Friday, December 23 to 25.
+      expect(["1448-07-12", "1448-07-13", "1448-07-14", "1448-07-15", "1448-07-16"].map(date => find(date)?.reasons))
+        .toEqual([undefined, ["white"], ["white", "thursday"], ["white"], undefined]);
+      expect(find("1448-07-18")).toMatchObject({ date: { gregorian: { date: "2026-12-28" } }, reasons: ["monday"] });
+    });
+
+    it("should go from the first day of the year to the last", () => {
+      const all = [1447, 1448, 1449].flatMap(year => getFastingDays(calendar, year).map(({ date }) => date.timestamp));
+
+      expect(all).toEqual([...new Set(all)].sort((a, b) => a - b));
+      expect(days[0].date.hijri.year).toEqual(1448);
+      expect(days.at(-1)?.date.hijri).toMatchObject({ year: 1448, month: { number: 12 } });
+      expect(days.filter(({ reasons }) => reasons.includes("white")).length).toEqual(11 * 3 - 1);
+    });
+
+    it("should leave out Ramadan, both Eids and the days that follow the second one", () => {
+      const years = Array.from({ length: 60 }, (_, index) => getFastingDays(calendar, 1430 + index)).flat().map(({ date }) => date.hijri.date.slice(5));
+
+      expect(years.filter(date => /^(?:09-\d\d|10-01|12-1[0-3])$/.test(date))).toEqual([]);
+      expect(years).toEqual(expect.arrayContaining(["08-29", "10-02", "12-09", "12-14", "12-15"]));
     });
   });
 

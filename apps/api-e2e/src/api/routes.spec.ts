@@ -213,6 +213,15 @@ describe("calendar feeds", () => {
     expect(events.every(event => "DTSTART;VALUE=DATE" in event)).toBe(true);
   });
 
+  it("should publish the days to fast", async () => {
+    const response = await request("/api/v1/ical/fasting.ics?lang=en");
+    const events = readEvents(await response.text());
+
+    expect(response.headers.get("content-type")).toEqual("text/calendar; charset=utf-8");
+    expect(new Set(events.map(({ SUMMARY }) => SUMMARY))).toEqual(new Set(["Monday fast", "Thursday fast", "Fast of the white days"]));
+    expect(events.every(event => "DTSTART;VALUE=DATE" in event)).toBe(true);
+  });
+
   it("should refuse what it cannot publish", async () => {
     expect(await getError("/ical/timings.ics?alarm=61")).toMatchObject({ status: 400 });
     expect(await getError("/ical/timings.ics?prayers=witr")).toMatchObject({ status: 400 });

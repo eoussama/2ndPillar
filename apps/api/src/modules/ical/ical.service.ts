@@ -1,12 +1,14 @@
-import type { TCity, TEvent, TPrayerTimes, TTimingTable, TTranslation } from "@2ndpillar/core";
+import type { TCity, TEvent, TFastingDay, TPrayerTimes, TTarikh, TTimingTable, TTranslation } from "@2ndpillar/core";
 import type { ICalCalendar } from "ical-generator";
 import type { TimingsFeedQueryDto } from "./dto";
 import {
   addMonths,
+  FASTING_NAMES,
   formatTarikh,
   fromEpochDay,
   getDayTimes,
   getEvents,
+  getFastingDays,
   HijriCalendar,
   Language,
   PRAYERS,
@@ -40,6 +42,7 @@ const PRAYER_DURATION = 15 * 60;
 const NAMES = {
   timings: { ar: "مواقيت الصلاة", en: "Prayer times", es: "Horarios de oración", fr: "Horaires de prière" },
   events: { ar: "المناسبات الإسلامية", en: "Islamic dates", es: "Fechas islámicas", fr: "Dates islamiques" },
+  fasting: { ar: "أيام الصيام", en: "Fasting days", es: "Días de ayuno", fr: "Jours de jeûne" },
 } satisfies Record<string, TTranslation>;
 
 /**
@@ -119,18 +122,47 @@ export class IcalService {
    * @returns The content of the calendar.
    */
   async getEvents(lang: Language): Promise<string> {
-    const hijri = await this.dateService.getCalendar();
-    const today = this.dateService.getToday();
-    const { year } = hijri.toHijri(today);
+    const { hijri, today, years } = await this.getYears();
     const calendar = this.createCalendar(NAMES.events[lang], lang);
 
-    for (const candidate of [year, year + 1].filter(HijriCalendar.isSupported)) {
-      for (const event of getEvents(hijri, candidate, today)) {
-        this.addEvent(calendar, event, lang);
-      }
+    for (const event of years.flatMap(year => getEvents(hijri, year, today))) {
+      this.addEvent(calendar, event, lang);
     }
 
     return calendar.toString();
+  }
+
+  /**
+   * @description
+   * Gets the calendar of the days it is recommended to fast,
+   * for the current Hijri year and for the following one.
+   *
+   * @param lang The language of the calendar.
+   * @returns The content of the calendar.
+   */
+  async getFasting(lang: Language): Promise<string> {
+    const { hijri, years } = await this.getYears();
+    const calendar = this.createCalendar(NAMES.fasting[lang], lang);
+
+    for (const day of years.flatMap(year => getFastingDays(hijri, year))) {
+      this.addFastingDay(calendar, day, lang);
+    }
+
+    return calendar.toString();
+  }
+
+  /**
+   * @description
+   * Gets the Hijri years a calendar is about, which are the current one and the following one.
+   *
+   * @returns The years that can be calculated, along with the Hijri calendar and the current date.
+   */
+  private async getYears(): Promise<{ hijri: HijriCalendar; today: number; years: number[] }> {
+    const hijri = await this.dateService.getCalendar();
+    const today = this.dateService.getToday();
+    const { year } = hijri.toHijri(today);
+
+    return { hijri, today, years: [year, year + 1].filter(HijriCalendar.isSupported) };
   }
 
   /**
@@ -234,18 +266,63 @@ export class IcalService {
    * @param lang The language of the calendar.
    */
   private addEvent(calendar: ICalCalendar, event: TEvent, lang: Language): void {
-    const { hijri, timestamp, estimated } = event.date;
-    const date = formatTarikh(hijri, lang);
+    const { hijri, estimated } = event.date;
+
+    this.addWholeDay(calendar, event.date, {
+      id: `${hijri.year}-${event.id}`,
+      summary: event.name[lang],
+      description: [formatTarikh(hijri, lang), ...(estimated ? [ESTIMATED[lang]] : [])],
+      estimated,
+    });
+  }
+
+  /**
+   * @description
+   * Adds a day it is recommended to fast to a calendar.
+   *
+   * @param calendar The calendar.
+   * @param day The day.
+   * @param lang The language of the calendar.
+   */
+  private addFastingDay(calendar: ICalCalendar, day: TFastingDay, lang: Language): void {
+    const { hijri, gregorian, estimated } = day.date;
+    const [name, ...others] = day.reasons.map(reason => FASTING_NAMES[reason][lang]);
+
+    // The white days move along with the month once it is announced, the others don't.
+    const isMoving = day.reasons.includes("white");
+
+    this.addWholeDay(calendar, day.date, {
+      id: `fasting-${isMoving ? hijri.date : gregorian.date}`,
+      summary: name,
+      description: [...others, formatTarikh(hijri, lang), ...(isMoving && estimated ? [ESTIMATED[lang]] : [])],
+      estimated: isMoving && estimated,
+    });
+  }
+
+  /**
+   * @description
+   * Adds something that lasts all day to a calendar.
+   *
+   * @param calendar The calendar.
+   * @param date The date.
+   * @param event What there is on that day.
+   * @param event.id What tells it apart from the others.
+   * @param event.summary Its name.
+   * @param event.description What there is to say about it, line by line.
+   * @param event.estimated Whether it may move.
+   */
+  private addWholeDay(calendar: ICalCalendar, date: TTarikh, event: { id: string; summary: string; description: string[]; estimated: boolean }): void {
+    const { timestamp } = date;
 
     calendar.createEvent({
-      id: `${hijri.year}-${event.id}@2ndpillar`,
+      id: `${event.id}@2ndpillar`,
       stamp: this.getStamp(timestamp),
       start: new Date(timestamp * 1000),
       end: new Date((timestamp + SECONDS_PER_DAY) * 1000),
       allDay: true,
-      summary: event.name[lang],
-      description: estimated ? `${date}\n${ESTIMATED[lang]}` : date,
-      status: estimated ? ICalEventStatus.TENTATIVE : ICalEventStatus.CONFIRMED,
+      summary: event.summary,
+      description: event.description.join("\n"),
+      status: event.estimated ? ICalEventStatus.TENTATIVE : ICalEventStatus.CONFIRMED,
       transparency: ICalEventTransparency.TRANSPARENT,
     });
   }

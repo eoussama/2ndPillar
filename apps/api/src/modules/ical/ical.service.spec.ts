@@ -143,6 +143,38 @@ describe("icalService", () => {
     });
   });
 
+  describe("getFasting", () => {
+    it("should list the days of two years to fast, once each", async () => {
+      const events = eventsOf(await service.getFasting(Language.English));
+      const ids = events.map(event => event.uid);
+
+      expect(new Set(ids).size).toEqual(ids.length);
+      expect(events.length).toBeGreaterThan(200);
+      expect(events.every(event => event.startDate.isDate && event.duration.toSeconds() === 86400)).toBe(true);
+      expect(new Set(events.map(event => event.summary))).toEqual(new Set(["Monday fast", "Thursday fast", "Fast of the white days"]));
+    });
+
+    it("should only move the days that depend on the moon", async () => {
+      const components = parse(await service.getFasting(Language.French)).getAllSubcomponents("vevent");
+
+      const read = (id: string) => {
+        const event = components.find(event => event.getFirstPropertyValue("uid") === `fasting-${id}@2ndpillar`);
+
+        return ["dtstart", "summary", "description", "status"].map(name => event?.getFirstPropertyValue(name)?.toString());
+      };
+
+      expect(read("1448-07-14")).toEqual(["2026-12-24", "Jeûne des jours blancs", "Jeûne du jeudi\n14 rajab 1448", "CONFIRMED"]);
+      expect(read("2026-12-24")).toEqual([undefined, undefined, undefined, undefined]);
+      expect(read("2026-12-28")).toEqual(["2026-12-28", "Jeûne du lundi", "18 rajab 1448", "CONFIRMED"]);
+
+      const [, , description, status] = read("1449-01-13");
+
+      expect(description).toMatch(/13 mouharram 1449\nDate calculée/);
+      expect(status).toEqual("TENTATIVE");
+      expect(components.filter(event => event.getFirstPropertyValue("status") === "TENTATIVE").every(event => event.getFirstPropertyValue("summary") === "Jeûne des jours blancs")).toBe(true);
+    });
+  });
+
   describe("getEvents", () => {
     it("should list the notable dates of two years as whole days", async () => {
       const events = eventsOf(await service.getEvents(Language.English));

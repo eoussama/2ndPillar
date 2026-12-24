@@ -873,6 +873,7 @@ details .options { padding-block: .75rem .25rem; }
 }
 
 .links { max-width: 44rem; margin-top: 1.75rem; }
+.links + .links { margin-top: .75rem; }
 
 /* #endregion */
 

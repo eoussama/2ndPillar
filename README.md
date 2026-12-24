@@ -92,7 +92,12 @@ https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=14&lang=en&alarm=10
 | `prayers` | Prayers to include, among `fajr`, `dhuhr`, `asr`, `maghrib` and `isha`. A number after one replaces `alarm` for it: `fajr:30,maghrib` | All of them |
 | `sunrise` | Whether to include the sunrise | `false` |
 
-`/api/v1/ical/events.ics?lang=en` is the calendar of Ramadan, the Eids and the other notable dates.
+Two other calendars only take a `lang`:
+
+* **`/api/v1/ical/events.ics`** has Ramadan, the Eids and the other notable dates.
+* **`/api/v1/ical/fasting.ics`** has the days it is recommended to fast: the Mondays, the Thursdays, and the 13th, the 14th and the 15th of each Hijri month. It leaves out Ramadan, both Eids and the three days that follow Eid al-Adha.
+
+To add a calendar to your devices:
 
 * **iPhone, iPad and Mac**: replace `https://` with `webcal://` and open the link. To keep the reminders, leave "Remove Alarms" off, or uncheck "Remove: Alerts" on a Mac.
 * **Android**: open [Google Calendar](https://calendar.google.com/calendar/r/settings/addbyurl) on a computer, paste the link under "From URL", then turn the calendar on in the settings of the app. Google refreshes it about once a day and ignores the reminders of a feed: set them for the calendar in the app.
@@ -113,6 +118,7 @@ https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=14&lang=en&alarm=10
 | `/api/v1/qibla` | Direction of the Kaaba, from a city or from a position |
 | `/api/v1/ical/timings.ics` | Calendar feed of the prayer times |
 | `/api/v1/ical/events.ics` | Calendar feed of the notable dates |
+| `/api/v1/ical/fasting.ics` | Calendar feed of the days to fast |
 | `/healthz` | Health check |
 
 Every address can send 120 requests per minute to each route, and up to 20 of them within a second. Calendar feeds have a higher limit of their own. Responses say how long they can be reused through `Cache-Control`.

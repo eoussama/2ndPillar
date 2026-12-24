@@ -5,12 +5,14 @@ import type {
   TCalendarYear,
   TDateParts,
   TEvent,
+  TFastingDay,
   TMonth,
   TTarikh,
   TTarikhDetail,
   TTranslation,
 } from "../types";
-import { EVENTS, GREGORIAN_MONTHS, HIJRI_MONTHS, WEEK_DAYS } from "../consts";
+import { isDefined } from "@eoussama/core";
+import { EVENTS, FASTING_WEEK_DAYS, GREGORIAN_MONTHS, HIJRI_MONTHS, NO_FASTING, WEEK_DAYS, WHITE_DAYS } from "../consts";
 import { Language } from "../enums";
 
 import { formatDate, fromEpochDay, getWeekDay, SECONDS_PER_DAY } from "./date.helper";
@@ -112,6 +114,33 @@ export function getEvents(calendar: HijriCalendar, year: number, today: number):
       date: toTarikh(calendar, epochDay),
       daysLeft: epochDay - today,
     };
+  });
+}
+
+/**
+ * @description
+ * Gets the days of a Hijri year it is recommended to fast, in chronological order.
+ *
+ * @param calendar The Hijri calendar.
+ * @param year The Hijri year.
+ * @returns The days, without the ones it is an obligation to fast, nor the ones it is forbidden to.
+ */
+export function getFastingDays(calendar: HijriCalendar, year: number): TFastingDay[] {
+  const start = calendar.getMonthStart(year, 1);
+  const { length } = getCalendarYear(calendar, year);
+
+  const isWithin = (day: number, { first, last }: { first: number; last: number }) => day >= first && day <= last;
+
+  return Array.from({ length }, (_, index) => toTarikh(calendar, start + index)).flatMap((date) => {
+    const { day: { monthDay, weekDay }, month } = date.hijri;
+
+    if (NO_FASTING.some(period => period.month === month.number && isWithin(monthDay, period))) {
+      return [];
+    }
+
+    const reasons = [isWithin(monthDay, WHITE_DAYS) ? "white" as const : undefined, FASTING_WEEK_DAYS[weekDay]].filter(isDefined);
+
+    return reasons.length ? [{ date, reasons }] : [];
   });
 }
 

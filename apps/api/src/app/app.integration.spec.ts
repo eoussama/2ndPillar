@@ -284,7 +284,7 @@ describe("app", () => {
     });
 
     it("should not send a calendar that has not changed again", async () => {
-      for (const path of ["/api/v1/ical/timings.ics?city=14", "/api/v1/ical/events.ics"]) {
+      for (const path of ["/api/v1/ical/timings.ics?city=14", "/api/v1/ical/events.ics", "/api/v1/ical/fasting.ics"]) {
         const etag = (await request(path)).headers.get("etag") ?? "";
 
         expect(etag).not.toEqual("");
@@ -309,6 +309,7 @@ describe("app", () => {
       }
 
       expect((await json("/api/v1/ical/events.ics?lang=de")).status).toEqual(400);
+      expect((await json("/api/v1/ical/fasting.ics?lang=de")).status).toEqual(400);
     });
 
     it("should follow the options", async () => {
@@ -421,6 +422,7 @@ describe("app", () => {
         "/api/v1/timings/cities",
         "/api/v1/ical/timings.ics",
         "/api/v1/ical/events.ics",
+        "/api/v1/ical/fasting.ics",
         "/api/v1/qibla",
         "/healthz",
       ]);

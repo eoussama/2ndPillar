@@ -5,6 +5,7 @@ export * from "./day-time.type";
 export * from "./day.type";
 export * from "./error.type";
 export * from "./event.type";
+export * from "./fasting-day.type";
 export * from "./hijri.type";
 export * from "./month.type";
 export * from "./next-prayer.type";

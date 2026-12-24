@@ -87,9 +87,10 @@ it.describe("subscribe", () => {
     await expect(pick("Isha")).toHaveValue("false");
   });
 
-  it("should lead to the notable dates", async ({ page }) => {
+  it("should lead to the notable dates, and to the days to fast", async ({ page }) => {
     await open(page);
     expect(await subscribe(page, await page.locator("#events-apple").getAttribute("href") ?? "")).toContain("Ramadan");
+    expect(await subscribe(page, await page.locator("#fasting-apple").getAttribute("href") ?? "")).toContain("Fast of the white days");
   });
 
   it("should copy the link", async ({ page }) => {

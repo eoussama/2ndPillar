@@ -4,7 +4,7 @@ import type { TChoice } from "../feeds";
 import { PRAYER_NAMES, PRAYERS } from "@2ndpillar/core";
 import { createSignal, For, Show, untrack } from "solid-js";
 import { API_URL } from "../config";
-import { getChoice, getEventsFeed, getTimingsFeed, toGoogle, toWebcal } from "../feeds";
+import { getChoice, getEventsFeed, getFastingFeed, getTimingsFeed, toGoogle, toWebcal } from "../feeds";
 import { API_LANGUAGES, toApiLanguage } from "../i18n";
 import { preferences, setPreferences } from "../preferences";
 import { comma, lang, nameOf, quantity, t } from "../text";
@@ -52,6 +52,30 @@ function ReminderSelect<T extends TChoice>(props: { id: string; value: T; canLea
 
 /**
  * @description
+ * What there is to do with a calendar that has no options.
+ *
+ * @param props Its properties.
+ * @param props.id What the identifiers of its links start with.
+ * @param props.text What it is about.
+ * @param props.feed Its address.
+ * @returns The links.
+ */
+function FeedLinks(props: { id: string; text: string; feed: string }) {
+  return (
+    <p class="links">
+      {props.text}
+      {" "}
+      <a id={`${props.id}-apple`} href={toWebcal(props.feed)}>{t("apple")}</a>
+      {comma()}
+      <a id={`${props.id}-google`} href={toGoogle(props.feed)} target="_blank" rel="noopener noreferrer">{t("google")}</a>
+      {comma()}
+      <CopyButton id={`${props.id}-copy`} link={props.feed} />
+    </p>
+  );
+}
+
+/**
+ * @description
  * The calendars to subscribe to.
  *
  * @returns The part of the page.
@@ -61,7 +85,6 @@ export function Subscribe() {
   const [feedLang, setFeedLang] = createSignal(() => toApiLanguage(lang()));
 
   const timings = () => getTimingsFeed(API_URL, { ...preferences(), lang: feedLang() });
-  const events = () => getEventsFeed(API_URL, feedLang());
 
   // It is then up to the visitor to open it or not.
   const hasChoices = untrack(() => Object.keys(preferences().prayers).length > 0);
@@ -120,15 +143,8 @@ export function Subscribe() {
         <CopyButton id="feed-copy" link={timings()} />
       </div>
 
-      <p class="links">
-        {t("addEvents")}
-        {" "}
-        <a id="events-apple" href={toWebcal(events())}>{t("apple")}</a>
-        {comma()}
-        <a id="events-google" href={toGoogle(events())} target="_blank" rel="noopener noreferrer">{t("google")}</a>
-        {comma()}
-        <CopyButton id="events-copy" link={events()} />
-      </p>
+      <FeedLinks id="events" text={t("addEvents")} feed={getEventsFeed(API_URL, feedLang())} />
+      <FeedLinks id="fasting" text={t("addFasting")} feed={getFastingFeed(API_URL, feedLang())} />
 
       <p class="note">{t("googleNote")}</p>
     </Section>

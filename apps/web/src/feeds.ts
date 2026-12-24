@@ -109,6 +109,18 @@ export function getEventsFeed(api: string, lang: Language): string {
 
 /**
  * @description
+ * Gets the address of the calendar of the days to fast.
+ *
+ * @param api The address of the API.
+ * @param lang The language of the calendar.
+ * @returns The address.
+ */
+export function getFastingFeed(api: string, lang: Language): string {
+  return getUrl(api, "ical/fasting.ics", { lang }).href;
+}
+
+/**
+ * @description
  * Turns the address of a calendar into one that opens the calendar application.
  *
  * @param feed The address of the calendar.

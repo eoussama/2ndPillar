@@ -75,5 +75,19 @@ export class IcalController {
     return this.icalService.getEvents(query.lang);
   }
 
+  @Get("fasting.ics")
+  @Feed("fasting-days.ics")
+  @ApiOperation({
+    summary: "Subscribe to the fasting days",
+    description: [
+      "Gets the days it is recommended to fast as a calendar to subscribe to: the Mondays, the Thursdays, and the 13th, the 14th and the 15th of each Hijri month, for the current Hijri year and for the following one.",
+      "Ramadan is left out, as well as the days it is forbidden to fast: both Eids, and the three days that follow Eid al-Adha.",
+    ].join("\n\n"),
+  })
+  @ApiFailure(HttpStatus.BAD_REQUEST)
+  async fasting(@Query() query: EventsFeedQueryDto) {
+    return this.icalService.getFasting(query.lang);
+  }
+
   // #endregion
 }

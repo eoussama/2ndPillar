@@ -17,6 +17,7 @@ describe("subscribe", () => {
     expect(link("#feed-apple")).toEqual(address);
     expect(link("#feed-google")).toEqual(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(address)}`);
     expect(link("#events-apple")).toEqual("webcal://2ndpillar.example.com/api/v1/ical/events.ics?lang=en");
+    expect(link("#fasting-apple")).toEqual("webcal://2ndpillar.example.com/api/v1/ical/fasting.ics?lang=en");
     expect(link("#events-google")).toEqual(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent("webcal://2ndpillar.example.com/api/v1/ical/events.ics?lang=en")}`);
   });
 
@@ -109,6 +110,7 @@ describe("subscribe", () => {
     await enter("#feed-lang", "fr");
     expect(link("#feed-apple")).toContain("&lang=fr");
     expect(link("#events-apple")).toContain("?lang=fr");
+    expect(link("#fasting-apple")).toContain("?lang=fr");
     expect(preferences().lang).toEqual("ary");
   });
 });
