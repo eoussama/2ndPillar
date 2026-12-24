@@ -140,6 +140,37 @@ describe("compass", () => {
     expect(state()).toEqual("missing");
   });
 
+  it("should not take an iPhone that does not know where the north is for one that faces it", async () => {
+    vi.stubGlobal("DeviceOrientationEvent", class {});
+
+    const { state, heading } = await start();
+
+    await browser.hold({ webkitCompassHeading: 0, webkitCompassAccuracy: -1 });
+    await browser.hold({ webkitCompassHeading: null, webkitCompassAccuracy: null });
+    expect(state()).toEqual("starting");
+
+    await browser.hold({ webkitCompassHeading: 30, webkitCompassAccuracy: 0 });
+    expect([state(), heading()]).toEqual(["on", 30]);
+
+    await browser.hold({ webkitCompassHeading: 0, webkitCompassAccuracy: -1 });
+    expect(heading()).toEqual(30);
+  });
+
+  it("should keep on working when it was started twice", async () => {
+    vi.stubGlobal("DeviceOrientationEvent", class {});
+
+    const compass = await start();
+
+    await settle(1_000);
+    void compass.start();
+    await settle(2_500);
+    expect(compass.state()).toEqual("starting");
+
+    await browser.hold({ webkitCompassHeading: 45 });
+    await settle(10_000);
+    expect(compass.state()).toEqual("on");
+  });
+
   it("should not go on once it was stopped, nor once the page is gone", async () => {
     vi.stubGlobal("DeviceOrientationEvent", class {});
 

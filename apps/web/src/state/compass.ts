@@ -1,5 +1,6 @@
+import type { TNullable } from "@eoussama/core";
 import type { Accessor } from "solid-js";
-import { tryCatch } from "@eoussama/core";
+import { isDefined, tryCatch } from "@eoussama/core";
 import { createSignal, onCleanup } from "solid-js";
 
 
@@ -45,9 +46,9 @@ export type TCompass = {
 
 /**
  * @description
- * What a device tells of the way it is held, `webkitCompassHeading` being the one of iPhones.
+ * What a device tells of the way it is held, the last two being the ones of iPhones.
  */
-type TReading = Pick<DeviceOrientationEvent, "absolute" | "alpha"> & { webkitCompassHeading?: number };
+type TReading = Pick<DeviceOrientationEvent, "absolute" | "alpha"> & { webkitCompassHeading?: TNullable<number>; webkitCompassAccuracy?: TNullable<number> };
 
 /**
  * @description
@@ -91,11 +92,14 @@ export function mayHaveCompass(): boolean {
  * @returns The heading in degrees clockwise from the north, undefined when it doesn't know where the north is.
  */
 function getHeading(reading: TReading): number | undefined {
-  if (reading.webkitCompassHeading !== undefined) {
-    return reading.webkitCompassHeading;
+  const { absolute, alpha, webkitCompassHeading: heading, webkitCompassAccuracy: accuracy } = reading;
+
+  // An iPhone that doesn't know either says that it is the north, with an accuracy below 0.
+  if (isDefined(heading)) {
+    return (accuracy ?? 0) < 0 ? undefined : heading;
   }
 
-  return reading.absolute && reading.alpha !== null ? 360 - reading.alpha : undefined;
+  return absolute && alpha !== null ? 360 - alpha : undefined;
 }
 
 /**
@@ -158,7 +162,10 @@ export function createCompass(): TCompass {
   };
 
   const start = async () => {
-    const current = ++attempt;
+    // Whoever is in a hurry may ask for it more than once.
+    release();
+
+    const current = attempt;
 
     setState("starting");
 

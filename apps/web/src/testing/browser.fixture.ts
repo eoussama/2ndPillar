@@ -112,10 +112,11 @@ export const browser = {
    * @param reading.absolute Whether it knows where the north is.
    * @param reading.alpha How far it is turned counterclockwise.
    * @param reading.webkitCompassHeading Where its top is heading, on iPhones.
+   * @param reading.webkitCompassAccuracy How far off that may be, below 0 when it is not known.
    * @param type The event it does so with.
    * @returns A promise that resolves once nothing is left to do.
    */
-  async hold(reading: { absolute?: boolean; alpha?: number | null; webkitCompassHeading?: number }, type = "deviceorientation"): Promise<void> {
+  async hold(reading: { absolute?: boolean; alpha?: number | null; webkitCompassHeading?: number | null; webkitCompassAccuracy?: number | null }, type = "deviceorientation"): Promise<void> {
     dispatchEvent(Object.assign(new Event(type), { absolute: false, alpha: null }, reading));
     await settle();
   },
