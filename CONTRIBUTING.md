@@ -31,6 +31,8 @@ This repo has a [Code of Conduct](CODE_OF_CONDUCT.md). Please read it, and follo
    pnpm check
    ```
 
+   The CI also runs the [end-to-end tests](#testing).
+
 5. Commit your changes following [Conventional Commits](https://www.conventionalcommits.org), along with the number of the issue. The changelog of a release is made out of these messages:
 
    ```bash
@@ -38,6 +40,31 @@ This repo has a [Code of Conduct](CODE_OF_CONDUCT.md). Please read it, and follo
    ```
 
 6. Open a pull request to the `develop` branch.
+
+## Testing
+
+The tests are next to what they test, in `*.spec.ts` files. `pnpm nx test api` only runs the ones of the API, and `web`, `core` and `adhan` work the same way.
+
+- **`pnpm test`** runs all of them, as part of `pnpm check`. They have to go through every line and every branch of the code: anything under 100% fails.
+
+- **`pnpm e2e`** builds the API and the website, then uses them the way people do: every route of the [API](apps/api-e2e), and the [website](apps/web-e2e) on a computer and on a phone, in Chromium, Firefox and WebKit. It needs Redis, and the browsers the first time:
+
+  ```bash
+  pnpm dev:redis
+  pnpm exec playwright install chromium firefox webkit
+  pnpm e2e
+  ```
+
+  Nothing depends on the website of the ministry: another one stands for it, with made-up times. To test an API that is already running, such as a container, give its address: `E2E_URL=http://localhost:3000 pnpm nx e2e api-e2e`.
+
+- **`pnpm mutation`** tests the tests. It changes the code in every way it can, one change at a time, and lists the ones no test fails for. It takes a while, so it is not part of `pnpm check` nor of the CI: run it once in a while, or on the project you changed. `--incremental` only tries what changed since the last time:
+
+  ```bash
+  pnpm nx mutation core
+  pnpm nx mutation api --incremental
+  ```
+
+  The reports are in `coverage/mutation`. Not every change it lists needs a test: some of them make no difference.
 
 ## Maintaining the Project
 

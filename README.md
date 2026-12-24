@@ -55,7 +55,7 @@ pnpm dev:phone
 
 It prints a "Network" address, such as `http://192.168.1.20:5174`: open it on a phone that is on the same Wi-Fi. If it doesn't load, the firewall of your computer is probably blocking Node.js.
 
-"Near me" and "Copy link" only work over HTTPS or on `localhost`. Google Calendar can't read a feed from your computer either, as Google's servers are the ones loading it.
+Finding the city nearest to you and copying links only work over HTTPS or on `localhost`. Google Calendar can't read a feed from your computer either, as Google's servers are the ones loading it.
 
 ## Prayer Times in Your Calendar
 
@@ -151,10 +151,11 @@ pnpm dev        # Starts the API and the website, until you press Ctrl+C
 | `pnpm dev:api`, `pnpm dev:web` | Starts only the API, or only the website |
 | `pnpm check` | Everything the CI checks, besides the container and the end-to-end tests |
 | `pnpm fix` | Fixes what the linter can |
-| `pnpm e2e` | Tests the build of the API against a real Redis |
+| `pnpm e2e` | Tests the builds of the API and of the website, in real browsers and with a real Redis |
+| `pnpm mutation` | Breaks the code in every way it can, to find what the tests would not notice |
 | `pnpm site` | Builds the website and the docs into `dist/apps/web`, as they get published |
 
-The code is split into the [API](apps/api), the [website](apps/web), [what they share](libs/core) and [what reads the data of the ministry](libs/adhan). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send a change.
+The code is split into the [API](apps/api), the [website](apps/web), [what they share](libs/core) and [what reads the data of the ministry](libs/adhan). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to test a change and how to send it.
 
 ## Credits
 
