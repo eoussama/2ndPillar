@@ -1122,7 +1122,7 @@ code { font: .9375rem/1.5 ui-monospace, "Cascadia Code", Menlo, monospace; }
 .clock { font-size: 15.5rem; font-weight: 500; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.04em; line-height: 1; }
 .clock small { margin-inline-start: .12em; color: var(--soft); font-size: .35em; font-weight: 400; letter-spacing: 0; }
 .middle .headline { margin-top: 1.25rem; font-size: 4.25rem; }
-.middle .headline small { display: block; color: var(--soft); font-size: 2rem; letter-spacing: 0; }
+.middle .headline small { display: inline-block; margin-inline-start: .5rem; color: var(--soft); font-size: 2rem; letter-spacing: 0; }
 .middle .called strong { color: var(--gold); }
 
 .prayers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; font-variant-numeric: lining-nums tabular-nums; }
@@ -1134,7 +1134,9 @@ code { font: .9375rem/1.5 ui-monospace, "Cascadia Code", Menlo, monospace; }
 .prayers .passed { color: var(--soft); }
 .prayers :is(.next, .called) { border-color: transparent; background: var(--panel); color: var(--on-panel); }
 .prayers .called .star { display: block; }
-.screen #kept { font-size: 1.25rem; text-align: center; color: var(--soft); }
+
+/* In the margin, for it not to push anything off the screen. */
+.screen #kept { position: absolute; inset: auto 0 .35rem; font-size: 1.25rem; text-align: center; color: var(--soft); }
 .screen .failure { align-self: center; justify-self: center; grid-row: 2; font-size: 2rem; }
 
 .controls { position: absolute; inset-block-start: 6.5rem; inset-inline-end: 3.5rem; display: flex; gap: .75rem; transition: opacity .5s; }
@@ -1147,8 +1149,8 @@ code { font: .9375rem/1.5 ui-monospace, "Cascadia Code", Menlo, monospace; }
   .screen { padding: 2.5rem 2rem; }
   .top { flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
   .top .date { justify-content: center; }
-  .clock { font-size: 13rem; }
-  .prayers { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .clock { font-size: 12.5rem; }
+  .prayers { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
   .prayers li { grid-template-columns: 1fr auto; align-items: center; justify-items: start; padding: .5rem 2rem; }
   .prayers li span { font-size: 2.6rem; }
   .prayers time { font-size: 3.4rem; }
@@ -1179,9 +1181,9 @@ main.widget { display: grid; min-height: 100dvh; }
 .block .credit a { padding-block: .15rem; }
 .block .star { width: .9rem; height: .9rem; animation: none; }
 
-@container widget (width > 40rem) {
-  .block { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5rem 2rem; }
-  .block ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .25rem; }
+@container widget (width > 48rem) {
+  .block { grid-template-columns: fit-content(16rem) minmax(0, 1fr); align-items: center; gap: .5rem 2rem; }
+  .block ol { display: grid; grid-template-columns: repeat(6, minmax(min-content, 1fr)); gap: .25rem; }
   .block li { flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: .6rem .25rem; text-align: center; }
   .block .credit { grid-column: 1 / -1; }
 }

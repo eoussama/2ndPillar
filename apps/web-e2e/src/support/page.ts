@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { at, FakeApi } from "@2ndpillar/testing/fake-api";
+import { toCity } from "@2ndpillar/adhan";
+import { at, FakeApi, NOW } from "@2ndpillar/testing/fake-api";
 import { test as base, expect } from "@playwright/test";
 
 
@@ -84,6 +85,49 @@ export async function open(page: Page): Promise<void> {
 
 /**
  * @description
+ * Makes another API answer in the place of the one that is running.
+ *
+ * @param page The page.
+ * @param api The other one.
+ */
+async function replaceApi(page: Page, api: FakeApi): Promise<void> {
+  await page.route("**/api/v1/**", async (route) => {
+    const response = await api.answer(new URL(route.request().url()));
+
+    await route.fulfill({ status: response.status, contentType: "application/json", body: await response.text() });
+  });
+}
+
+/**
+ * @description
+ * Goes through what a view of a fixed size says when it says the most: in every language, for the
+ * city with the longest name, while a prayer is announced, before the next one and after the last.
+ *
+ * @param page The page.
+ * @param view The view.
+ * @param check Checks what is on it, which is told what it is about.
+ */
+export async function goThrough(page: Page, view: string, check: (about: string) => Promise<void>): Promise<void> {
+  let now = NOW;
+
+  const api = new FakeApi(() => now);
+  const city = toCity({ id: 310, name: "اكودال املشيل ميدلت" });
+
+  api.on("timings", () => ({ city, timezone: "GMT", ...api.getTimes(api.today) }));
+  await replaceApi(page, api);
+
+  for (const locale of LOCALES) {
+    for (const [hour, minute] of [[12, 31], [15, 21], [19, 1]]) {
+      now = at(hour, minute);
+      await page.clock.setFixedTime(now);
+      await page.goto(`/?view=${view}&city=14&lang=${locale.split("-")[0]}`);
+      await check(`${locale}, ${hour}:${minute}`);
+    }
+  }
+}
+
+/**
+ * @description
  * Opens the website on another date, which the API that is running knows nothing about: another
  * one answers in its place.
  *
@@ -99,12 +143,7 @@ export async function openAt(page: Page, time: number, months: Array<[year: numb
 
   api.months = months;
 
-  await page.route("**/api/v1/**", async (route) => {
-    const response = await api.answer(new URL(route.request().url()));
-
-    await route.fulfill({ status: response.status, contentType: "application/json", body: await response.text() });
-  });
-
+  await replaceApi(page, api);
   await page.clock.install({ time });
   await open(page);
 

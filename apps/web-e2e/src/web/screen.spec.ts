@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, it, LOCALES, open } from "../support/page";
+import { expect, goThrough, it, open } from "../support/page";
 
 
 
@@ -64,20 +64,19 @@ it.describe("the screen of a mosque", () => {
     await expect(page.locator(".times li")).toHaveCount(6);
   });
 
-  it("should fit whatever it is shown on, in every language", async ({ page, browserName, isMobile }) => {
+  it("should fit whatever it is shown on, and whatever it says", async ({ page, browserName, isMobile }) => {
     it.skip(browserName !== "chromium" || isMobile, "The sizes are checked once");
     it.slow();
 
-    for (const locale of LOCALES) {
-      await page.goto(`/?view=screen&city=14&lang=${locale.split("-")[0]}`);
+    await goThrough(page, "screen", async (about) => {
       await expect(page.locator(".prayers li")).toHaveCount(6);
       expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => `${id} ${nodes.map(({ target }) => target.join(" ")).join(", ")}`)).toEqual([]);
 
       for (const [width, height] of SIZES) {
         await page.setViewportSize({ width, height });
 
-        await expect.poll(async () => page.evaluate(measure), { message: `${locale}, ${width}×${height}` }).toEqual([]);
+        await expect.poll(async () => page.evaluate(measure), { message: `${about}, ${width}×${height}` }).toEqual([]);
       }
-    }
+    });
   });
 });

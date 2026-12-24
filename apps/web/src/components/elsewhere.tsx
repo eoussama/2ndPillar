@@ -28,7 +28,7 @@ export function Elsewhere(props: { today: TTodayQuery }) {
   const code = (city: string) => {
     const src = toView("widget", { ...link(), theme: theme() }).replaceAll("&", "&amp;");
 
-    return `<iframe src="${src}" title="${t("titleIn", { city })}" width="320" height="430" style="border: 0; border-radius: 16px; max-width: 100%" loading="lazy"></iframe>`;
+    return `<iframe src="${src}" title="${t("titleIn", { city })}" width="320" height="440" style="border: 0; border-radius: 16px; max-width: 100%" loading="lazy"></iframe>`;
   };
 
   return (

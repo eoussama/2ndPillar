@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, it, LOCALES, open } from "../support/page";
+import { expect, goThrough, it, open } from "../support/page";
 import { PORT } from "../support/site";
 
 
@@ -58,20 +58,19 @@ it.describe("the widget", () => {
     });
   });
 
-  it("should fit in the room it is given, in every language", async ({ page, browserName, isMobile }) => {
+  it("should fit in the room it is given, whatever it says", async ({ page, browserName, isMobile }) => {
     it.skip(browserName !== "chromium" || isMobile, "The sizes are checked once");
     it.slow();
 
-    for (const locale of LOCALES) {
-      await page.goto(`/?view=widget&city=14&lang=${locale.split("-")[0]}`);
+    await goThrough(page, "widget", async (about) => {
       await expect(page.locator(".block li")).toHaveCount(6);
       expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => `${id} ${nodes.map(({ target }) => target.join(" ")).join(", ")}`)).toEqual([]);
 
-      for (const [width, height] of [[320, 430], [280, 430], [600, 430], [700, 190], [1200, 190]]) {
+      for (const [width, height] of [[320, 440], [280, 440], [768, 440], [769, 200], [1200, 200]]) {
         await page.setViewportSize({ width, height });
 
-        await expect.poll(async () => page.evaluate(measure), { message: `${locale}, ${width}×${height}` }).toEqual([]);
+        await expect.poll(async () => page.evaluate(measure), { message: `${about}, ${width}×${height}` }).toEqual([]);
       }
-    }
+    });
   });
 });
