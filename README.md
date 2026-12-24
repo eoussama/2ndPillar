@@ -141,26 +141,65 @@ To add a calendar to your devices:
 
 ## API
 
-| Route | Description |
-| --- | --- |
-| `/api/v1/timings` | Prayer times of a day |
-| `/api/v1/timings/next` | Next prayer, and how long is left until it |
-| `/api/v1/timings/month` | Prayer times of a month |
-| `/api/v1/timings/range` | Prayer times of several days, up to 92 at once (`from` and `to`) |
-| `/api/v1/timings/range.csv` | The same days, as a file for a spreadsheet |
-| `/api/v1/timings/months` | Months there are prayer times for |
-| `/api/v1/timings/cities` | Cities, by name (`q`) or from the nearest to the farthest (`near`) |
-| `/api/v1/date` | A date in both calendars |
-| `/api/v1/date/convert` | Conversion between the calendars |
-| `/api/v1/date/events` | Notable dates of a year |
-| `/api/v1/calendar` | Months and years of the Hijri calendar |
-| `/api/v1/qibla` | Direction of the Kaaba, from a city or from a position |
-| `/api/v1/ical/timings.ics` | Calendar feed of the prayer times |
-| `/api/v1/ical/events.ics` | Calendar feed of the notable dates |
-| `/api/v1/ical/fasting.ics` | Calendar feed of the days to fast |
-| `/healthz` | Health check |
+Send a `GET` request from anywhere, a web page included:
 
-Every address can send 120 requests per minute to each route, and up to 20 of them within a second. Calendar feeds have a higher limit of their own. Responses say how long they can be reused through `Cache-Control`.
+```bash
+curl "https://2ndpillar-api.ouss.es/api/v1/timings?city=14&date=2026-12-24"
+```
+
+The answer looks like this. I left a few fields out, such as the names of the city, the day and the month in Arabic, English, French and Spanish:
+
+```json
+{
+  "success": true,
+  "error": null,
+  "result": {
+    "city": { "id": 14 },
+    "timezone": "GMT",
+    "date": {
+      "estimated": false,
+      "hijri": { "date": "1448-07-14" },
+      "gregorian": { "date": "2026-12-24" }
+    },
+    "sunrise": "07:26",
+    "prayers": {
+      "fajr": "05:53",
+      "dhuhr": "12:28",
+      "asr": "14:57",
+      "maghrib": "17:20",
+      "isha": "18:42"
+    }
+  }
+}
+```
+
+`estimated` is `true` when the ministry didn't announce the start of that Hijri month: the date is then a calculated one, which the moon may shift by a day. When something goes wrong, `success` is `false`, `result` is `null`, and `error` has a `status`, a `code`, a `message` and `details`. The calendar feeds, the CSV file and the health check are sent as they are, without any of this around them.
+
+| Route | Description | Parameters |
+| --- | --- | --- |
+| `/api/v1/timings` | Prayer times of a day | `city`, `date` |
+| `/api/v1/timings/next` | Next prayer, and how long is left until it | `city` |
+| `/api/v1/timings/month` | Prayer times of a month | `city`, `year`, `month` |
+| `/api/v1/timings/range` | Prayer times of several days, up to 92 at once | `city`, `from`, `to` |
+| `/api/v1/timings/range.csv` | The same days, as a file for a spreadsheet | `city`, `from`, `to`, `lang`, `separator` |
+| `/api/v1/timings/months` | Months there are prayer times for | |
+| `/api/v1/timings/cities` | Cities, by name or from the nearest to the farthest | `q`, or `near` as `35.77,-5.8` |
+| `/api/v1/date` | A date in both calendars | `date` |
+| `/api/v1/date/convert` | Conversion between the calendars | `date`, `from` as `gregorian` or `hijri` |
+| `/api/v1/date/events` | Notable dates of a Hijri year | `year` |
+| `/api/v1/calendar` | Current Hijri month | |
+| `/api/v1/calendar/1448` | A Hijri year | |
+| `/api/v1/calendar/1448/9` | A Hijri month | |
+| `/api/v1/qibla` | Direction of the Kaaba, and how far it is | `city`, or `lat` and `lng` |
+| `/api/v1/ical/timings.ics` | Calendar feed of the prayer times | [See above](#prayer-times-in-your-calendar) |
+| `/api/v1/ical/events.ics` | Calendar feed of the notable dates | `lang` |
+| `/api/v1/ical/fasting.ics` | Calendar feed of the days to fast | `lang` |
+| `/api/v1` | Name and version of the API | |
+| `/healthz` | Health check | |
+
+Dates are written `YYYY-MM-DD`. Without a date, you get the current one in Morocco, and without a city, the times are the ones of Rabat. The [docs](https://2ndpillar.ouss.es/docs/) have every detail, and let you try each route.
+
+Every address can send 120 requests per minute to each route, and up to 20 of them within a second. After that, the API answers with a `429` until the time is up. Calendar feeds have a higher limit of their own. Responses say how long they can be reused through `Cache-Control`.
 
 For the times of a month in Excel, LibreOffice or Google Sheets, open a link like this one:
 
