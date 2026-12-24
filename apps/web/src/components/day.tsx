@@ -1,6 +1,6 @@
 import type { TNullable } from "@eoussama/core";
 import type { TToday } from "../state/deadlines";
-import { getDayTimes, parseTimezone } from "@2ndpillar/core";
+import { getDayTimes, MS_PER_DAY, parseTimezone } from "@2ndpillar/core";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { getDirection } from "../i18n";
 import { isStill } from "../motion";
@@ -15,12 +15,6 @@ const WIDTH = 1_000;
 const HEIGHT = 330;
 const HORIZON = 212;
 const PEAK = 62;
-
-/**
- * @description
- * How long it takes to go around the clock, in milliseconds.
- */
-const DAY = 86_400_000;
 
 /**
  * @description
@@ -63,14 +57,12 @@ export function Day(props: { today: TToday }) {
   const x = (hour: number) => hour / 24 * WIDTH;
   const y = (hour: number) => HORIZON - getHeight(hour, hours().sunrise, hours().sunset) * (HORIZON - PEAK);
 
-  // The time in the city, in milliseconds since midnight. The clock of the device may be off,
-  // which the next prayer makes up for.
+  // The time in the city, in milliseconds since midnight.
   const time = () => {
-    const { next, deadlines, day } = props.today;
+    const { deadlines, day } = props.today;
     const offset = (parseTimezone(day.timezone) ?? 0) * 60_000;
-    const current = next && deadlines.prayer !== null ? next.timestamp * 1_000 - (deadlines.prayer - now()) : now();
 
-    return ((current + offset) % DAY + DAY) % DAY;
+    return (now() + deadlines.drift + offset) % MS_PER_DAY;
   };
 
   const clock = () => new Date(time()).toISOString().slice(11, 19);

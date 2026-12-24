@@ -25,6 +25,21 @@ describe("deadlines", () => {
     }
   });
 
+  it("should tell how far off the clock of the device is", () => {
+    for (const off of [0, -3_600_000, 86_400_000]) {
+      expect(getDeadlines(day, next, now + off).drift).toEqual(0 - off);
+    }
+
+    expect(getDeadlines(day, null, now).drift).toEqual(0);
+  });
+
+  it("should go by what was known of the clock when the next prayer is not published", () => {
+    const late = now - 3_600_000;
+
+    expect(getDeadlines(day, null, late, 3_600_000)).toMatchObject({ drift: 3_600_000, day: (midnight + 86_400) * 1_000 - 3_600_000 });
+    expect(getDeadlines(day, next, late, 0).drift).toEqual(3_600_000);
+  });
+
   it("should try again soon when the next prayer is not known", () => {
     expect(getDeadlines(day, null, now)).toMatchObject({ prayer: null, reload: now + RETRY_DELAY });
   });
@@ -43,5 +58,12 @@ describe("deadlines", () => {
     expect(keep(last, 14, last.deadlines.day)).toBeUndefined();
     expect(keep(last, 1, now)).toBeUndefined();
     expect(keep(undefined, 14, now)).toBeUndefined();
+  });
+
+  it("should still know how far off the clock is once the next prayer went by", () => {
+    const late = now - 3_600_000;
+    const last: TToday = { city: 14, day, next, deadlines: getDeadlines(day, next, late) };
+
+    expect(keep(last, 14, late + 960_000)).toMatchObject({ next: null, deadlines: { drift: 3_600_000 } });
   });
 });

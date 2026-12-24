@@ -25,6 +25,12 @@ export type TDeadlines = {
 
   /**
    * @description
+   * How late the clock is, in milliseconds, which is negative when it is early.
+   */
+  drift: number;
+
+  /**
+   * @description
    * When the next prayer is, null when it is not known.
    */
   prayer: TNullable<number>;
@@ -55,18 +61,19 @@ export type TToday = { city: number; day: TDayTimings; next: TNullable<TNextPray
  * @param day The prayer times of the day.
  * @param next The next prayer, null when it is not known.
  * @param now The time of the device, in milliseconds.
+ * @param known How late its clock was last known to be, in milliseconds.
  * @returns When it is.
  */
-export function getDeadlines(day: Pick<TDayTimings, "date" | "timezone">, next: TNullable<Pick<TNextPrayer, "secondsLeft" | "timestamp">>, now: number): TDeadlines {
+export function getDeadlines(day: Pick<TDayTimings, "date" | "timezone">, next: TNullable<Pick<TNextPrayer, "secondsLeft" | "timestamp">>, now: number, known = 0): TDeadlines {
   const midnight = day.date.timestamp + SECONDS_PER_DAY - (parseTimezone(day.timezone) ?? 0) * 60;
 
-  // The next prayer tells how far off the clock of the device is.
-  const current = next ? next.timestamp - next.secondsLeft : now / 1_000;
+  // The next prayer is what tells the time apart from the one of the device.
+  const drift = next ? (next.timestamp - next.secondsLeft) * 1_000 - now : known;
 
-  const dayEnd = now + Math.max((midnight - current) * 1_000, DAY_REUSE);
+  const dayEnd = Math.max(midnight * 1_000 - drift, now + DAY_REUSE);
   const prayer = next && now + next.secondsLeft * 1_000;
 
-  return { prayer, day: dayEnd, reload: Math.min(prayer ?? now + RETRY_DELAY, dayEnd) };
+  return { drift, prayer, day: dayEnd, reload: Math.min(prayer ?? now + RETRY_DELAY, dayEnd) };
 }
 
 /**

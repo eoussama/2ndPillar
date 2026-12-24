@@ -1,5 +1,6 @@
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
+// Not a share of the window: the end of the page would never get that far up a tall one.
 const observer = new IntersectionObserver((entries) => {
   for (const { isIntersecting, target } of entries) {
     if (isIntersecting) {
@@ -7,7 +8,7 @@ const observer = new IntersectionObserver((entries) => {
       observer.unobserve(target);
     }
   }
-}, { rootMargin: "0px 0px -10% 0px" });
+}, { rootMargin: "0px 0px -64px 0px" });
 
 let latest = 0;
 

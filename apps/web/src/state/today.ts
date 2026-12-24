@@ -29,12 +29,13 @@ export type TTodayQuery = TQuery<TToday> & {
  * a month when the following month is not published yet, which is no reason not to show them.
  *
  * @param city The city.
+ * @param drift How late the clock of the device was last known to be, in milliseconds.
  * @returns The prayer times.
  */
-async function fetchToday(city: number): Promise<TToday> {
+async function fetchToday(city: number, drift?: number): Promise<TToday> {
   const [day, [, next]] = await Promise.all([api.today(city), tryCatch(api.next(city))]);
 
-  return { city, day, next, deadlines: getDeadlines(day, next, Date.now()) };
+  return { city, day, next, deadlines: getDeadlines(day, next, Date.now(), drift) };
 }
 
 /**
@@ -56,7 +57,7 @@ export function createToday(city: Accessor<number>): TTodayQuery {
   const query = createQuery(city, async (asked) => {
     due = Number.POSITIVE_INFINITY;
 
-    const [error, loaded] = await tryCatch(fetchToday(asked));
+    const [error, loaded] = await tryCatch(fetchToday(asked, last?.deadlines.drift));
     const data = loaded ?? keep(last, asked, Date.now());
 
     if (!data) {

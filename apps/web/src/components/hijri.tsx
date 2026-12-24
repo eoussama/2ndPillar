@@ -1,7 +1,7 @@
-import type { TEvent, TTarikh } from "@2ndpillar/core";
+import type { TDateParts, TEvent, TTarikh } from "@2ndpillar/core";
 import type { TTodayQuery } from "../state/today";
-import { addMonths, Calendar, civilToEpochDay, formatDate, fromEpochDay, GREGORIAN_MONTHS, HIJRI_MAX_YEAR, HIJRI_MIN_YEAR, HIJRI_MONTHS, toEpochDay } from "@2ndpillar/core";
-import { createSignal, For, Show } from "solid-js";
+import { Calendar, civilToEpochDay, formatDate, fromEpochDay, getMonthLength, getToday, GREGORIAN_MONTHS, HIJRI_MAX_YEAR, HIJRI_MIN_YEAR, HIJRI_MONTHS } from "@2ndpillar/core";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { api, RequestError } from "../api";
 import { createQuery } from "../state/query";
 import { comma, dateOf, inSentence, nameOf, quantity, t } from "../text";
@@ -45,12 +45,6 @@ function getDistance(days: number): string {
 
 /**
  * @description
- * The parts of a date that can be changed.
- */
-type TParts = { year: number; month: number; day: number };
-
-/**
- * @description
  * What can be converted from each calendar: the names of its months, and the years the
  * API knows about.
  */
@@ -67,17 +61,11 @@ const CALENDARS = {
  * Counts the days a month may have. A Hijri one has 29 or 30 of them, which the API knows.
  *
  * @param calendar The calendar.
- * @param parts The year and the month.
+ * @param date The year and the month.
  * @returns The number of days.
  */
-function countDays(calendar: Calendar, parts: TParts): number {
-  if (calendar === Calendar.Hijri) {
-    return 30;
-  }
-
-  const next = addMonths(parts, 1);
-
-  return toEpochDay(next.year, next.month, 1) - toEpochDay(parts.year, parts.month, 1);
+function countDays(calendar: Calendar, date: Pick<TDateParts, "year" | "month">): number {
+  return calendar === Calendar.Hijri ? 30 : getMonthLength(date.year, date.month);
 }
 
 /**
@@ -91,21 +79,29 @@ function countDays(calendar: Calendar, parts: TParts): number {
 function Converter(props: { today: TTodayQuery }) {
   const [from, setFrom] = createSignal(Calendar.Gregorian);
 
-  // What was entered, undefined for the current date.
-  const [entered, setEntered] = createSignal<TParts>();
+  // What was entered and in which calendar, undefined for the current date.
+  const [entered, setEntered] = createSignal<{ date: TDateParts; from: Calendar }>();
 
-  const toParts = (date: TTarikh | undefined, calendar: Calendar): TParts | undefined => {
+  const toParts = (date: TTarikh | undefined, calendar: Calendar): TDateParts | undefined => {
     const detail = date?.[calendar];
 
     return detail && { year: detail.year, month: detail.month.number, day: detail.day.monthDay };
   };
 
-  const parts = () => entered() ?? toParts(props.today.data()?.day.date, from());
+  // The current date is already known in both calendars, unless the times of the day are missing:
+  // the one of the device is converted then.
   const converted = createQuery(() => {
-    const current = parts();
+    const source = entered() ?? (props.today.error() && { date: fromEpochDay(getToday()), from: Calendar.Gregorian });
 
-    return current ? { date: formatDate(current), from: from() } : null;
-  }, async source => api.convert(source.date, source.from));
+    return source ? { date: formatDate(source.date), from: source.from } : props.today.data()?.day.date ?? null;
+  }, async source => "from" in source ? api.convert(source.date, source.from) : source);
+
+  // The date in the calendar to convert from, which may not be the one it was entered in.
+  const parts = () => {
+    const source = entered();
+
+    return source?.from === from() ? source.date : toParts(converted.data() ?? props.today.data()?.day.date, from());
+  };
 
   // The API explains what is wrong with a date, any other failure is not about it.
   const isInvalid = () => {
@@ -114,21 +110,27 @@ function Converter(props: { today: TTodayQuery }) {
     return error instanceof RequestError && error.status === 400;
   };
 
-  const update = (changes: Partial<TParts>) => {
+  const update = (changes: Partial<TDateParts>) => {
     const current = parts();
 
     if (current) {
       const changed = { ...current, ...changes };
 
-      setEntered({ ...changed, day: Math.min(changed.day, countDays(from(), changed)) });
+      setEntered({ date: { ...changed, day: Math.min(changed.day, countDays(from(), changed)) }, from: from() });
     }
   };
 
-  // Goes on with the same date, in the other calendar.
-  const pick = (calendar: Calendar) => {
-    setEntered(toParts(converted.data(), calendar));
-    setFrom(calendar);
-  };
+  // Picking the other calendar goes on with the same date, unless it could not be converted, which
+  // may only be known once the calendar is picked.
+  createEffect(() => {
+    const source = entered();
+
+    return converted.error() !== undefined && source !== undefined && source.from !== from();
+  }, (isLost) => {
+    if (isLost) {
+      setEntered(undefined);
+    }
+  });
 
   const days = () => {
     const current = parts();
@@ -150,11 +152,11 @@ function Converter(props: { today: TTodayQuery }) {
 
       <div class="segments" role="radiogroup" aria-labelledby="converter-title">
         <label>
-          <input id="from-gregorian" type="radio" name="from" checked={from() === Calendar.Gregorian} onChange={() => pick(Calendar.Gregorian)} />
+          <input id="from-gregorian" type="radio" name="from" checked={from() === Calendar.Gregorian} onChange={() => setFrom(Calendar.Gregorian)} />
           <span>{t("fromGregorian")}</span>
         </label>
         <label>
-          <input id="from-hijri" type="radio" name="from" checked={from() === Calendar.Hijri} onChange={() => pick(Calendar.Hijri)} />
+          <input id="from-hijri" type="radio" name="from" checked={from() === Calendar.Hijri} onChange={() => setFrom(Calendar.Hijri)} />
           <span>{t("fromHijri")}</span>
         </label>
       </div>

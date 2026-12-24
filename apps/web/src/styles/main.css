@@ -1093,7 +1093,9 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
   .month-head .print { order: 1; }
 }
 
-@media (width <= 48rem) {
+/* A sheet of A4 has room for the names of the days, although some browsers find it narrower than this
+   for leaving its margins out. A smaller one does not. */
+@media screen and (width <= 48rem), print and (width <= 40rem) {
   .columns, .compass-columns { grid-template-columns: minmax(0, 1fr); }
   .lead { font-size: 1.35rem; }
   .actions .button { flex: 1 1 100%; }
@@ -1136,7 +1138,8 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 
 @keyframes rise { from { opacity: 0; translate: 0 .9rem; } }
 @keyframes fade { from { opacity: 0; } }
-@keyframes turn { to { rotate: 1turn; } }
+/* With `transform` for browsers to do it on their own: `rotate` keeps the page busy at every frame. */
+@keyframes turn { to { transform: rotate(1turn); } }
 @keyframes breathe { 50% { opacity: .55; scale: .88; } }
 @keyframes twinkle { 50% { opacity: .25; } }
 @keyframes beat { 15% { scale: 1.25; } 30% { scale: 1; } 45% { scale: 1.18; } }
@@ -1196,6 +1199,9 @@ footer > * { transition: opacity .8s var(--smooth), translate .9s var(--smooth);
 
   /* A sheet cannot wait for what is still on its way. */
   *, ::before, ::after { transition: none !important; animation: none !important; }
+
+  /* Firefox prints what was animated the way it is on the screen, hidden until it is scrolled to. */
+  tbody tr { opacity: 1 !important; translate: none !important; }
 
   :root, :root[data-theme] { color-scheme: light; }
   body { background: #fff; color: #000; }
