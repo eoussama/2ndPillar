@@ -148,5 +148,55 @@ describe("ui", () => {
 
       expect(read("[role=status] code")).toEqual(["https://example.com/1"]);
     });
+
+    it("should not send it to anyone when it is only there to be copied", async () => {
+      const share = vi.fn();
+
+      vi.stubGlobal("navigator", { clipboard: { writeText }, share });
+      await click("#copy");
+
+      expect(share).not.toHaveBeenCalled();
+      expect(isCopied()).toBe(true);
+    });
+  });
+
+  describe("the button that shares a link", () => {
+    const writeText = vi.fn();
+    const share = vi.fn();
+
+    beforeEach(async () => {
+      writeText.mockReset().mockResolvedValue(undefined);
+      share.mockReset().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { clipboard: { writeText }, share });
+      await mount(() => <CopyButton id="share" link="https://example.com/" share="Prayer times in Tangier" />);
+    });
+
+    it("should send it to someone", async () => {
+      expect(read("#share span:first-of-type")).toEqual(["Share"]);
+
+      await click("#share");
+      expect(share).toHaveBeenCalledWith({ title: "Prayer times in Tangier", url: "https://example.com/" });
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it("should do nothing more for who changes their mind", async () => {
+      share.mockRejectedValue(new DOMException("Canceled", "AbortError"));
+      await click("#share");
+
+      expect(writeText).not.toHaveBeenCalled();
+      expect(read("[role=status]")).toEqual([""]);
+    });
+
+    it("should copy it when it cannot be sent", async () => {
+      share.mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
+      await click("#share");
+      expect(writeText).toHaveBeenCalledWith("https://example.com/");
+
+      writeText.mockReset().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { clipboard: { writeText } });
+      await click("#share");
+      expect(writeText).toHaveBeenCalledWith("https://example.com/");
+      expect(read("[role=status]")).toEqual(["Copied"]);
+    });
   });
 });

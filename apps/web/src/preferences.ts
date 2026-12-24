@@ -1,8 +1,10 @@
 import type { TFeedOptions } from "./feeds";
 import type { TPageLanguage } from "./i18n";
+import type { TLink } from "./link";
 import { HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
 import { createSignal } from "solid-js";
 import { isLanguage, pickLanguage } from "./i18n";
+import { cleanLink, readLink } from "./link";
 
 
 
@@ -46,9 +48,29 @@ function read(): TPreferences {
   };
 }
 
-const [preferences, update] = createSignal(read());
+const [saved, update] = createSignal(read());
 
-export { preferences };
+// What the address of the page asks for, which only counts for this visit: it is never saved.
+const [linked, setLinked] = createSignal<TLink>(readLink());
+
+/**
+ * @description
+ * Gets what the page goes by: what the visitor chose, besides what its address asks for.
+ *
+ * @returns The preferences.
+ */
+export const preferences = (): TPreferences => ({ ...saved(), ...linked() });
+
+/**
+ * @description
+ * Does without some of what the address of the page asks for.
+ *
+ * @param names What to do without.
+ */
+export function leaveLink(names: string[]): void {
+  setLinked(current => Object.fromEntries(Object.entries(current).filter(([name]) => !names.includes(name))));
+  cleanLink(names);
+}
 
 /**
  * @description
@@ -57,6 +79,8 @@ export { preferences };
  * @param changes What changed.
  */
 export function setPreferences(changes: Partial<TPreferences>): void {
+  leaveLink(Object.keys(changes));
+
   const changed = update(current => ({ ...current, ...changes }));
 
   try {

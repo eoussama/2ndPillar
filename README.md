@@ -57,6 +57,16 @@ It prints a "Network" address, such as `http://192.168.1.20:5174`: open it on a 
 
 Finding the city nearest to you and copying links only work over HTTPS or on `localhost`. Google Calendar can't read a feed from your computer either, as Google's servers are the ones loading it.
 
+## Links to a City
+
+The "Share" button of the website gives a link to the city you are looking at, in your language. To write one yourself, use the identifier of the city, as listed by `/api/v1/timings/cities`:
+
+```text
+https://2ndpillar.ouss.es/?city=58&lang=fr
+```
+
+Opening it doesn't change the city nor the language you picked for yourself.
+
 ## Prayer Times in Your Calendar
 
 The website builds the link for you. To do it by hand, start from this one:

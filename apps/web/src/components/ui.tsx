@@ -107,9 +107,10 @@ export function LanguageSelect<T extends string>(props: { id: string; names: Rea
  * @param props Its properties.
  * @param props.id Its identifier.
  * @param props.link The link.
+ * @param props.share What the link is about, to send it to someone from the devices that can.
  * @returns The button, along with what became of it.
  */
-export function CopyButton(props: { id: string; link: string }) {
+export function CopyButton(props: { id: string; link: string; share?: string }) {
   const [last, setLast] = createSignal<{ link: string; failed: boolean }>();
   let timer: ReturnType<typeof setTimeout>;
 
@@ -117,7 +118,16 @@ export function CopyButton(props: { id: string; link: string }) {
   const status = () => last()?.link === props.link ? last() : undefined;
   const isCopied = () => status()?.failed === false;
 
-  const copy = async (link: string) => {
+  const copy = async (link: string, title?: string) => {
+    if (title !== undefined && "share" in navigator) {
+      const [error] = await tryCatch(async () => navigator.share({ title, url: link }));
+
+      // Whoever changes their mind does not want it to be copied either.
+      if (!error || error.name === "AbortError") {
+        return;
+      }
+    }
+
     const [error] = await tryCatch(async () => navigator.clipboard.writeText(link));
     const failed = error !== null;
 
@@ -131,9 +141,9 @@ export function CopyButton(props: { id: string; link: string }) {
 
   return (
     <>
-      <button id={props.id} type="button" class={["link", "copy", { copied: isCopied() }]} onClick={() => void copy(props.link)}>
+      <button id={props.id} type="button" class={["link", "copy", { copied: isCopied(), share: props.share !== undefined }]} onClick={() => void copy(props.link, props.share)}>
         <i class="icon" aria-hidden="true" />
-        <span>{t("copyLink")}</span>
+        <span>{props.share === undefined ? t("copyLink") : t("share")}</span>
         <span>{t("copied")}</span>
       </button>
       <span class={status()?.failed ? "status" : "unseen"} role="status">

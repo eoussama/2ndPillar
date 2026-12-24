@@ -4,12 +4,14 @@ import type { TQuery } from "../state/query";
 import type { TRamadan } from "../state/ramadan";
 import type { TTodayQuery } from "../state/today";
 import { Show } from "solid-js";
+import { toLink } from "../link";
+import { preferences } from "../preferences";
 import { now } from "../state/clock";
 import { getFast } from "../state/ramadan";
-import { dateOf, duration, nameOf, t } from "../text";
+import { dateOf, duration, lang, nameOf, t } from "../text";
 import { CityPicker } from "./city-picker";
 import { Day } from "./day";
-import { Loaded } from "./ui";
+import { CopyButton, Loaded } from "./ui";
 
 
 
@@ -32,7 +34,12 @@ export function Hero(props: { today: TTodayQuery; ramadan: TQuery<TNullable<TRam
 
   return (
     <section id="today" class="hero">
-      <CityPicker name={props.today.data()?.day.city.names} />
+      <div class="title">
+        <CityPicker name={props.today.data()?.day.city.names} />
+        <Show when={props.today.data()?.day.city.names}>
+          {names => <CopyButton id="share" link={toLink({ city: preferences().city, lang: lang() })} share={t("titleIn", { city: nameOf(names()) })} />}
+        </Show>
+      </div>
 
       <Loaded query={props.today}>
         {today => (

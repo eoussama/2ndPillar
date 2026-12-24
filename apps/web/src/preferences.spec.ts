@@ -10,10 +10,14 @@ describe("preferences", () => {
     }
 
     const { flush } = await import("solid-js");
-    const { preferences, setPreferences } = await import("./preferences");
+    const { leaveLink, preferences, setPreferences } = await import("./preferences");
 
     return {
       preferences,
+      leaveLink: (names: string[]) => {
+        leaveLink(names);
+        flush();
+      },
       setPreferences: (changes: Parameters<typeof setPreferences>[0]) => {
         setPreferences(changes);
         flush();
@@ -42,6 +46,42 @@ describe("preferences", () => {
 
     expect(preferences()).toEqual({ ...defaults, city: 1, theme: "light" });
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...defaults, city: 1, theme: "light" });
+  });
+
+  describe("from a link", () => {
+    const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "null");
+
+    beforeEach(() => history.replaceState(null, "", "/?city=58&lang=fr"));
+    afterEach(() => history.replaceState(null, "", "/"));
+
+    it("should go by what it asks for, without saving it", async () => {
+      const { preferences, setPreferences } = await load({ ...defaults, city: 1 });
+
+      expect(preferences()).toEqual({ ...defaults, city: 58, lang: "fr" });
+
+      setPreferences({ theme: "dark" });
+      expect(preferences()).toEqual({ ...defaults, city: 58, lang: "fr", theme: "dark" });
+      expect(stored()).toEqual({ ...defaults, city: 1, theme: "dark" });
+      expect(location.search).toEqual("?city=58&lang=fr");
+    });
+
+    it("should go by what is chosen from then on, and save it", async () => {
+      const { preferences, setPreferences } = await load({ ...defaults, city: 1 });
+
+      setPreferences({ city: 14 });
+      expect(preferences()).toEqual({ ...defaults, city: 14, lang: "fr" });
+      expect(stored()).toEqual({ ...defaults, city: 14 });
+      expect(location.search).toEqual("?lang=fr");
+    });
+
+    it("should do without it", async () => {
+      const { preferences, leaveLink } = await load({ ...defaults, city: 1 });
+
+      leaveLink(["city"]);
+      expect(preferences()).toEqual({ ...defaults, city: 1, lang: "fr" });
+      expect(stored()).toEqual({ ...defaults, city: 1 });
+      expect(location.search).toEqual("?lang=fr");
+    });
   });
 
   it.each([

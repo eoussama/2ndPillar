@@ -53,6 +53,7 @@ const en = {
   copyLink: "Copy the link",
   copied: "Copied",
   copyFailed: "Copy this link:",
+  share: "Share",
   googleNote: "On Android, Google Calendar only adds calendars from its website: open this page on a computer, or ask your browser for the desktop site. It then shows up on your phone. Google refreshes it about once a day and leaves reminders out: set them for the calendar in the app.",
 
   previousMonth: "Previous month",
@@ -165,6 +166,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     copyLink: "نسخ الرابط",
     copied: "تم النسخ",
     copyFailed: "انسخ هذا الرابط:",
+    share: "مشاركة",
     googleNote: "على أندرويد، لا يضيف تقويم جوجل التقاويم إلا من موقعه: افتح هذه الصفحة على حاسوب، أو اطلب من متصفحك نسخة سطح المكتب، ثم سيظهر التقويم على هاتفك. يحدّثه جوجل مرة في اليوم تقريبًا ويتجاهل التذكيرات: اضبطها للتقويم من التطبيق.",
 
     previousMonth: "الشهر السابق",
@@ -264,6 +266,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     copyLink: "كوبي الرابط",
     copied: "تكوبا",
     copyFailed: "كوبي هاد الرابط:",
+    share: "شارك",
     googleNote: "ف أندرويد، تقويم جوجل كيزيد التقاويم غير من السيت ديالو: حل هاد الصفحة ف البيسي، ولا طلب من المتصفح نسخة الحاسوب. من بعد غادي يبان ف التيليفون ديالك. جوجل كيحينو تقريبا مرة ف النهار وما كياخدش التنبيهات: ديرهم للتقويم من التطبيق.",
 
     previousMonth: "الشهر اللي فات",
@@ -363,6 +366,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     copyLink: "Copier le lien",
     copied: "Copié",
     copyFailed: "Copiez ce lien :",
+    share: "Partager",
     googleNote: "Sur Android, Google Agenda n’ajoute des calendriers que depuis son site : ouvrez cette page sur un ordinateur, ou demandez la version pour ordinateur à votre navigateur. Le calendrier apparaît ensuite sur votre téléphone. Google l’actualise environ une fois par jour et ignore les rappels : réglez-les pour ce calendrier dans l’application.",
 
     previousMonth: "Mois précédent",
@@ -462,6 +466,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     copyLink: "Copiar el enlace",
     copied: "Copiado",
     copyFailed: "Copia este enlace:",
+    share: "Compartir",
     googleNote: "En Android, Google Calendar solo añade calendarios desde su sitio web: abre esta página en un ordenador o pide la versión de escritorio a tu navegador. Después aparecerá en tu teléfono. Google lo actualiza más o menos una vez al día e ignora los recordatorios: configúralos para el calendario en la aplicación.",
 
     previousMonth: "Mes anterior",

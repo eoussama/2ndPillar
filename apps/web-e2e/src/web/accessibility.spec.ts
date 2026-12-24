@@ -101,6 +101,7 @@ it.describe("accessibility", () => {
       "language",
       "theme",
       "city-open",
+      "share",
       "feed-lang",
       "feed-alarm",
       "feed-sunrise",

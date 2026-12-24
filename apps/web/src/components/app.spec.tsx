@@ -78,6 +78,37 @@ describe("app", () => {
     expect(read("#api-example")).toEqual([`GET ${address}1`]);
   });
 
+  it("should go back to the city of the visitor when the one of a link does not exist", async () => {
+    history.replaceState(null, "", "/?city=77&lang=fr");
+    vi.resetModules();
+
+    const { App } = await import("./app");
+    const { FakeApi, mount } = await import("../testing");
+    const api = new FakeApi().install();
+    const root = await mount(() => <App />);
+
+    expect(api.requests.filter(request => request.startsWith("timings?"))).toEqual(["timings?city=77", "timings?city=14"]);
+    expect(read("h1", root)).toEqual(["Horaires de prière à Tanger"]);
+    expect(location.search).toEqual("?lang=fr");
+    history.replaceState(null, "", "/");
+  });
+
+  it("should not give up on the city of a link when the API is out of reach", async () => {
+    history.replaceState(null, "", "/?city=1");
+    vi.resetModules();
+
+    const { App } = await import("./app");
+    const { FakeApi, mount } = await import("../testing");
+    const api = new FakeApi().install();
+
+    api.refuse("timings");
+    await mount(() => <App />);
+
+    expect(api.requests).not.toContain("timings?city=14");
+    expect(location.search).toEqual("?city=1");
+    history.replaceState(null, "", "/");
+  });
+
   it("should link to the support", () => {
     expect(find("#support-link").getAttribute("href")).toEqual("#support");
     expect(find("#tip").getAttribute("href")).toEqual("https://to.ouss.es/tip");

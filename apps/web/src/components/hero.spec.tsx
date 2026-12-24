@@ -1,7 +1,7 @@
 import { Language } from "@2ndpillar/core";
 import { preferences, setPreferences } from "../preferences";
 import { createRamadan } from "../state/ramadan";
-import { at, FakeApi, find, mountAt, read, settle } from "../testing";
+import { at, click, FakeApi, find, mountAt, read, settle } from "../testing";
 import { Hero } from "./hero";
 
 
@@ -73,6 +73,18 @@ describe("hero", () => {
     expect(read("[role=timer]")).toEqual([]);
     expect(read(".date > *")).toEqual(["Wednesday 23 December 2026", "13 Rajab 1448"]);
     expect(read(".next")).toEqual([]);
+  });
+
+  it("should link to the city, in the language of the page", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await open(at(10));
+    setPreferences({ city: 1, lang: Language.French });
+    await settle();
+    await click("#share");
+
+    expect(writeText).toHaveBeenCalledWith("https://2ndpillar.example.com/?city=1&lang=fr");
   });
 
   describe("during Ramadan", () => {

@@ -1,10 +1,11 @@
 import type { TPreferences } from "../preferences";
 import { createEffect, flush, For, onSettled } from "solid-js";
+import { RequestError } from "../api";
 import logo from "../assets/logo.webp";
 import { API_URL, DOCS_URL } from "../config";
 import { getDirection, PAGE_LANGUAGES } from "../i18n";
 import { change, reveal } from "../motion";
-import { preferences, setPreferences, THEMES } from "../preferences";
+import { leaveLink, preferences, setPreferences, THEMES } from "../preferences";
 import { startClock } from "../state/clock";
 import { createRamadan } from "../state/ramadan";
 import { createToday } from "../state/today";
@@ -49,6 +50,13 @@ export function App() {
     document.documentElement.lang = page.lang;
     document.documentElement.dir = getDirection(page.lang);
     document.title = page.title;
+  });
+
+  // The city of a link may not exist: the one of the visitor does.
+  createEffect(() => today.error(), (error) => {
+    if (error instanceof RequestError && error.status === 404) {
+      leaveLink(["city"]);
+    }
   });
 
   // The styles and the color of the browser follow it.

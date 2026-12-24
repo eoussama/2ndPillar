@@ -8,7 +8,7 @@ describe("config", () => {
   };
 
   it("should use the API the website was built with", async () => {
-    expect(await load("https://api.example.com/")).toEqual({ API_URL: "https://api.example.com", DOCS_URL: "./docs/" });
+    expect(await load("https://api.example.com/")).toEqual({ API_URL: "https://api.example.com", DOCS_URL: "./docs/", ROOT_URL: "https://2ndpillar.example.com/" });
   });
 
   it.each([undefined, "", "/"])("should use the one of the website when it is %j", async (address) => {

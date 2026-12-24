@@ -230,7 +230,13 @@ export class FakeApi {
   }
 
   private findCity(params: URLSearchParams): TCity {
-    return CITIES.find(({ id }) => id === Number(params.get("city")))!;
+    const city = CITIES.find(({ id }) => id === Number(params.get("city")));
+
+    if (!city) {
+      throw new Refusal(404);
+    }
+
+    return city;
   }
 
   private getDay(params: URLSearchParams): TDayTimings {
