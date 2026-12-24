@@ -1,0 +1,67 @@
+# All a server needs to host the API: its released image and Redis. Nothing gets built and no
+# other file is needed, so it can be given to Portainer as is, or started from here:
+#
+#   podman compose -f infra/compose.yaml up --detach
+#
+# .env.example explains the settings. TAG picks a release, such as 0.1.0, instead of the latest.
+
+name: 2ndpillar
+
+services:
+  redis:
+    image: docker.io/library/redis:8-alpine
+    # Everything expires. When the memory runs out, the counters of the rate limits go
+    # before the data of the Ministry of Habous, which is kept for much longer.
+    command: [redis-server, --save, "300", "1", --maxmemory, 128mb, --maxmemory-policy, volatile-ttl]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/eoussama/2ndpillar:${TAG:-latest}
+    environment:
+      REDIS_URL: redis://redis:6379
+      API_TRUST_PROXY: ${API_TRUST_PROXY:-false}
+
+      # The other settings of .env.example, which have a default value when they are empty.
+      API_VERSION: ${API_VERSION:-}
+      API_PREFIX: ${API_PREFIX:-}
+      API_DOCS_PATH: ${API_DOCS_PATH:-}
+      API_DOCS_CDN: ${API_DOCS_CDN:-}
+      API_UTC_OFFSET: ${API_UTC_OFFSET:-}
+      API_THROTTLE_LIMIT: ${API_THROTTLE_LIMIT:-}
+      API_THROTTLE_TTL: ${API_THROTTLE_TTL:-}
+      API_THROTTLE_BURST_LIMIT: ${API_THROTTLE_BURST_LIMIT:-}
+      API_THROTTLE_BURST_TTL: ${API_THROTTLE_BURST_TTL:-}
+      API_THROTTLE_FEED_LIMIT: ${API_THROTTLE_FEED_LIMIT:-}
+      HABOUS_URL: ${HABOUS_URL:-}
+      HABOUS_TIMEOUT: ${HABOUS_TIMEOUT:-}
+      HABOUS_CACHE_TTL: ${HABOUS_CACHE_TTL:-}
+    volumes:
+      # Every month the Ministry of Habous ever published, in a single file: history.db.
+      - history:/data
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, --quiet, --spider, "http://127.0.0.1:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    restart: unless-stopped
+
+volumes:
+  redis:
+  history:

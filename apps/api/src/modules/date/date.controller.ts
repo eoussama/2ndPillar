@@ -1,27 +1,29 @@
-import { Controller, Get, HttpStatus, Query } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, HttpStatus, Query } from "@nestjs/common";
+import { ApiOperation, ApiTags } from "@nestjs/swagger";
 
-import { ApiFailure, ApiResult, TarikhDto } from '../../core';
+import { ApiFailure, ApiResult, CacheFor, TarikhDto } from "../../core";
 
-import { DateService } from './date.service';
-import { ConvertQueryDto, DateQueryDto, EventDto, EventsQueryDto } from './dto';
+import { DateService } from "./date.service";
+import { ConvertQueryDto, DateQueryDto, EventDto, EventsQueryDto } from "./dto";
 
-@ApiTags('Date')
-@Controller('date')
+
+
+@ApiTags("Date")
+@Controller("date")
 export class DateController {
-
-  //#region Constructor
+  // #region Constructor
 
   constructor(private readonly dateService: DateService) { }
 
-  //#endregion
+  // #endregion
 
-  //#region Routes
+  // #region Routes
 
   @Get()
+  @CacheFor(60)
   @ApiOperation({
-    summary: 'Get a date',
-    description: 'Gets the Hijri and Gregorian date of the current date in Morocco, or of a target Gregorian date.'
+    summary: "Get a date",
+    description: "Gets the Hijri and Gregorian date of the current date in Morocco, or of a target Gregorian date.",
   })
   @ApiResult(TarikhDto)
   @ApiFailure(HttpStatus.BAD_REQUEST)
@@ -29,10 +31,11 @@ export class DateController {
     return this.dateService.getDate(query.date);
   }
 
-  @Get('convert')
+  @Get("convert")
+  @CacheFor(3600)
   @ApiOperation({
-    summary: 'Convert a date',
-    description: 'Converts a date from the Gregorian calendar to the Hijri one, or the other way around.'
+    summary: "Convert a date",
+    description: "Converts a date from the Gregorian calendar to the Hijri one, or the other way around.",
   })
   @ApiResult(TarikhDto)
   @ApiFailure(HttpStatus.BAD_REQUEST)
@@ -40,10 +43,11 @@ export class DateController {
     return this.dateService.convert(query.date, query.from);
   }
 
-  @Get('events')
+  @Get("events")
+  @CacheFor(60)
   @ApiOperation({
-    summary: 'List the notable dates',
-    description: 'Lists the notable dates of a Hijri year along with the number of days left until each of them.'
+    summary: "List the notable dates",
+    description: "Lists the notable dates of a Hijri year along with the number of days left until each of them.",
   })
   @ApiResult(EventDto, { isArray: true })
   @ApiFailure(HttpStatus.BAD_REQUEST)
@@ -51,5 +55,5 @@ export class DateController {
     return this.dateService.getEvents(query.year);
   }
 
-  //#endregion
+  // #endregion
 }

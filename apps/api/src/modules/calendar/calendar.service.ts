@@ -1,20 +1,24 @@
-import { Injectable } from '@nestjs/common';
+import { getCalendarMonth, getCalendarYear, TCalendarMonth, TCalendarYear } from "@2ndpillar/core";
 
-import { TCalendarMonth, TCalendarYear, getCalendarMonth, getCalendarYear } from '@eoussama/core';
+import { Injectable } from "@nestjs/common";
 
-import { DateService } from '../date';
+import { DateService } from "../date";
 
 
+
+/**
+ * @description
+ * Gets the months and the years of the Hijri calendar.
+ */
 @Injectable()
 export class CalendarService {
-
-  //#region Constructor
+  // #region Constructor
 
   constructor(private readonly dateService: DateService) { }
 
-  //#endregion
+  // #endregion
 
-  //#region Methods
+  // #region Methods
 
   /**
    * @description
@@ -23,6 +27,7 @@ export class CalendarService {
    *
    * @param year The Hijri year.
    * @param month The Hijri month, starting from 1.
+   * @returns The month, with all of its days.
    */
   async getMonth(year?: number, month?: number): Promise<TCalendarMonth> {
     const calendar = await this.dateService.getCalendar();
@@ -37,10 +42,11 @@ export class CalendarService {
    * Gets a year of the Islamic calendar.
    *
    * @param year The Hijri year.
+   * @returns The year, with a summary of its months.
    */
   async getYear(year: number): Promise<TCalendarYear> {
     return getCalendarYear(await this.dateService.getCalendar(), year);
   }
 
-  //#endregion
+  // #endregion
 }

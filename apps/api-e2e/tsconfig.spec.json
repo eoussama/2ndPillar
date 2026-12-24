@@ -1,12 +1,8 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "outDir": "../../dist/out-tsc",
-    "module": "commonjs",
-    "types": ["jest", "node"]
+    "types": ["jest", "node"],
+    "outDir": "../../dist/out-tsc"
   },
-  "include": [
-    "jest.config.ts",
-    "src/**/*.ts"
-  ]
+  "include": ["jest.config.ts", "src/**/*.ts"]
 }

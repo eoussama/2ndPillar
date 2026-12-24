@@ -1,10 +1,8 @@
-export default {
-  displayName: 'api',
-  preset: '../../jest.preset.js',
-  testEnvironment: 'node',
-  transform: {
-    '^.+\\.[tj]s$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.spec.json' }]
-  },
-  moduleFileExtensions: ['ts', 'js', 'html'],
-  coverageDirectory: '../../coverage/apps/api'
+module.exports = {
+  displayName: "api",
+  preset: "../../jest.preset.js",
+  coverageDirectory: "../../coverage/apps/api",
+
+  // Some load the whole application, which is compiled the first time.
+  testTimeout: 60_000,
 };

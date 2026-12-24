@@ -1,5 +1,9 @@
-import { TDateParts, TNullable } from '../types';
-import { MS_PER_DAY } from './date.helper';
+import type { TNullable } from "@eoussama/core";
+import type { TDateParts } from "../types";
+
+import { fromMonthIndex, MS_PER_DAY } from "./date.helper";
+
+
 
 /**
  * @description
@@ -41,37 +45,13 @@ let formatter: TNullable<Intl.DateTimeFormat> | undefined;
 
 /**
  * @description
- * Gets the index of a Hijri month, i.e. the number
- * of months elapsed since the beginning of year 0.
- *
- * @param year The Hijri year.
- * @param month The Hijri month, starting from 1.
- */
-export function toMonthIndex(year: number, month: number): number {
-  return year * 12 + (month - 1);
-}
-
-/**
- * @description
- * Gets the Hijri year and month of a month index.
- *
- * @param index The month index.
- */
-export function fromMonthIndex(index: number): Pick<TDateParts, 'year' | 'month'> {
-  return {
-    year: Math.floor(index / 12),
-    month: (index % 12) + 1
-  };
-}
-
-/**
- * @description
  * Converts a date of the tabular (civil) Islamic calendar
  * to a number of days since 1970-01-01.
  *
  * @param year The Hijri year.
  * @param month The Hijri month, starting from 1.
  * @param day The day of the month.
+ * @returns The epoch day of the date.
  */
 export function civilToEpochDay(year: number, month: number, day: number): number {
   const julian = Math.floor((11 * year + 3) / 30)
@@ -91,6 +71,7 @@ export function civilToEpochDay(year: number, month: number, day: number): numbe
  * of the tabular (civil) Islamic calendar.
  *
  * @param epochDay The number of days since 1970-01-01.
+ * @returns The parts of the Hijri date.
  */
 export function civilFromEpochDay(epochDay: number): TDateParts {
   let l = epochDay + UNIX_EPOCH - CIVIL_EPOCH + 10632;
@@ -116,19 +97,22 @@ export function civilFromEpochDay(epochDay: number): TDateParts {
 /**
  * @description
  * Gets the Umm al-Qura formatter, when the runtime ships it.
+ *
+ * @returns The formatter, null when the calendar is not supported.
  */
 function getFormatter(): TNullable<Intl.DateTimeFormat> {
   if (formatter === undefined) {
     try {
-      const candidate = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
-        timeZone: 'UTC',
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric'
+      const candidate = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {
+        timeZone: "UTC",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
       });
 
-      formatter = candidate.resolvedOptions().calendar === 'islamic-umalqura' ? candidate : null;
-    } catch {
+      formatter = candidate.resolvedOptions().calendar === "islamic-umalqura" ? candidate : null;
+    }
+    catch {
       formatter = null;
     }
   }
@@ -143,16 +127,17 @@ function getFormatter(): TNullable<Intl.DateTimeFormat> {
  * calendar when the runtime does not ship it.
  *
  * @param epochDay The number of days since 1970-01-01.
+ * @returns The parts of the Hijri date.
  */
 export function calculatedFromEpochDay(epochDay: number): TDateParts {
   const umalqura = getFormatter();
 
   if (umalqura) {
     const parts = umalqura.formatToParts(new Date(epochDay * MS_PER_DAY));
-    const read = (type: string) => parseInt(parts.find(part => part.type === type)?.value ?? '', 10);
-    const date = { year: read('year'), month: read('month'), day: read('day') };
+    const read = (type: string) => parseInt(parts.find(part => part.type === type)?.value ?? "", 10);
+    const date = { year: read("year"), month: read("month"), day: read("day") };
 
-    if (Number.isInteger(date.year) && Number.isInteger(date.month) && Number.isInteger(date.day)) {
+    if (Object.values(date).every(Number.isInteger)) {
       return date;
     }
   }
@@ -166,6 +151,7 @@ export function calculatedFromEpochDay(epochDay: number): TDateParts {
  * as a number of days since 1970-01-01.
  *
  * @param index The month index.
+ * @returns The epoch day the month starts on.
  */
 export function calculatedMonthStart(index: number): number {
   const cached = starts.get(index);
@@ -174,17 +160,12 @@ export function calculatedMonthStart(index: number): number {
     return cached;
   }
 
+  // The calculated calendar never drifts from the civil one by more than a few days: the middle
+  // of a month is the same month in both, and tells when it started.
   const { year, month } = fromMonthIndex(index);
-  const civil = civilToEpochDay(year, month, 1);
+  const middle = civilToEpochDay(year, month, 15);
+  const start = middle - calculatedFromEpochDay(middle).day + 1;
 
-  // The calculated calendar never drifts from the civil one by more than a few days.
-  const offset = [0, -1, 1, -2, 2, -3, 3].find(candidate => {
-    const date = calculatedFromEpochDay(civil + candidate);
-
-    return date.year === year && date.month === month && date.day === 1;
-  });
-
-  const start = civil + (offset ?? 0);
   starts.set(index, start);
 
   return start;

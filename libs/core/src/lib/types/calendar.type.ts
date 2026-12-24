@@ -1,6 +1,9 @@
-import { TEvent } from "./event.type"
-import { TMonth } from "./month.type"
-import { TTarikh } from "./tarikh.type"
+import type { TEvent } from "./event.type";
+import type { TMonth } from "./month.type";
+
+import type { TTarikh } from "./tarikh.type";
+
+
 
 /**
  * @description
@@ -12,39 +15,39 @@ export type TCalendarMonthSummary = {
    * @description
    * Hijri year.
    */
-  year: number
+  year: number;
 
   /**
    * @description
    * Hijri month.
    */
-  month: TMonth
+  month: TMonth;
 
   /**
    * @description
    * Number of days of the month (29 or 30).
    */
-  length: number
+  length: number;
 
   /**
    * @description
    * Gregorian date of the first day of the month (YYYY-MM-DD).
    */
-  start: string
+  start: string;
 
   /**
    * @description
    * Gregorian date of the last day of the month (YYYY-MM-DD).
    */
-  end: string
+  end: string;
 
   /**
    * @description
    * Whether the start or the length of the month was calculated
    * rather than officially announced.
    */
-  estimated: boolean
-}
+  estimated: boolean;
+};
 
 /**
  * @description
@@ -56,14 +59,14 @@ export type TCalendarMonth = TCalendarMonthSummary & {
    * @description
    * Days of the month.
    */
-  days: TTarikh[]
+  days: TTarikh[];
 
   /**
    * @description
    * Notable dates of the month.
    */
-  events: TEvent[]
-}
+  events: TEvent[];
+};
 
 /**
  * @description
@@ -75,17 +78,17 @@ export type TCalendarYear = {
    * @description
    * Hijri year.
    */
-  year: number
+  year: number;
 
   /**
    * @description
    * Number of days of the year.
    */
-  length: number
+  length: number;
 
   /**
    * @description
    * Months of the year.
    */
-  months: TCalendarMonthSummary[]
-}
+  months: TCalendarMonthSummary[];
+};

@@ -1,5 +1,8 @@
-import { TTarikh } from "./tarikh.type"
-import { TTranslation } from "./translation.type"
+import type { TTarikh } from "./tarikh.type";
+
+import type { TTranslation } from "./translation.type";
+
+
 
 /**
  * @description
@@ -11,24 +14,24 @@ export type TEvent = {
    * @description
    * Identifier of the event.
    */
-  id: string
+  id: string;
 
   /**
    * @description
    * Name of the event.
    */
-  name: TTranslation
+  name: TTranslation;
 
   /**
    * @description
    * Date of the event.
    */
-  date: TTarikh
+  date: TTarikh;
 
   /**
    * @description
    * Number of days left until the event,
    * negative when it has already passed.
    */
-  daysLeft: number
-}
+  daysLeft: number;
+};

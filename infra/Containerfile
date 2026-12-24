@@ -1,0 +1,78 @@
+# Built with Podman from the root of the repository:
+#
+#   podman build -f infra/Containerfile -t eoussama/2ndpillar .
+#
+# The website has an image too, to try everything locally. Only `--target website` builds it.
+#
+# Nothing runs in the last stage, which is what lets it be built for any platform without
+# emulating it. Only what is needed gets copied, whatever the ignore file in use.
+
+FROM --platform=$BUILDPLATFORM docker.io/library/node:26-alpine AS source
+
+WORKDIR /source
+
+ENV CI=true NX_DAEMON=false NX_NO_CLOUD=true
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+# The version of pnpm is the one of the packageManager field.
+RUN npm install --global "$(node --print 'require("./package.json").packageManager')"
+
+RUN --mount=type=cache,id=pnpm,target=/pnpm \
+  pnpm install --frozen-lockfile --store-dir /pnpm
+
+COPY nx.json tsconfig.base.json ./
+COPY libs libs
+
+FROM source AS website-build
+
+COPY apps/web apps/web
+
+# The API is on the same address, see infra/Caddyfile.
+RUN VITE_API_URL=/ pnpm exec nx build web
+
+FROM docker.io/library/caddy:2-alpine AS website
+
+COPY infra/Caddyfile /etc/caddy/Caddyfile
+COPY --from=website-build /source/dist/apps/web /srv
+
+USER nobody
+
+EXPOSE 8080
+
+FROM source AS build
+
+COPY apps/api apps/api
+
+RUN --mount=type=cache,id=pnpm,target=/pnpm \
+  pnpm exec nx build api \
+  && cd dist/apps/api \
+  && pnpm install --prod --frozen-lockfile --store-dir /pnpm
+
+# The only folder the API writes to. A new volume takes after it, its owner included.
+RUN mkdir -p /volumes/data
+
+FROM docker.io/library/node:26-alpine
+
+# Podman reuses its cache no matter this value: add --no-cache to build another release locally.
+ARG RELEASE=dev
+
+LABEL org.opencontainers.image.title="The Second Pillar" \
+  org.opencontainers.image.description="Hijri dates, the Islamic calendar and the prayer times of Morocco." \
+  org.opencontainers.image.source="https://github.com/eoussama/2ndPillar" \
+  org.opencontainers.image.licenses="MIT" \
+  org.opencontainers.image.version="${RELEASE}"
+
+ENV NODE_ENV=production API_PORT=3000 API_RELEASE=${RELEASE} HISTORY_PATH=/data/history.db
+
+WORKDIR /app
+
+# Owned by root: the API has no reason to change its own files.
+COPY --from=build /source/dist/apps/api ./
+COPY --from=build --chown=node:node /volumes /
+
+USER node
+
+EXPOSE 3000
+
+CMD ["node", "main.js"]

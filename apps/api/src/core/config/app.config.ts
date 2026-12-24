@@ -1,7 +1,17 @@
-import { INestApplication } from "@nestjs/common";
-
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import compression from "compression";
+import helmet from "helmet";
 import { setupDocs } from "./docs.config";
+import { settings } from "./settings.config";
 import { getVersionConfig } from "./version.config";
+
+
+
+/**
+ * @description
+ * Path of the health check, which is neither prefixed nor versioned.
+ */
+export const HEALTH_PATH = "healthz";
 
 /**
  * @description
@@ -9,10 +19,24 @@ import { getVersionConfig } from "./version.config";
  *
  * @param app The application.
  */
-export const setupApp: (app: INestApplication) => void = app => {
-  app.enableCors();
+export function setupApp(app: NestExpressApplication): void {
+  app.set("trust proxy", settings.trustedProxies);
+
+  app.use(helmet({
+    // The API only serves data, the documentation page sets its own policy.
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    },
+    // Anyone can use the API from their own website.
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  }));
+
+  app.use(compression());
+  app.enableCors({ origin: "*", methods: ["GET", "HEAD"], maxAge: 86_400 });
   app.enableVersioning(getVersionConfig());
-  app.setGlobalPrefix(process.env.API_PREFIX);
+  app.setGlobalPrefix(settings.prefix, { exclude: [HEALTH_PATH] });
+  app.enableShutdownHooks();
 
   setupDocs(app);
-};
+}

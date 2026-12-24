@@ -14,5 +14,5 @@ export enum HijriMonth {
   Ramadan,
   Shawwal,
   DhuAlQidah,
-  DhuAlHijjah
+  DhuAlHijjah,
 }

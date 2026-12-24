@@ -1,24 +1,27 @@
-import { THijriAnchor, THijriDate, TDateParts } from './types';
+import type { TDateParts, THijriAnchor, THijriDate } from "./types";
+
 import {
+  calculatedMonthStart,
+  civilFromEpochDay,
+  fromMonthIndex,
   HIJRI_MAX_YEAR,
   HIJRI_MIN_YEAR,
-  calculatedFromEpochDay,
-  calculatedMonthStart,
   parseGregorianDate,
-  toMonthIndex
-} from './helpers';
+  toMonthIndex,
+} from "./helpers";
+
+
 
 /**
  * @description
  * Hijri calendar.
  *
  * Months whose start was officially announced (moon sighting) are used as is,
- * every other month is calculated (Umm al-Qura) and adjusted next to the
+ * every other month is calculated (Umm al-Qura) and moved next to the
  * announced ones so that months never overlap and always last 29 or 30 days.
  */
 export class HijriCalendar {
-
-  //#region Properties
+  // #region Properties
 
   /**
    * @description
@@ -35,21 +38,18 @@ export class HijriCalendar {
 
   /**
    * @description
-   * Month indexes of the announced month starts, sorted.
+   * The same month starts along with the index of their month, from the oldest to the latest.
    */
-  private readonly indexes: number[] = [];
+  private readonly starts: ReadonlyArray<[index: number, start: number]>;
+
+  // #endregion
+
+  // #region Constructor
 
   /**
    * @description
-   * Cache of the adjusted month starts, by month index.
-   */
-  private readonly adjusted = new Map<number, number>();
-
-  //#endregion
-
-  //#region Constructor
-
-  /**
+   * Creates a calendar.
+   *
    * @param anchors The officially announced month starts.
    */
   constructor(anchors: ReadonlyArray<THijriAnchor> = []) {
@@ -83,18 +83,19 @@ export class HijriCalendar {
       }
     }
 
-    this.indexes = [...this.official.keys()].sort((a, b) => a - b);
+    this.starts = [...this.official].sort(([a], [b]) => a - b);
   }
 
-  //#endregion
+  // #endregion
 
-  //#region Methods
+  // #region Methods
 
   /**
    * @description
    * Whether a Hijri year is supported.
    *
    * @param year The Hijri year.
+   * @returns Whether it is supported.
    */
   static isSupported(year: number): boolean {
     return Number.isInteger(year) && year >= HIJRI_MIN_YEAR && year <= HIJRI_MAX_YEAR;
@@ -107,6 +108,7 @@ export class HijriCalendar {
    *
    * @param year The Hijri year.
    * @param month The Hijri month, starting from 1.
+   * @returns The epoch day the month starts on.
    */
   getMonthStart(year: number, month: number): number {
     return this.getStart(toMonthIndex(year, month));
@@ -118,6 +120,7 @@ export class HijriCalendar {
    *
    * @param year The Hijri year.
    * @param month The Hijri month, starting from 1.
+   * @returns The number of days, 29 or 30.
    */
   getMonthLength(year: number, month: number): number {
     const index = toMonthIndex(year, month);
@@ -133,6 +136,7 @@ export class HijriCalendar {
    * @param year The Hijri year.
    * @param month The Hijri month, starting from 1.
    * @param day The day of the month, the whole month when omitted.
+   * @returns Whether it is estimated.
    */
   isEstimated(year: number, month: number, day?: number): boolean {
     const index = toMonthIndex(year, month);
@@ -150,9 +154,11 @@ export class HijriCalendar {
    * Converts a number of days since 1970-01-01 to a Hijri date.
    *
    * @param epochDay The number of days since 1970-01-01.
+   * @returns The Hijri date.
    */
   toHijri(epochDay: number): THijriDate {
-    const guess = calculatedFromEpochDay(epochDay);
+    // Close enough, and way cheaper than what the start of the months is calculated from.
+    const guess = civilFromEpochDay(epochDay);
     let index = toMonthIndex(guess.year, guess.month);
 
     while (epochDay < this.getStart(index)) {
@@ -163,8 +169,7 @@ export class HijriCalendar {
       index++;
     }
 
-    const year = Math.floor(index / 12);
-    const month = (index % 12) + 1;
+    const { year, month } = fromMonthIndex(index);
     const day = epochDay - this.getStart(index) + 1;
 
     return { year, month, day, estimated: this.isEstimated(year, month, day) };
@@ -175,7 +180,7 @@ export class HijriCalendar {
    * Converts a Hijri date to a number of days since 1970-01-01.
    *
    * @param date The Hijri date.
-   *
+   * @returns The epoch day of the date.
    * @throws {RangeError} When the date does not exist.
    */
   toEpochDay(date: TDateParts): number {
@@ -197,86 +202,36 @@ export class HijriCalendar {
 
   /**
    * @description
-   * Gets the first day of a Hijri month,
-   * as a number of days since 1970-01-01.
+   * Gets the first day of a Hijri month, as a number of days since 1970-01-01: the
+   * calculated one, moved for every month there is between it and the closest
+   * announced ones to last 29 or 30 days.
    *
    * @param index The month index.
+   * @returns The epoch day the month starts on.
    */
   private getStart(index: number): number {
-    const start = this.official.get(index) ?? this.adjusted.get(index);
+    const next = this.starts.find(([announced]) => announced >= index);
+    const previous = this.starts.findLast(([announced]) => announced <= index);
 
-    if (start !== undefined) {
-      return start;
+    let start = calculatedMonthStart(index);
+
+    if (next) {
+      const [announced, end] = next;
+      const months = announced - index;
+
+      start = Math.min(Math.max(start, end - months * 30), end - months * 29);
     }
 
-    if (this.indexes.length === 0) {
-      return calculatedMonthStart(index);
+    // Comes last, for it to prevail when both cannot be right.
+    if (previous) {
+      const [announced, beginning] = previous;
+      const months = index - announced;
+
+      start = Math.min(Math.max(start, beginning + months * 29), beginning + months * 30);
     }
 
-    return index < this.indexes[0]
-      ? this.walkBackward(index)
-      : this.walkForward(index);
+    return start;
   }
 
-  /**
-   * @description
-   * Gets the start of a month that follows an announced one, walking forward
-   * from the latter until the calculated calendar can take over.
-   *
-   * @param index The month index.
-   */
-  private walkForward(index: number): number {
-    let cursor = this.indexes.filter(candidate => candidate < index).pop() ?? index;
-    let previous = this.official.get(cursor) ?? calculatedMonthStart(cursor);
-
-    while (cursor < index) {
-      cursor++;
-
-      const calculated = calculatedMonthStart(cursor);
-      const start = Math.min(Math.max(calculated, previous + 29), previous + 30);
-
-      this.adjusted.set(cursor, start);
-
-      // Once aligned, the calculated calendar is followed as is.
-      if (start === calculated) {
-        return calculatedMonthStart(index);
-      }
-
-      previous = start;
-    }
-
-    return previous;
-  }
-
-  /**
-   * @description
-   * Gets the start of a month that precedes the first announced one, walking
-   * backward from the latter until the calculated calendar can take over.
-   *
-   * @param index The month index.
-   */
-  private walkBackward(index: number): number {
-    let cursor = this.indexes[0];
-    let next = this.official.get(cursor) ?? calculatedMonthStart(cursor);
-
-    while (cursor > index) {
-      cursor--;
-
-      const calculated = calculatedMonthStart(cursor);
-      const start = Math.min(Math.max(calculated, next - 30), next - 29);
-
-      this.adjusted.set(cursor, start);
-
-      // Once aligned, the calculated calendar is followed as is.
-      if (start === calculated) {
-        return calculatedMonthStart(index);
-      }
-
-      next = start;
-    }
-
-    return next;
-  }
-
-  //#endregion
+  // #endregion
 }

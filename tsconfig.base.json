@@ -1,23 +1,32 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    "rootDir": ".",
-    "sourceMap": true,
-    "declaration": false,
-    "moduleResolution": "node",
+    "target": "es2023",
+    "lib": ["es2023"],
+    "useDefineForClassFields": false,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-    "importHelpers": true,
-    "target": "es2015",
-    "module": "esnext",
-    "lib": ["es2020", "dom"],
-    "skipLibCheck": true,
-    "skipDefaultLibCheck": true,
-    "baseUrl": ".",
+    "rootDir": ".",
+    "module": "commonjs",
+    "moduleResolution": "bundler",
     "paths": {
-      "@eoussama/adhan": ["libs/adhan/src/index.ts"],
-      "@eoussama/core": ["libs/core/src/index.ts"]
-    }
+      "@2ndpillar/adhan": ["./libs/adhan/src/index.ts"],
+      "@2ndpillar/core": ["./libs/core/src/index.ts"],
+      "@2ndpillar/testing": ["./libs/testing/src/index.ts"],
+      "@2ndpillar/testing/fake-api": ["./libs/testing/src/lib/fake-api.fixture.ts"]
+    },
+    "resolveJsonModule": true,
+    "types": [],
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "declaration": false,
+    "sourceMap": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "skipDefaultLibCheck": true,
+    "skipLibCheck": true
   },
   "exclude": ["node_modules", "tmp"]
 }

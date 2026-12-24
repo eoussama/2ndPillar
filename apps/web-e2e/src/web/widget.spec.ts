@@ -1,0 +1,66 @@
+import { expect, goThrough, it, open } from "../support/page";
+import { PORT } from "../support/site";
+
+
+
+/**
+ * @description
+ * The website of a mosque, which browsers tell apart from this one by its name.
+ */
+const MOSQUE = `http://localhost:${PORT}`;
+
+/**
+ * @description
+ * Looks for what does not fit in the widget.
+ *
+ * @returns What does not.
+ */
+function measure(): string[] {
+  const { clientHeight, clientWidth, scrollHeight, scrollWidth } = document.documentElement;
+  const cut = [...document.querySelectorAll(".block li")].filter(line => line.scrollWidth > line.clientWidth).map(line => `${line.textContent} is cut`);
+
+  return scrollHeight > clientHeight || scrollWidth > clientWidth ? [`${scrollWidth}×${scrollHeight} in ${clientWidth}×${clientHeight}`, ...cut] : cut;
+}
+
+it.describe("the widget", () => {
+  it.describe("on another website", () => {
+    it.use({ other: MOSQUE });
+
+    it("should show the times it was copied for, whatever its visitors chose here", async ({ page, context, browserName }) => {
+      // Chromium asks before a website shows something from the computer it is on.
+      if (browserName === "chromium") {
+        await context.grantPermissions(["local-network-access"]);
+      }
+
+      await open(page);
+      await page.locator("#widget-theme").selectOption("dark");
+
+      const code = await page.locator("#widget-code").textContent();
+
+      await page.evaluate(() => localStorage.setItem("2ndpillar:preferences", JSON.stringify({ city: 14, lang: "fr", theme: "light" })));
+
+      const before = await page.evaluate(() => ({ ...localStorage }));
+
+      await page.route(`${MOSQUE}/`, async route => route.fulfill({ contentType: "text/html", body: `<!doctype html><html lang="en"><title>A mosque</title>${code}` }));
+      await page.goto(MOSQUE);
+
+      const widget = page.frameLocator("iframe");
+
+      await expect(widget.locator(".place")).toHaveText("Rabat");
+      await expect(widget.locator(".block li")).toHaveCount(6);
+      await expect(widget.locator("html")).toHaveAttribute("data-theme", "dark");
+      await expect(widget.getByRole("link", { name: "The Second Pillar" })).toHaveAttribute("href", /\/en\/rabat\/$/);
+
+      await page.goto("/?view=widget&city=1&lang=en");
+      await expect(page.locator(".block li")).toHaveCount(6);
+      expect(await page.evaluate(() => ({ ...localStorage }))).toEqual(before);
+    });
+  });
+
+  it("should fit in the room it is given, whatever it says", async ({ page, browserName, isMobile }) => {
+    it.skip(browserName !== "chromium" || isMobile, "The sizes are checked once");
+    it.slow();
+
+    await goThrough(page, "widget", ".block li", [[320, 440], [280, 440], [768, 440], [769, 200], [1200, 200]], measure);
+  });
+});

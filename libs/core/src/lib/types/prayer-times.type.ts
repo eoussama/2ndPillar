@@ -1,5 +1,8 @@
-import { TTarikh } from "./tarikh.type"
-import { TTimings } from "./timings.type"
+import type { TTarikh } from "./tarikh.type";
+
+import type { TTimings } from "./timings.type";
+
+
 
 /**
  * @description
@@ -11,17 +14,17 @@ export type TPrayerTimes = {
    * @description
    * Tarikh (Hijri and Gregorian) for a specific date.
    */
-  date: TTarikh
+  date: TTarikh;
 
   /**
    * @description
    * Time of the sunrise.
    */
-  sunrise: string
+  sunrise: string;
 
   /**
    * @description
    * Prayer timings.
    */
-  prayers: TTimings
-}
+  prayers: TTimings;
+};

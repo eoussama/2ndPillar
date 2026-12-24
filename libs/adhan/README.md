@@ -1,7 +1,11 @@
-# adhan
+# @2ndpillar/adhan
 
-This library was generated with [Nx](https://nx.dev).
+Reads what the Moroccan Ministry of Habous and Islamic Affairs publishes: the prayer times of every city, month by month, and the starts of the Hijri months.
 
-## Running unit tests
+`consts/cities.const.ts` completes the published cities with their French, English and Spanish names, and with their coordinates. A test compares it with `__fixtures__/cities.json`, the list of the cities as published. When the ministry adds a city, it goes by its Arabic name everywhere until it is added to both files.
 
-Run `nx test adhan` to execute the unit tests via [Jest](https://jestjs.io).
+Coordinates come from [GeoNames](https://www.geonames.org), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+```bash
+pnpm nx test adhan
+```

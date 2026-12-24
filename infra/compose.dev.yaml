@@ -1,0 +1,25 @@
+# What `pnpm compose:up` adds to compose.yaml: the images built from this repo in place of the
+# released one, and the website, which GitHub Pages hosts otherwise.
+#
+# Podman builds them, as some of the providers of `podman compose` ignore .containerignore.
+
+services:
+  api:
+    image: eoussama/2ndpillar:dev
+    pull_policy: never
+    healthcheck:
+      # The website waits for the API to be healthy.
+      interval: 5s
+
+  website:
+    image: eoussama/2ndpillar-website:dev
+    pull_policy: never
+    ports:
+      - "${API_BIND:-127.0.0.1}:${WEB_PORT:-5173}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    restart: unless-stopped

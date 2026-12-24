@@ -1,0 +1,33 @@
+minimumReleaseAgeExcludePrune: true
+
+trustPolicy: no-downgrade
+
+# Published by its usual maintainer in 2024, without the provenance of the release before it.
+# fork-ts-checker-webpack-plugin needs it, through @nx/webpack.
+trustPolicyExclude:
+  - chokidar@4.0.3
+
+autoInstallPeers: true
+strictPeerDependencies: false
+shellEmulator: true
+
+overrides:
+  # Predates NestJS 12, which it works with.
+  "@nest-lab/throttler-storage-redis>@nestjs/common:peer": ^12.0.0
+  "@nest-lab/throttler-storage-redis>@nestjs/core:peer": ^12.0.0
+  # Known vulnerabilities in what the development tools depend on. Each one can go once
+  # `pnpm audit` stays clean without it.
+  css-what@<8.1.0: ^8.1.0
+  domutils@<4.1.0: ^4.1.0
+  glob@<14.0.6: ^14.0.6
+  katex@<0.18.2: ^0.18.2
+  minimatch@>=7 <11.0.10: ^11.0.10
+  qs@<6.16.1: ^6.16.1
+  tar@<8.0.2: ^8.0.2
+
+allowBuilds:
+  "@parcel/watcher": true
+  # Install-time analytics.
+  "@scarf/scarf": false
+  "@swc/core": true
+  nx: true

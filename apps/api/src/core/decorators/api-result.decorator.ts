@@ -1,5 +1,8 @@
-import { applyDecorators, Type } from '@nestjs/common';
-import { ApiExtraModels, ApiOkResponse, getSchemaPath } from '@nestjs/swagger';
+import { applyDecorators, Type } from "@nestjs/common";
+
+import { ApiExtraModels, ApiOkResponse, getSchemaPath } from "@nestjs/swagger";
+
+
 
 /**
  * @description
@@ -11,14 +14,8 @@ type TApiResultOptions = {
    * @description
    * Whether the result is a list of the model.
    */
-  isArray?: boolean
-
-  /**
-   * @description
-   * Description of the response.
-   */
-  description?: string
-}
+  isArray?: boolean;
+};
 
 /**
  * @description
@@ -27,6 +24,7 @@ type TApiResultOptions = {
  *
  * @param model The model of the result.
  * @param options The options of the result.
+ * @returns The decorator.
  */
 export function ApiResult(model: Type<unknown>, options: TApiResultOptions = {}) {
   const reference = { $ref: getSchemaPath(model) };
@@ -34,16 +32,16 @@ export function ApiResult(model: Type<unknown>, options: TApiResultOptions = {})
   return applyDecorators(
     ApiExtraModels(model),
     ApiOkResponse({
-      description: options.description ?? 'The request succeeded.',
+      description: "The request succeeded.",
       schema: {
-        type: 'object',
-        required: ['success', 'error', 'result'],
+        type: "object",
+        required: ["success", "error", "result"],
         properties: {
-          success: { type: 'boolean', description: 'Whether the request succeeded.', example: true },
-          error: { type: 'object', description: 'Always null on success.', nullable: true, example: null },
-          result: options.isArray ? { type: 'array', items: reference } : reference
-        }
-      }
-    })
+          success: { type: "boolean", description: "Whether the request succeeded.", example: true },
+          error: { type: "object", description: "Always null on success.", nullable: true, example: null },
+          result: options.isArray ? { type: "array", items: reference } : reference,
+        },
+      },
+    }),
   );
 }

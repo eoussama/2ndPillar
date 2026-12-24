@@ -1,13 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
+  "references": [{ "path": "./tsconfig.spec.json" }],
   "files": [],
-  "include": [],
-  "references": [
-    {
-      "path": "./tsconfig.spec.json"
-    }
-  ],
-  "compilerOptions": {
-    "esModuleInterop": true
-  }
+  "include": []
 }

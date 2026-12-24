@@ -1,4 +1,6 @@
-import { HIJRI_MAX_YEAR, HIJRI_MIN_YEAR } from '@eoussama/core';
+import { HIJRI_MAX_YEAR, HIJRI_MIN_YEAR } from "@2ndpillar/core";
+
+
 
 /**
  * @description
@@ -10,7 +12,7 @@ export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
  * @description
  * Message sent back when a date is not formatted as expected.
  */
-export const DATE_MESSAGE = '$property must be formatted as YYYY-MM-DD';
+export const DATE_MESSAGE = "$property must be formatted as YYYY-MM-DD";
 
 /**
  * @description
