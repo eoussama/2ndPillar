@@ -1,3 +1,7 @@
+import { visit } from "./testing";
+
+
+
 describe("preferences", () => {
   const KEY = "2ndpillar:preferences";
   const defaults = { lang: "en", city: 14, alarm: null, sunrise: false, theme: "auto" };
@@ -10,9 +14,10 @@ describe("preferences", () => {
     }
 
     const { flush } = await import("solid-js");
-    const { leaveLink, preferences, setPreferences } = await import("./preferences");
+    const { leaveLink, linked, preferences, setPreferences } = await import("./preferences");
 
     return {
+      linked,
       preferences,
       leaveLink: (names: string[]) => {
         leaveLink(names);
@@ -51,8 +56,7 @@ describe("preferences", () => {
   describe("from a link", () => {
     const stored = () => JSON.parse(localStorage.getItem(KEY) ?? "null");
 
-    beforeEach(() => history.replaceState(null, "", "/?city=58&lang=fr"));
-    afterEach(() => history.replaceState(null, "", "/"));
+    beforeEach(() => visit("/?city=58&lang=fr"));
 
     it("should go by what it asks for, without saving it", async () => {
       const { preferences, setPreferences } = await load({ ...defaults, city: 1 });
@@ -72,6 +76,14 @@ describe("preferences", () => {
       expect(preferences()).toEqual({ ...defaults, city: 14, lang: "fr" });
       expect(stored()).toEqual({ ...defaults, city: 14 });
       expect(location.search).toEqual("?lang=fr");
+    });
+
+    it("should tell what it asks for", async () => {
+      const { linked, leaveLink } = await load();
+
+      expect(linked()).toEqual({ city: 58, lang: "fr" });
+      leaveLink(["theme", "lang"]);
+      expect(linked()).toEqual({ city: 58 });
     });
 
     it("should do without it", async () => {

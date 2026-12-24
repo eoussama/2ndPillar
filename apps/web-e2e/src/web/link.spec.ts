@@ -38,7 +38,7 @@ it.describe("link", () => {
     await open(page);
     await page.getByRole("button", { name: "Share" }).click();
 
-    await expect(page.locator("html")).toHaveAttribute("data-copied", /\/\?city=14&lang=en$/);
+    await expect(page.locator("html")).toHaveAttribute("data-copied", /\/en\/tangier\/$/);
     await expect(page.locator("#share")).toHaveClass(/copied/);
   });
 

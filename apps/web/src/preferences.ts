@@ -4,7 +4,7 @@ import type { TLink } from "./link";
 import { HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
 import { createSignal } from "solid-js";
 import { isLanguage, pickLanguage } from "./i18n";
-import { cleanLink, readLink } from "./link";
+import { readLink, writeLink } from "./link";
 
 
 
@@ -50,8 +50,15 @@ function read(): TPreferences {
 
 const [saved, update] = createSignal(read());
 
-// What the address of the page asks for, which only counts for this visit: it is never saved.
 const [linked, setLinked] = createSignal<TLink>(readLink());
+
+/**
+ * @description
+ * Gets what the address of the page asks for, which only counts for this visit: it is never saved.
+ *
+ * @returns What it does.
+ */
+export { linked };
 
 /**
  * @description
@@ -68,8 +75,7 @@ export const preferences = (): TPreferences => ({ ...saved(), ...linked() });
  * @param names What to do without.
  */
 export function leaveLink(names: string[]): void {
-  setLinked(current => Object.fromEntries(Object.entries(current).filter(([name]) => !names.includes(name))));
-  cleanLink(names);
+  writeLink(setLinked(current => Object.fromEntries(Object.entries(current).filter(([name]) => !names.includes(name)))));
 }
 
 /**

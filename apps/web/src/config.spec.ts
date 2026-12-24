@@ -1,3 +1,7 @@
+import { visit } from "./testing";
+
+
+
 describe("config", () => {
   const load = async (address?: string, isDevelopment = false) => {
     vi.stubEnv("VITE_API_URL", address);
@@ -8,7 +12,13 @@ describe("config", () => {
   };
 
   it("should use the API the website was built with", async () => {
-    expect(await load("https://api.example.com/")).toEqual({ API_URL: "https://api.example.com", DOCS_URL: "./docs/", ROOT_URL: "https://2ndpillar.example.com/" });
+    expect(await load("https://api.example.com/")).toEqual({ API_URL: "https://api.example.com", DOCS_URL: "https://2ndpillar.example.com/docs/", ROOT_URL: "https://2ndpillar.example.com/" });
+  });
+
+  it("should find the website from the page of a city", async () => {
+    visit("/pillar/fr/tanger/", { city: "14", lang: "fr" });
+
+    expect(await load()).toMatchObject({ DOCS_URL: "https://2ndpillar.example.com/pillar/docs/", ROOT_URL: "https://2ndpillar.example.com/pillar/" });
   });
 
   it.each([undefined, "", "/"])("should use the one of the website when it is %j", async (address) => {

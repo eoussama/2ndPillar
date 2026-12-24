@@ -78,11 +78,14 @@ async function getFile(request: Request): Promise<Response> {
 /**
  * @description
  * Gets a page of the website, which is the latest one unless there is no connection, or barely.
+ * The page of a city is kept once it was visited, the first one of the website stands for others.
  *
  * @param request What is asked for.
  * @returns The page.
  */
 async function getPage(request: Request): Promise<Response> {
+  const [address] = request.url.split(/[?#]/);
+  const cache = await worker.caches.open(CACHE);
   const loading = worker.fetch(request);
 
   const soon = await Promise.race([
@@ -90,7 +93,19 @@ async function getPage(request: Request): Promise<Response> {
     new Promise<undefined>(resolve => setTimeout(resolve, PATIENCE, undefined)),
   ]);
 
-  return soon ?? await worker.caches.match(ROOT.href, ANYONE) ?? loading;
+  if (soon) {
+    // The first one goes along with the files that are kept: it is only replaced with them.
+    if (soon.ok && address !== ROOT.href) {
+      await cache.put(address, soon.clone());
+    }
+
+    return soon;
+  }
+
+  const kept = await cache.match(address, ANYONE);
+
+  // The first page would not find its files from the address of another one.
+  return kept ?? (await cache.match(ROOT.href, ANYONE) ? Response.redirect(ROOT.href) : loading);
 }
 
 worker.addEventListener("install", (event) => {

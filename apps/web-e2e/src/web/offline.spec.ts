@@ -5,7 +5,7 @@ import { expect, it, load, open } from "../support/page";
 it.describe("offline", () => {
   it.use({ serviceWorkers: "allow", isFailing: true });
 
-  it("should open without a connection, with the times it had", async ({ page, context }) => {
+  it("should open without a connection, with the times it had", async ({ page, context, browserName }) => {
     await open(page);
 
     const times = await page.locator(".times time").allTextContents();
@@ -21,6 +21,22 @@ it.describe("offline", () => {
     await expect(page.locator(".headline strong")).not.toBeEmpty();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Tanger");
     await expect(page.getByRole("alert")).toHaveCount(0);
+
+    // The page of a city is there once it was visited, the first one stands for the others.
+    await context.setOffline(false);
+    await page.goto("/fr/rabat/");
+    await load(page);
+    await context.setOffline(true);
+    await page.goto("/fr/rabat/");
+    await load(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Rabat");
+
+    // Playwright only takes the connection away from the page in Firefox, not from its worker.
+    if (browserName !== "firefox") {
+      await page.goto("/es/agadir/");
+      await load(page);
+      await expect(page).toHaveURL(/:\d+\/$/);
+    }
 
     await context.setOffline(false);
     await page.reload();

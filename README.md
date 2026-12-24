@@ -59,13 +59,15 @@ Finding the city nearest to you and copying links only work over HTTPS or on `lo
 
 ## Links to a City
 
-The "Share" button of the website gives a link to the city you are looking at, in your language. To write one yourself, use the identifier of the city, as listed by `/api/v1/timings/cities`:
+Every city has a page of its own in Arabic, English, French and Spanish, such as [`/fr/tanger/`](https://2ndpillar.ouss.es/fr/tanger/). They are all listed in [`/ar/`](https://2ndpillar.ouss.es/ar/), [`/en/`](https://2ndpillar.ouss.es/en/), [`/es/`](https://2ndpillar.ouss.es/es/) and [`/fr/`](https://2ndpillar.ouss.es/fr/), and the "Share" button of the website gives a link to the one you are looking at.
+
+You can also write a link with the identifier of a city, as listed by `/api/v1/timings/cities`:
 
 ```text
 https://2ndpillar.ouss.es/?city=58&lang=fr
 ```
 
-Opening it doesn't change the city nor the language you picked for yourself.
+Opening these links doesn't change the city nor the language you picked for yourself.
 
 ## On Your Home Screen
 

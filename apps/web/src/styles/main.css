@@ -555,6 +555,16 @@ h3 {
   fill: var(--green);
 }
 
+/* The list of the cities is a page of its own, which nothing runs on. */
+#cities { display: inline-block; padding-block: .25rem; }
+.cities { padding-block: 1.5rem 4rem; }
+.cities h1 { font-size: clamp(2.25rem, 6vw, 4rem); letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
+.cities .lead { margin-top: 1rem; color: var(--soft); }
+.cities ul { columns: 12rem; column-gap: 2rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.cities li { padding-block: .3rem; break-inside: avoid; }
+.cities li a { text-decoration-color: transparent; transition: text-decoration-color .2s; }
+.cities li a:hover { text-decoration-color: var(--green); }
+
 footer {
   display: grid;
   gap: .4rem;

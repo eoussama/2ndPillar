@@ -2,16 +2,16 @@ import type { TPreferences } from "../preferences";
 import { createEffect, flush, For, onSettled, Show } from "solid-js";
 import { RequestError } from "../api";
 import logo from "../assets/logo.webp";
-import { API_URL, DOCS_URL } from "../config";
-import { getDirection, PAGE_LANGUAGES } from "../i18n";
+import { API_URL, DOCS_URL, ROOT_URL } from "../config";
+import { getDirection, PAGE_LANGUAGES, toApiLanguage } from "../i18n";
 import { getInstall, install } from "../install";
 import { change, reveal } from "../motion";
-import { leaveLink, preferences, setPreferences, THEMES } from "../preferences";
+import { leaveLink, linked, preferences, setPreferences, THEMES } from "../preferences";
 import { createAhead } from "../state/ahead";
 import { startClock } from "../state/clock";
 import { createRamadan } from "../state/ramadan";
 import { createToday } from "../state/today";
-import { lang, t } from "../text";
+import { lang, nameOf, t } from "../text";
 import { getUrl } from "../url";
 import { Hero } from "./hero";
 import { Hijri } from "./hijri";
@@ -49,10 +49,22 @@ export function App() {
   onSettled(startClock);
   onSettled(() => reveal(footer));
 
-  createEffect(() => ({ lang: lang(), title: t("pageTitle") }), (page) => {
+  // The page of a city is about that city, which search engines go by. It already says so until
+  // the name of the city is known.
+  const title = () => {
+    const city = today.data()?.day.city;
+
+    if (linked().city === undefined) {
+      return t("pageTitle");
+    }
+
+    return city && `${t("titleIn", { city: nameOf(city.names) })} · ${t("name")}`;
+  };
+
+  createEffect(() => ({ lang: lang(), title: title() }), (page) => {
     document.documentElement.lang = page.lang;
     document.documentElement.dir = getDirection(page.lang);
-    document.title = page.title;
+    document.title = page.title ?? document.title;
   });
 
   // The city of a link may not exist: the one of the visitor does.
@@ -78,7 +90,7 @@ export function App() {
       <a class="skip" href="#today">{t("skip")}</a>
 
       <header>
-        <a class="brand" href="./">
+        <a class="brand" href={ROOT_URL}>
           <img src={logo} width="44" height="44" alt="" />
           <span>{t("name")}</span>
         </a>
@@ -145,7 +157,12 @@ export function App() {
             </p>
           )}
         </Show>
-        <p>{t("tagline")}</p>
+        <p>
+          {t("tagline")}
+          {" "}
+          {/* Only the build writes it. */}
+          <Show when={import.meta.env.PROD}><a id="cities" href={`${ROOT_URL}${toApiLanguage(lang())}/`}>{t("allCities")}</a></Show>
+        </p>
         <p>{t("credits")}</p>
       </footer>
     </>

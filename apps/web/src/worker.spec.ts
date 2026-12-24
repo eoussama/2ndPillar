@@ -19,8 +19,8 @@ describe("worker", () => {
     stores.set(name, files);
 
     return {
-      match: async (request: Request, options?: CacheQueryOptions) => find(files, getKey(request), options),
-      put: async (request: Request, response: Response) => void files.set(getKey(request), response),
+      match: async (request: Request | string, options?: CacheQueryOptions) => find(files, getKey(request), options),
+      put: async (request: Request | string, response: Response) => void files.set(getKey(request), response),
       addAll: async (requests: Request[]) => {
         await Promise.all(requests.map(async request => files.set(request.url, await fetch(request))));
       },
@@ -31,7 +31,6 @@ describe("worker", () => {
     open: async (name: string) => openStore(name),
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
-    match: async (url: string, options?: CacheQueryOptions) => [...stores.values()].map(files => find(files, url, options)).find(Boolean),
   };
 
   // Runs one of its listeners, and waits for what it does.
@@ -50,7 +49,9 @@ describe("worker", () => {
 
     listeners.fetch({ request, respondWith: (promise: Promise<Response>) => answer = promise });
 
-    return answer && (await answer).text();
+    const response = await answer;
+
+    return response?.headers.get("location") ?? response?.text();
   };
 
   const visit = async (path: string) => ask(path, { mode: "navigate" });
@@ -112,6 +113,17 @@ describe("worker", () => {
     fetch.mockRejectedValue(new TypeError("Failed to fetch"));
 
     expect(await visit("?city=14")).toEqual("Latest ");
+  });
+
+  it("should keep the page of a city once it was visited", async () => {
+    await visit("fr/tanger/?lang=ary");
+    fetch.mockResolvedValue(new Response("", { status: 404 }));
+    await visit("fr/atlantis/");
+    expect(list()).toEqual([["2ndpillar:abc", ["", "assets/index-1.js", "fr/tanger/"]]]);
+
+    fetch.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await visit("fr/tanger/")).toEqual("Latest fr/tanger/?lang=ary");
+    expect(await visit("fr/rabat/")).toEqual(SITE);
   });
 
   it("should open the one it has when the connection takes too long", async () => {

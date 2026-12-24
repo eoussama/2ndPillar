@@ -24,6 +24,7 @@ const en = {
   pageTitle: "Prayer times in Morocco · The Second Pillar",
   name: "The Second Pillar",
   tagline: "The official times of the Ministry of Habous for every city. Free, with no ads and no tracking.",
+  allCities: "All the cities",
   language: "Language",
   skip: "Skip to the prayer times",
 
@@ -141,6 +142,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     pageTitle: "مواقيت الصلاة بالمغرب · الركن الثاني",
     name: "الركن الثاني",
     tagline: "المواقيت الرسمية لوزارة الأوقاف لجميع المدن. مجانًا، بلا إعلانات ولا تتبع.",
+    allCities: "جميع المدن",
     language: "اللغة",
     skip: "انتقل إلى مواقيت الصلاة",
 
@@ -245,6 +247,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     pageTitle: "أوقات الصلاة ف المغرب · الركن الثاني",
     name: "الركن الثاني",
     tagline: "الأوقات الرسمية ديال وزارة الأوقاف لكاع المدن. فابور، بلا إشهار وبلا تتبع.",
+    allCities: "كاع المدن",
     language: "اللغة",
     skip: "سير نيشان لأوقات الصلاة",
 
@@ -349,6 +352,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     pageTitle: "Horaires de prière au Maroc · The Second Pillar",
     name: "The Second Pillar",
     tagline: "Les horaires officiels du ministère des Habous pour toutes les villes. Gratuit, sans publicité ni pistage.",
+    allCities: "Toutes les villes",
     language: "Langue",
     skip: "Aller aux horaires de prière",
 
@@ -453,6 +457,7 @@ export const STRINGS: Record<"ar" | "ary" | "en" | "es" | "fr", Record<TStringKe
     pageTitle: "Horarios de oración en Marruecos · The Second Pillar",
     name: "The Second Pillar",
     tagline: "Los horarios oficiales del Ministerio de Habús para todas las ciudades. Gratis, sin anuncios ni rastreo.",
+    allCities: "Todas las ciudades",
     language: "Idioma",
     skip: "Ir a los horarios de oración",
 

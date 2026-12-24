@@ -81,7 +81,7 @@ The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src
 
 The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v1.0.0-rc.1` replaces neither the website nor the `latest` image.
 
-It needs GitHub Pages to be published from GitHub Actions and the `github-pages` environment to accept tags. The website it publishes calls the API on `https://2ndpillar-api.ouss.es`, which has to be up. To use another address, set the `API_URL` variable of the repository, under "Secrets and variables" then "Actions" in its settings.
+It needs GitHub Pages to be published from GitHub Actions and the `github-pages` environment to accept tags. The website it publishes calls the API on `https://2ndpillar-api.ouss.es`, which has to be up. To use another address, set the `API_URL` variable of the repository, under "Secrets and variables" then "Actions" in its settings. `SITE_URL` does the same for the address of the website, which its sitemap and the pages of the cities give to search engines.
 
 GitHub only lets the default branch deploy to `github-pages` at first: add a rule for the tags that match `v*` under "Deployment branches and tags", in the settings of the environment.
 

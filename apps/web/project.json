@@ -16,7 +16,7 @@
     "build": {
       "command": "vite build apps/web --configLoader native",
       "cache": true,
-      "inputs": ["production", "^production", { "env": "VITE_API_URL" }],
+      "inputs": ["production", "^production", { "env": "VITE_API_URL" }, { "env": "VITE_SITE_URL" }],
       "outputs": ["{workspaceRoot}/dist/apps/web"]
     },
     "test": {

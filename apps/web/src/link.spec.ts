@@ -1,11 +1,17 @@
-import { cleanLink, readLink, toLink } from "./link";
+import { Language } from "@2ndpillar/core";
+import { CITIES, visit } from "./testing";
 
 
 
 describe("link", () => {
-  const visit = (address: string) => history.replaceState(null, "", address);
+  const SITE = "https://2ndpillar.example.com/";
 
-  afterEach(() => visit("/"));
+  const load = async (isBuilt = true) => {
+    vi.stubEnv("PROD", isBuilt);
+    vi.resetModules();
+
+    return import("./link");
+  };
 
   it.each([
     ["/", {}],
@@ -22,29 +28,74 @@ describe("link", () => {
     ["/?city=Rabat", {}],
     ["/?city=1234567", {}],
     ["/?lang=constructor", {}],
-  ])("should read %s", (address, link) => {
+  ])("should read %s", async (address, link) => {
     visit(address);
 
-    expect(readLink()).toEqual(link);
+    expect((await load()).readLink()).toEqual(link);
   });
 
-  it("should only remove what it is told to from the address", () => {
+  it("should read the page of a city", async () => {
+    visit("/fr/tanger/", { city: "14", lang: "fr" });
+    expect((await load()).readLink()).toEqual({ city: 14, lang: "fr" });
+
+    visit("/ar/tangier/?lang=ary", { city: "14", lang: "ar" });
+    expect((await load()).readLink()).toEqual({ city: 14, lang: "ary" });
+  });
+
+  it("should only leave what is left of it in the address", async () => {
     visit("/?city=58&lang=fr&utm=1#month");
-    cleanLink(["city", "theme"]);
-    expect(location.href).toEqual("https://2ndpillar.example.com/?lang=fr&utm=1#month");
 
-    cleanLink(["lang", "utm"]);
-    expect(location.href).toEqual("https://2ndpillar.example.com/#month");
+    const { writeLink } = await load();
+
+    writeLink({ city: 58, lang: Language.French });
+    expect(location.href).toEqual(`${SITE}?city=58&lang=fr&utm=1#month`);
+
+    writeLink({ lang: Language.French });
+    expect(location.href).toEqual(`${SITE}?lang=fr&utm=1#month`);
+
+    writeLink({});
+    expect(location.href).toEqual(`${SITE}?utm=1#month`);
   });
 
-  it("should leave the address alone when there is nothing to remove", () => {
+  it("should leave the address alone when there is nothing to change", async () => {
+    const { writeLink } = await load();
     const replace = vi.spyOn(history, "replaceState");
 
-    cleanLink(["city", "lang"]);
+    writeLink({});
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("should link to a city in a language", () => {
-    expect(toLink({ city: 58, lang: "ary" })).toEqual("https://2ndpillar.example.com/?city=58&lang=ary");
+  it("should leave the page of a city once it is about something else", async () => {
+    visit("/fr/tanger/?utm=1#month", { city: "14", lang: "fr" });
+
+    const { readLink, writeLink } = await load();
+
+    writeLink({ city: 14, lang: Language.French });
+    expect(location.href).toEqual(`${SITE}fr/tanger/?utm=1#month`);
+
+    writeLink({ lang: Language.French });
+    expect(location.href).toEqual(`${SITE}?utm=1&lang=fr#month`);
+    expect(readLink()).toEqual({ lang: "fr" });
+
+    writeLink({});
+    expect(location.href).toEqual(`${SITE}?utm=1#month`);
+  });
+
+  it("should link to the page of a city", async () => {
+    const [, tangier, , unknown] = CITIES;
+    const { toLink } = await load();
+
+    expect(toLink(tangier, Language.Spanish)).toEqual(`${SITE}es/tanger/`);
+    expect(toLink(tangier, Language.Arabic)).toEqual(`${SITE}ar/tangier/`);
+    expect(toLink(tangier, "ary")).toEqual(`${SITE}ar/tangier/?lang=ary`);
+
+    // The build knew nothing about it.
+    expect(toLink(unknown, Language.French)).toEqual(`${SITE}?city=9999&lang=fr`);
+  });
+
+  it("should link to the first page while the others are not built", async () => {
+    const { toLink } = await load(false);
+
+    expect(toLink(CITIES[1], "ary")).toEqual(`${SITE}?city=14&lang=ary`);
   });
 });

@@ -70,6 +70,36 @@ export async function mountAt(time: number, component: (today: TTodayQuery) => J
 
 /**
  * @description
+ * Goes to an address until the test is over, before what reads it is loaded.
+ *
+ * @param address The address.
+ * @param page What the build writes in the page of a city.
+ * @param page.city The identifier of the city.
+ * @param page.lang The language of the page.
+ */
+export function visit(address: string, page: { city?: string; lang?: string } = {}): void {
+  const root = document.documentElement;
+
+  const put = (address: string, { city, lang }: typeof page) => {
+    history.replaceState(null, "", address);
+    root.lang = lang ?? "en";
+
+    for (const [name, value] of Object.entries({ city, root: city && "../../" })) {
+      if (value === undefined) {
+        delete root.dataset[name];
+      }
+      else {
+        root.dataset[name] = value;
+      }
+    }
+  };
+
+  put(address, page);
+  onTestFinished(() => put("/", {}));
+}
+
+/**
+ * @description
  * Goes to a time, as if the device had been asleep until then.
  *
  * @param time The time.

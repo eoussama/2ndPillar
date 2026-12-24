@@ -56,6 +56,8 @@ jobs:
     env:
       # The API_URL variable of the repository replaces it.
       VITE_API_URL: ${{ vars.API_URL || 'https://2ndpillar-api.ouss.es' }}
+      # Search engines are given this address, which the SITE_URL variable replaces the same way.
+      VITE_SITE_URL: ${{ vars.SITE_URL || 'https://2ndpillar.ouss.es' }}
       # What gets published is always built here, never taken from a shared cache.
       NX_NO_CLOUD: true
     steps:

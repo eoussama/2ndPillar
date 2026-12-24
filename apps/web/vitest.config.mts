@@ -35,7 +35,7 @@ export default defineConfig(env => mergeConfig(website(env), defineConfig({
     unstubEnvs: true,
     unstubGlobals: true,
     coverage: {
-      include: ["src/**/*.{ts,tsx}"],
+      include: ["src/**/*.{ts,tsx}", "plugins/*.mts"],
       exclude: ["src/testing/**", "src/**/index.ts", "src/**/*.d.ts"],
       reporter: ["text", "html"],
       reportsDirectory: join(import.meta.dirname, "../../coverage/apps/web"),

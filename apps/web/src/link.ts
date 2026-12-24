@@ -1,7 +1,9 @@
+import type { TCity } from "@2ndpillar/core";
 import type { TPageLanguage } from "./i18n";
 import { resolveCityId } from "@2ndpillar/adhan";
 import { ROOT_URL } from "./config";
-import { isLanguage } from "./i18n";
+import { isLanguage, toApiLanguage } from "./i18n";
+import { getCityPath } from "./slug";
 
 
 
@@ -13,31 +15,57 @@ export type TLink = { city?: number; lang?: TPageLanguage };
 
 /**
  * @description
- * Reads what the address of the page asks for.
+ * Whether the address of the page is the one of a city, rather than the one of the website. The
+ * build writes which one it is about in the page.
+ *
+ * @returns Whether it is.
+ */
+const isCityPage = () => location.href.split(/[?#]/)[0] !== ROOT_URL && document.documentElement.dataset.city !== undefined;
+
+/**
+ * @description
+ * Reads what the address of the page asks for: `/fr/tanger/`, `/?city=14&lang=fr`, or both.
  *
  * @returns What it does, without what is not valid.
  */
 export function readLink(): TLink {
   const params = new URLSearchParams(location.search);
-  const [city, lang] = [params.get("city"), params.get("lang")];
+  const { lang: pageLang, dataset } = document.documentElement;
+  const [city, lang] = isCityPage() ? [dataset.city, pageLang] : [];
+  const [id, language] = [params.get("city") ?? city, params.get("lang") ?? lang];
 
   return {
-    ...city && /^[1-9]\d{0,5}$/.test(city) ? { city: resolveCityId(Number(city)) } : {},
-    ...isLanguage(lang) ? { lang } : {},
+    ...id && /^[1-9]\d{0,5}$/.test(id) ? { city: resolveCityId(Number(id)) } : {},
+    ...isLanguage(language) ? { lang: language } : {},
   };
 }
 
 /**
  * @description
- * Removes something from the address of the page, for it not to be asked for again.
+ * Changes the address of the page for it not to ask for more than what is left of a link.
  *
- * @param names What to remove.
+ * @param link What is left of it.
  */
-export function cleanLink(names: string[]): void {
-  const url = new URL(location.href);
+export function writeLink(link: TLink): void {
+  const isPage = isCityPage();
 
-  if (names.some(name => url.searchParams.has(name))) {
-    names.forEach(name => url.searchParams.delete(name));
+  // The page of a city says all of it.
+  if (isPage && link.city !== undefined && link.lang !== undefined) {
+    return;
+  }
+
+  const url = new URL(isPage ? `${ROOT_URL}${location.search}${location.hash}` : location.href);
+
+  for (const name of ["city", "lang"] as const) {
+    if (link[name] === undefined) {
+      url.searchParams.delete(name);
+    }
+    else {
+      url.searchParams.set(name, String(link[name]));
+    }
+  }
+
+  if (url.href !== location.href) {
     history.replaceState(history.state, "", url);
   }
 }
@@ -46,14 +74,26 @@ export function cleanLink(names: string[]): void {
  * @description
  * Gets the address that shows a city in a language.
  *
- * @param link The city and the language.
- * @returns The address.
+ * @param city The city.
+ * @param city.id Its identifier.
+ * @param city.names Its names.
+ * @param lang The language.
+ * @returns The address, the one of the page of the city when it has one.
  */
-export function toLink(link: Required<TLink>): string {
-  const url = new URL(ROOT_URL);
+export function toLink({ id, names }: Pick<TCity, "id" | "names">, lang: TPageLanguage): string {
+  const language = toApiLanguage(lang);
 
-  url.searchParams.set("city", String(link.city));
-  url.searchParams.set("lang", link.lang);
+  // Only the build writes the pages of the cities.
+  const path = import.meta.env.PROD ? getCityPath(language, names) : undefined;
+  const url = new URL(path ?? "", ROOT_URL);
+
+  if (path === undefined) {
+    url.searchParams.set("city", String(id));
+  }
+
+  if (path === undefined || lang !== language) {
+    url.searchParams.set("lang", lang);
+  }
 
   return url.href;
 }

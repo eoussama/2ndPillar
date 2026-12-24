@@ -1,0 +1,50 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, it, load } from "../support/page";
+
+
+
+it.describe("the pages of the cities", () => {
+  it("should open on their city, in their language", async ({ page }) => {
+    await page.goto("/fr/casablanca/");
+    await expect(page).toHaveTitle("Horaires de prière à Casablanca · The Second Pillar");
+    await load(page);
+
+    await expect(page).toHaveTitle("Horaires de prière à Casablanca · The Second Pillar");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Casablanca");
+    await expect(page.locator(".brand img")).toHaveJSProperty("naturalWidth", 132);
+    await expect(page.getByRole("link", { name: "Lire la documentation" })).toHaveAttribute("href", /:\d+\/docs\/$/);
+
+    await page.locator("#city-open").click();
+    await page.locator("#city-list button", { hasText: "Rabat" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaires de prière à Rabat");
+    await expect(page).toHaveURL(/:\d+\/\?lang=fr$/);
+  });
+
+  it("should be reached from the list of the cities, in each language", async ({ page }) => {
+    await page.goto("/");
+    await load(page);
+    await page.getByRole("link", { name: "All the cities" }).click();
+    await expect(page).toHaveTitle(/^Prayer times in the cities of Morocco/);
+
+    await page.getByRole("link", { name: "العربية" }).click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await page.getByRole("link", { name: "الرباط", exact: true }).click();
+    await load(page);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("مواقيت الصلاة في الرباط");
+  });
+
+  it("should have nothing in the way in the list of the cities", async ({ page, isMobile }) => {
+    for (const lang of ["ar", "fr"]) {
+      await page.goto(`/${lang}/`);
+
+      const { violations } = await new AxeBuilder({ page }).analyze();
+
+      expect(violations.map(({ id, nodes }) => `${id} ${nodes.length}`)).toEqual([]);
+
+      for (const width of isMobile ? [] : [320, 768, 1_280]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toEqual(0);
+      }
+    }
+  });
+});

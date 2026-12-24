@@ -8,6 +8,13 @@ export { expect };
 
 /**
  * @description
+ * What browsers only complain about because of Playwright: the workers it blocks, and what it
+ * measures while the page is loading.
+ */
+const NOISE = /blocked by Playwright|Layout was forced before the page was fully loaded/;
+
+/**
+ * @description
  * Languages of a browser, one for each of the page.
  */
 export const LOCALES = ["en-US", "fr-FR", "es-ES", "ar-MA", "ary-MA"];
@@ -39,7 +46,7 @@ export const it = base.extend<TOptions>({
 
     page.on("pageerror", error => problems.push(error.message));
     page.on("console", (message) => {
-      if (["error", "warning"].includes(message.type()) && !isFailing && !message.text().includes("blocked by Playwright")) {
+      if (["error", "warning"].includes(message.type()) && !isFailing && !NOISE.test(message.text())) {
         problems.push(message.text());
       }
     });

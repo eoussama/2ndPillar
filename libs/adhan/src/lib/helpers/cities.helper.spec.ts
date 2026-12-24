@@ -12,7 +12,7 @@ const names = (list: Array<{ names: { en: string } }>) => list.map(city => city.
 
 describe("cities", () => {
   it("should cover every published city", () => {
-    expect(Object.keys(CITIES)).toEqual(Object.keys(published));
+    expect(Object.entries(CITIES).map(([id, { ar }]) => [id, ar])).toEqual(Object.entries(published));
   });
 
   it("should be within the area the prayer times are published for", () => {

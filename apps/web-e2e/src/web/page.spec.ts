@@ -42,7 +42,7 @@ it.describe("page", () => {
   it("should lead to the documentation, the source code and the support", async ({ page }) => {
     await open(page);
 
-    await expect(page.getByRole("link", { name: "Read the documentation" })).toHaveAttribute("href", "./docs/");
+    await expect(page.getByRole("link", { name: "Read the documentation" })).toHaveAttribute("href", /:\d+\/docs\/$/);
     await expect(page.getByRole("link", { name: "Browse the source code" })).toHaveAttribute("href", "https://github.com/eoussama/2ndPillar");
     await expect(page.getByRole("link", { name: "Support the project" })).toHaveAttribute("href", "https://to.ouss.es/tip");
 

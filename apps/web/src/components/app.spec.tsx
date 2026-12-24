@@ -1,5 +1,5 @@
 import { preferences } from "../preferences";
-import { browser, click, enter, FakeApi, find, mount, read, settle } from "../testing";
+import { browser, click, enter, FakeApi, find, mount, read, settle, visit } from "../testing";
 import { App } from "./app";
 
 
@@ -79,7 +79,7 @@ describe("app", () => {
   });
 
   it("should go back to the city of the visitor when the one of a link does not exist", async () => {
-    history.replaceState(null, "", "/?city=77&lang=fr");
+    visit("/?city=77&lang=fr");
     vi.resetModules();
 
     const { App } = await import("./app");
@@ -90,11 +90,10 @@ describe("app", () => {
     expect(api.requests.filter(request => request.startsWith("timings?"))).toEqual(["timings?city=77", "timings?city=14"]);
     expect(read("h1", root)).toEqual(["Horaires de prière à Tanger"]);
     expect(location.search).toEqual("?lang=fr");
-    history.replaceState(null, "", "/");
   });
 
   it("should not give up on the city of a link when the API is out of reach", async () => {
-    history.replaceState(null, "", "/?city=1");
+    visit("/?city=1");
     vi.resetModules();
 
     const { App } = await import("./app");
@@ -106,7 +105,31 @@ describe("app", () => {
 
     expect(api.requests).not.toContain("timings?city=14");
     expect(location.search).toEqual("?city=1");
-    history.replaceState(null, "", "/");
+  });
+
+  it("should be about the city of the page, and about the country once it is left", async () => {
+    visit("/fr/tanger/", { city: "14", lang: "fr" });
+    document.title = "Written by the build";
+    vi.stubEnv("PROD", true);
+    vi.resetModules();
+
+    const { App } = await import("./app");
+    const { FakeApi, mount, settle } = await import("../testing");
+    const { setPreferences } = await import("../preferences");
+    const release = new FakeApi().install().hold("timings");
+    const root = await mount(() => <App />);
+
+    expect(document.title).toEqual("Written by the build");
+
+    release();
+    await settle();
+    expect(document.title).toEqual("Horaires de prière à Tanger · The Second Pillar");
+    expect([".brand", "#cities"].map(selector => root.querySelector(selector)?.getAttribute("href"))).toEqual(["https://2ndpillar.example.com/", "https://2ndpillar.example.com/fr/"]);
+
+    setPreferences({ city: 1 });
+    await settle();
+    expect(document.title).toEqual("Horaires de prière au Maroc · The Second Pillar");
+    expect(location.href).toEqual("https://2ndpillar.example.com/?lang=fr");
   });
 
   it("should offer to install it, or tell how to", async () => {
