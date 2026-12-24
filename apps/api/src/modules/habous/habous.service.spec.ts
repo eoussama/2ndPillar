@@ -1,3 +1,5 @@
+import type { DatabaseSync } from "node:sqlite";
+
 import { BadGatewayException, Logger } from "@nestjs/common";
 
 import { anchors, buildMonth, buildMonthSource, hijriSource, MemoryCacheService, NOW } from "../../testing";
@@ -27,6 +29,7 @@ describe("habousService", () => {
 
     cache = new MemoryCacheService();
     history = new HistoryService();
+    history.onModuleInit();
     service = create();
     get = jest.spyOn(globalThis, "fetch");
     now = jest.spyOn(Date, "now").mockReturnValue(NOW);
@@ -393,6 +396,7 @@ describe("habousService", () => {
       publish("2026-12");
       await service.getMonth(2026, 12);
       history = new HistoryService();
+      history.onModuleInit();
       service = create();
       await service.check();
 
@@ -425,6 +429,59 @@ describe("habousService", () => {
 
       expect(list()).toEqual(["2026-11"]);
       expect(wait).toHaveBeenLastCalledWith(expect.any(Function), HOUR);
+    });
+
+    it("should not mind a month that could not be kept once it is taken down", async () => {
+      const { database } = history as unknown as { database: DatabaseSync };
+
+      // Nothing can be written for as long as it lasts.
+      publish("2026-11", "2026-12");
+      database.exec("pragma query_only = 1");
+      await service.check();
+      expect(history.isUp()).toBe(false);
+
+      // It may still be there when the website cannot tell.
+      database.exec("pragma query_only = 0");
+      now.mockReturnValue(NOW + HOUR);
+      get.mockImplementation(down);
+      await service.check();
+      expect(history.isUp()).toBe(false);
+
+      now.mockReturnValue(NOW + DAY);
+      publish("2026-12");
+      await service.check();
+      expect(list()).toEqual(["2026-12"]);
+      expect(history.isUp()).toBe(true);
+    });
+
+    it("should still tell that a month could not be kept while it is published", async () => {
+      const { database } = history as unknown as { database: DatabaseSync };
+
+      publish("2026-12");
+      database.exec("pragma query_only = 1");
+      await service.check();
+      now.mockReturnValue(NOW + DAY);
+      await service.check();
+
+      expect(history.isUp()).toBe(false);
+    });
+
+    it("should share what it is loading with whoever asks for it", async () => {
+      let answer: (response: Response) => void = () => {};
+
+      get.mockImplementation(async () => new Promise<Response>(resolve => answer = resolve));
+
+      const checked = service.check();
+      const starts = service.getAnchors();
+
+      await new Promise(resolve => setImmediate(resolve));
+      expect(get).toHaveBeenCalledTimes(1);
+
+      service.onModuleDestroy();
+      answer(new Response(hijriSource));
+
+      expect(await starts).toEqual(anchors);
+      await checked;
     });
 
     it("should stop along with the application", async () => {

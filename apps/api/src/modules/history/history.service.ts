@@ -6,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { toMonthIndex } from "@2ndpillar/core";
 import { toError } from "@eoussama/core";
-import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { settings } from "../../core/config/settings.config";
 
 
@@ -27,7 +27,7 @@ const STARTING_HISTORY = join(__dirname, "assets/history.db");
  * Failing to read or write the database is never an error: months are simply not found, nor kept.
  */
 @Injectable()
-export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
+export class HistoryService implements OnModuleInit, OnModuleDestroy {
   // #region Properties
 
   /**
@@ -56,15 +56,10 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * @description
-   * The database, null until the application starts: documenting the API does not need one.
+   * The database, null until the application starts, as documenting the API does not
+   * need one, and once it stops. Nothing is read nor written without it.
    */
   private database: TNullable<DatabaseSync> = null;
-
-  /**
-   * @description
-   * Whether the application is stopping, after which nothing is read nor written.
-   */
-  private closed = false;
 
   /**
    * @description
@@ -74,9 +69,11 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * @description
-   * Whether the database failed last time something was written to it.
+   * What could not be written last time it had to be, and when that was, in milliseconds since
+   * the Unix epoch. Writing something else says nothing about it: what is already there can be
+   * written again to a full disk.
    */
-  private failing = false;
+  private readonly failures = new Map<string, number>();
 
   // #endregion
 
@@ -84,10 +81,25 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * @description
-   * Opens the database as the application starts, to tell right away when it cannot be.
+   * Opens the database as the application starts, before anything needs it. The memory is used
+   * when its file cannot be: the API works just as well, until it stops.
    */
-  onApplicationBootstrap(): void {
-    this.open();
+  onModuleInit(): void {
+    const path = settings.historyPath;
+
+    try {
+      mkdirSync(dirname(path), { recursive: true });
+      this.database = this.create(path);
+    }
+    catch (error) {
+      this.temporary = true;
+      this.logger.warn(`Months will be forgotten once the API stops, HISTORY_PATH (${path}) cannot be used: ${toError(error).message}`);
+      this.database = this.create(":memory:");
+    }
+
+    if (existsSync(STARTING_HISTORY)) {
+      this.merge(STARTING_HISTORY);
+    }
   }
 
   /**
@@ -97,7 +109,22 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
    * @returns Whether they are.
    */
   isUp(): boolean {
-    return !this.temporary && !this.failing;
+    return !this.temporary && this.failures.size === 0;
+  }
+
+  /**
+   * @description
+   * Forgets what could not be written before everything that is published was written again:
+   * what was not is not published anymore, and never will be written.
+   *
+   * @param since When it started to be written again, in milliseconds since the Unix epoch.
+   */
+  forgetFailures(since: number): void {
+    for (const [name, failedAt] of this.failures) {
+      if (failedAt < since) {
+        this.failures.delete(name);
+      }
+    }
   }
 
   /**
@@ -137,18 +164,20 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
    * @param source The month, as it was published.
    */
   saveMonth(year: number, month: number, source: string): void {
-    // What is compressed is not worth comparing: it depends on the system it was compressed on.
-    if (this.getMonth(year, month) === source) {
-      return;
-    }
+    const name = `${year}-${String(month).padStart(2, "0")}`;
 
-    this.write((database) => {
+    this.write(name, (database) => {
+      // What is compressed is not worth comparing: it depends on the system it was compressed on.
+      if (this.getMonth(year, month) === source) {
+        return;
+      }
+
       database.prepare(`
         insert into months (year, month, source, saved_at) values (?, ?, ?, ?)
         on conflict do update set source = excluded.source, saved_at = excluded.saved_at
       `).run(year, month, gzipSync(source), Date.now());
 
-      this.logger.log(`Saved the prayer times of ${year}-${String(month).padStart(2, "0")}`);
+      this.logger.log(`Saved the prayer times of ${name}`);
     });
   }
 
@@ -173,7 +202,7 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
    * anymore, from the oldest to the latest.
    */
   saveStarts(starts: ReadonlyArray<THijriAnchor>): THijriAnchor[] {
-    this.write((database) => {
+    this.write("starts", (database) => {
       const statement = database.prepare(`
         insert into hijri_months (year, month, start, length) values (?, ?, ?, ?)
         on conflict do update set start = excluded.start, length = excluded.length where (start, length) is not (excluded.start, excluded.length)
@@ -197,7 +226,8 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
    * @param path The path of the other history.
    */
   merge(path: string): void {
-    this.write((database) => {
+    // Told along with the month starts, which are written again and again unlike the rest of it.
+    this.write("starts", (database) => {
       database.prepare("attach database ? as other").run(path);
 
       try {
@@ -217,7 +247,6 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
    * Closes the database as the application stops.
    */
   onModuleDestroy(): void {
-    this.closed = true;
     this.database?.close();
     this.database = null;
   }
@@ -230,12 +259,12 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
    * @returns What was read, null when it could not be.
    */
   private read<T>(action: (database: DatabaseSync) => T): TNullable<T> {
-    if (this.closed) {
+    if (!this.database) {
       return null;
     }
 
     try {
-      return action(this.open());
+      return action(this.database);
     }
     catch (error) {
       this.logger.warn(`The history could not be read: ${toError(error).message}`);
@@ -248,54 +277,25 @@ export class HistoryService implements OnApplicationBootstrap, OnModuleDestroy {
    * @description
    * Writes to the database. Failures are logged once, until it works again.
    *
-   * @param action Writes to it.
+   * @param name What is written.
+   * @param action Writes it.
    */
-  private write(action: (database: DatabaseSync) => void): void {
-    if (this.closed) {
+  private write(name: string, action: (database: DatabaseSync) => void): void {
+    if (!this.database) {
       return;
     }
 
     try {
-      action(this.open());
-      this.failing = false;
+      action(this.database);
+      this.failures.delete(name);
     }
     catch (error) {
-      if (!this.failing) {
-        this.failing = true;
+      if (this.failures.size === 0) {
         this.logger.warn(`The history could not be saved: ${toError(error).message}`);
       }
-    }
-  }
 
-  /**
-   * @description
-   * Opens the database, unless it already is. The memory is used when its file cannot be:
-   * the API works just as well, until it stops.
-   *
-   * @returns The database.
-   */
-  private open(): DatabaseSync {
-    if (this.database) {
-      return this.database;
+      this.failures.set(name, Date.now());
     }
-
-    const path = settings.historyPath;
-
-    try {
-      mkdirSync(dirname(path), { recursive: true });
-      this.database = this.create(path);
-    }
-    catch (error) {
-      this.temporary = true;
-      this.logger.warn(`Months will be forgotten once the API stops, HISTORY_PATH (${path}) cannot be used: ${toError(error).message}`);
-      this.database = this.create(":memory:");
-    }
-
-    if (existsSync(STARTING_HISTORY)) {
-      this.merge(STARTING_HISTORY);
-    }
-
-    return this.database;
   }
 
   /**

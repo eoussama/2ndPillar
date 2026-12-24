@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,7 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { gzipSync } from "node:zlib";
 
 import { parseHoraires } from "@2ndpillar/adhan";
-import { HijriCalendar } from "@2ndpillar/core";
+import { getMonthLength, HijriCalendar } from "@2ndpillar/core";
 import { Logger } from "@nestjs/common";
 
 import { anchors, buildMonthSource, NOW } from "../../testing";
@@ -25,6 +26,7 @@ describe("historyService", () => {
     const service = new HistoryService();
 
     opened.push(service);
+    service.onModuleInit();
 
     return service;
   };
@@ -171,7 +173,7 @@ describe("historyService", () => {
 
         expect([data.year, data.month]).toEqual([year, month]);
         expect(data.cities.length).toBeGreaterThan(100);
-        expect(data.cities.every(({ days }) => days.length === new Date(Date.UTC(year, month, 0)).getUTCDate())).toBe(true);
+        expect(data.cities.every(({ days }) => days.length === getMonthLength(year, month))).toBe(true);
       }
 
       expect(new HijriCalendar(service.getStarts()).getMonthStart(1448, 5)).toEqual(Date.UTC(2026, 9, 13) / 86_400_000);
@@ -180,10 +182,15 @@ describe("historyService", () => {
 
   describe("failures", () => {
     it("should not create anything until the application starts", () => {
-      const service = create();
+      process.env.HISTORY_PATH = path;
 
+      const service = new HistoryService();
+
+      opened.push(service);
+
+      expect(service.getMonths()).toEqual([]);
       expect(existsSync(path)).toBe(false);
-      service.onApplicationBootstrap();
+      service.onModuleInit();
       expect(existsSync(path)).toBe(true);
     });
 
@@ -191,8 +198,6 @@ describe("historyService", () => {
       writeFileSync(join(folder, "file"), "");
 
       const service = create(join(folder, "file/history.db"));
-
-      service.onApplicationBootstrap();
 
       expect(service.isUp()).toBe(false);
       expect(warn).toHaveBeenCalledTimes(1);
@@ -247,6 +252,33 @@ describe("historyService", () => {
       }
     });
 
+    it("should tell that a month is missing for as long as it is", () => {
+      const service = create();
+      const { database } = service as unknown as { database: DatabaseSync };
+
+      service.saveStarts(anchors);
+
+      // Stands for a full disk, on which writing what is already there still works.
+      const { page_count: size } = database.prepare("pragma page_count").get() as { page_count: number };
+      const month = randomBytes(50_000).toString("hex");
+
+      database.exec(`pragma max_page_count = ${size}`);
+      service.saveMonth(2027, 1, month);
+      service.saveStarts(anchors);
+
+      expect(service.getMonths()).toEqual([]);
+      expect(service.isUp()).toBe(false);
+
+      service.saveMonth(2027, 1, month);
+      expect(warn).toHaveBeenCalledTimes(1);
+
+      database.exec("pragma max_page_count = 10000");
+      service.saveMonth(2027, 1, month);
+
+      expect(service.getMonths()).toHaveLength(1);
+      expect(service.isUp()).toBe(true);
+    });
+
     it("should be up otherwise", () => {
       const service = create();
 
@@ -259,6 +291,7 @@ describe("historyService", () => {
       const service = create();
 
       service.onModuleDestroy();
+      rmSync(path);
       service.saveMonth(2026, 12, "month");
 
       expect(service.getMonth(2026, 12)).toBeNull();

@@ -177,6 +177,12 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * @description
+   * What the website is being asked for, by path.
+   */
+  private readonly downloads = new Map<string, Promise<TNullable<TEntry>>>();
+
+  /**
+   * @description
    * The Hijri calendar along with the month starts it was built from.
    */
   private calendar?: { anchors: ReadonlyArray<THijriAnchor>; value: HijriCalendar };
@@ -233,6 +239,8 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
    * @returns A promise that resolves once the website was checked.
    */
   async check(): Promise<void> {
+    const startedAt = Date.now();
+
     // One after the other, there is no hurry.
     const errors = [
       (await tryCatch(this.download(this.getHijriFile())))[0],
@@ -241,9 +249,13 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
     ];
 
     if (!this.stopped) {
-      const delay = HabousService.CHECK_DELAY[errors.some(Boolean) ? "failure" : "success"];
+      const hasFailed = errors.some(Boolean);
 
-      this.timer = setTimeout(() => void this.check(), delay).unref();
+      if (!hasFailed) {
+        this.historyService.forgetFailures(startedAt);
+      }
+
+      this.timer = setTimeout(() => void this.check(), HabousService.CHECK_DELAY[hasFailed ? "failure" : "success"]).unref();
     }
   }
 
@@ -476,14 +488,34 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
 
   /**
    * @description
-   * Loads a value from the website, whatever is already known about
-   * it, and keeps it everywhere it is kept.
+   * Loads a value from the website, whatever is already known about it. The daily check and
+   * whoever asks for it at the same time share the answer, for none to replace the other.
    *
    * @param file The file the value comes from.
    * @returns What is kept in memory from now on, null when the file is not published.
    * @throws {Error} When the file could not be loaded.
    */
   private async download<T>(file: TFile<T>): Promise<TNullable<TEntry>> {
+    const { path } = file;
+    let download = this.downloads.get(path);
+
+    if (!download) {
+      download = this.downloadFile(file).finally(() => this.downloads.delete(path));
+      this.downloads.set(path, download);
+    }
+
+    return download;
+  }
+
+  /**
+   * @description
+   * Loads a value from the website and keeps it everywhere it is kept.
+   *
+   * @param file The file the value comes from.
+   * @returns What is kept in memory from now on, null when the file is not published.
+   * @throws {Error} When the file could not be loaded.
+   */
+  private async downloadFile<T>(file: TFile<T>): Promise<TNullable<TEntry>> {
     const { path } = file;
 
     try {
