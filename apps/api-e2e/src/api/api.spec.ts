@@ -29,6 +29,18 @@ describe("aPI", () => {
     expect(body.redis).toBe(true);
   });
 
+  it("should come with months to start with", async () => {
+    const { result: months } = await json("/api/v1/timings/months");
+    const { result: table } = await json("/api/v1/timings/month?year=2026&month=10");
+
+    expect(months[0]).toMatchObject({ year: 2026, month: { number: 10 } });
+    expect(months.length).toBeGreaterThanOrEqual(3);
+    expect(table.days).toHaveLength(31);
+
+    // The announced date, which is not the calculated one.
+    expect(table.days[12].date.hijri.date).toEqual("1448-05-01");
+  });
+
   it("should serve a calendar to subscribe to", async () => {
     const response = await request("/api/v1/ical/events.ics?lang=en");
 

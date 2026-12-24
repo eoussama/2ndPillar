@@ -1,4 +1,4 @@
-import { PRAYERS, TCity, TCityDistance, TDayTimings, TNextPrayer, TPrayerTimes, TTimings, TTimingTable } from "@2ndpillar/core";
+import { PRAYERS, TCity, TCityDistance, TDayTimings, TNextPrayer, TPrayerTimes, TTimingMonth, TTimings, TTimingTable } from "@2ndpillar/core";
 
 import { TNullable } from "@eoussama/core";
 import { ApiProperty, ApiSchema } from "@nestjs/swagger";
@@ -110,19 +110,22 @@ export class NextPrayerDto implements TNextPrayer {
   secondsLeft: number;
 }
 
-@ApiSchema({ name: "TimingTable" })
-export class TimingTableDto implements TTimingTable {
-  @ApiProperty({ description: "The city.", type: CityDto })
-  city: CityDto;
-
-  @ApiProperty({ description: "Time zone the times are expressed in.", example: "GMT" })
-  timezone: string;
-
+@ApiSchema({ name: "TimingMonth" })
+export class TimingMonthDto implements TTimingMonth {
   @ApiProperty({ description: "Gregorian year.", example: 2026 })
   year: number;
 
   @ApiProperty({ description: "Gregorian month.", type: MonthDto, example: month })
   month: MonthDto;
+}
+
+@ApiSchema({ name: "TimingTable" })
+export class TimingTableDto extends TimingMonthDto implements TTimingTable {
+  @ApiProperty({ description: "The city.", type: CityDto })
+  city: CityDto;
+
+  @ApiProperty({ description: "Time zone the times are expressed in.", example: "GMT" })
+  timezone: string;
 
   @ApiProperty({ description: "Prayer times of every day of the month.", type: [PrayerTimesDto] })
   days: PrayerTimesDto[];

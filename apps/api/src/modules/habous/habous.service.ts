@@ -1,15 +1,47 @@
 import type { THabousMonth } from "@2ndpillar/adhan";
-import type { THijriAnchor } from "@2ndpillar/core";
+import type { TDateParts, THijriAnchor } from "@2ndpillar/core";
 import type { TNullable } from "@eoussama/core";
 import { setTimeout as wait } from "node:timers/promises";
 import { CITIES, getHorairesPath, HABOUS_HIJRI_PATH, HABOUS_URL, parseHijri, parseHoraires } from "@2ndpillar/adhan";
-import { fromEpochDay, getToday, HijriCalendar, toMonthIndex } from "@2ndpillar/core";
+import { addMonths, fromEpochDay, getToday, HijriCalendar, toMonthIndex } from "@2ndpillar/core";
 import { retry, toError, tryCatch } from "@eoussama/core";
-import { BadGatewayException, Injectable, Logger } from "@nestjs/common";
+import { BadGatewayException, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { settings } from "../../core";
 import { CacheService } from "../cache";
+import { HistoryService } from "../history";
 
 
+
+/**
+ * @description
+ * A file published by the Ministry of Habous.
+ */
+type TFile<T> = {
+
+  /**
+   * @description
+   * The path of the file, relative to the website.
+   */
+  path: string;
+
+  /**
+   * @description
+   * Parses the content of the file.
+   */
+  parse: (source: string) => T;
+
+  /**
+   * @description
+   * Keeps what was just loaded for good, and gets what is served from now on.
+   */
+  save: (value: T, source: string) => T;
+
+  /**
+   * @description
+   * Gets what was kept for good, null when nothing was.
+   */
+  recall: () => TNullable<T>;
+};
 
 /**
  * @description
@@ -82,10 +114,11 @@ export type THabousStatus = {
  * publishes on its website: prayer times and Hijri month starts.
  *
  * What was loaded is kept in memory, and in Redis for restarts and for the other
- * instances of the API. It keeps being served when the website is unreachable.
+ * instances of the API. It is also kept for good, which is what is served when the website
+ * is unreachable or does not have it anymore.
  */
 @Injectable()
-export class HabousService {
+export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
   // #region Properties
 
   /**
@@ -123,6 +156,13 @@ export class HabousService {
 
   /**
    * @description
+   * How often the website is checked for what was published or
+   * corrected, in milliseconds, and how soon after a failure.
+   */
+  private static readonly CHECK_DELAY = { success: 86_400_000, failure: 3_600_000 };
+
+  /**
+   * @description
    * What stands for the month starts when they could not be loaded, always
    * the same for the calendar built from it to be reused.
    */
@@ -150,15 +190,71 @@ export class HabousService {
 
   private status: THabousStatus = { loadedAt: null, stale: false };
 
+  /**
+   * @description
+   * What the next check is waiting for.
+   */
+  private timer?: NodeJS.Timeout;
+
+  /**
+   * @description
+   * Whether the application is stopping.
+   */
+  private stopped = false;
+
   // #endregion
 
   // #region Constructor
 
-  constructor(private readonly cacheService: CacheService) { }
+  constructor(
+    private readonly cacheService: CacheService,
+    private readonly historyService: HistoryService,
+  ) { }
 
   // #endregion
 
   // #region Methods
+
+  /**
+   * @description
+   * Checks the website as the application starts, without making it wait.
+   */
+  onApplicationBootstrap(): void {
+    void this.check();
+  }
+
+  /**
+   * @description
+   * Stops checking the website as the application stops.
+   */
+  onModuleDestroy(): void {
+    this.stopped = true;
+    clearTimeout(this.timer);
+  }
+
+  /**
+   * @description
+   * Loads everything the website has, then does it again every day. This is what keeps
+   * a month for good even if nobody asks for it by the time it is taken down.
+   *
+   * @returns A promise that resolves once the website was checked.
+   */
+  async check(): Promise<void> {
+    const { before, after } = HabousService.MONTHS;
+
+    // One after the other, there is no hurry.
+    const errors = [
+      (await tryCatch(this.download(this.getHijriFile())))[0],
+      (await tryCatch(this.downloadMonths(0, after)))[0],
+      (await tryCatch(this.downloadMonths(-1, -before)))[0],
+    ];
+
+    if (!this.stopped) {
+      const delay = HabousService.CHECK_DELAY[errors.some(Boolean) ? "failure" : "success"];
+
+      this.timer = setTimeout(() => void this.check(), delay).unref();
+    }
+  }
 
   /**
    * @description
@@ -172,36 +268,33 @@ export class HabousService {
 
   /**
    * @description
+   * Lists the months there are prayer times for, whether or not they are still published.
+   *
+   * @returns The months, from the oldest to the latest.
+   */
+  getMonths(): Array<Pick<TDateParts, "year" | "month">> {
+    return this.historyService.getMonths();
+  }
+
+  /**
+   * @description
    * Gets the prayer times of a Gregorian month.
    *
    * @param year The Gregorian year.
    * @param month The Gregorian month, starting from 1.
-   * @returns The prayer times of every city, null when the month is not published.
+   * @returns The prayer times of every city, null when the month never was published.
    * @throws {BadGatewayException} When the month could not be loaded.
    */
   async getMonth(year: number, month: number): Promise<TNullable<THabousMonth>> {
+    const file = this.getMonthFile(year, month);
     const today = fromEpochDay(getToday(settings.utcOffset));
     const distance = toMonthIndex(year, month) - toMonthIndex(today.year, today.month);
 
     if (distance < -HabousService.MONTHS.before || distance > HabousService.MONTHS.after) {
-      return null;
+      return file.recall();
     }
 
-    return this.remember(getHorairesPath(year, month), (source) => {
-      const data = parseHoraires(source);
-
-      if (data.year !== year || data.month !== month) {
-        throw new Error(`Expected ${year}-${month}, got ${data.year}-${data.month}`);
-      }
-
-      const unknown = data.cities.filter(({ id }) => !(id in CITIES));
-
-      if (unknown.length > 0) {
-        this.logger.warn(`Cities to add to cities.const.ts: ${unknown.map(({ id, name }) => `${name} (${id})`).join(", ")}`);
-      }
-
-      return data;
-    });
+    return this.remember(file);
   }
 
   /**
@@ -212,15 +305,7 @@ export class HabousService {
    * @returns The announced month starts, none when they could not be loaded.
    */
   async getAnchors(): Promise<ReadonlyArray<THijriAnchor>> {
-    const [, anchors] = await tryCatch(this.remember(HABOUS_HIJRI_PATH, (source) => {
-      const starts = parseHijri(source);
-
-      if (starts.length === 0) {
-        throw new Error("No month start found");
-      }
-
-      return starts;
-    }));
+    const [, anchors] = await tryCatch(this.remember(this.getHijriFile()));
 
     return anchors ?? HabousService.NO_ANCHORS;
   }
@@ -244,15 +329,82 @@ export class HabousService {
 
   /**
    * @description
+   * Gets the file of the prayer times of a Gregorian month.
+   *
+   * @param year The Gregorian year.
+   * @param month The Gregorian month, starting from 1.
+   * @returns The file.
+   */
+  private getMonthFile(year: number, month: number): TFile<THabousMonth> {
+    return {
+      path: getHorairesPath(year, month),
+      parse: (source) => {
+        const data = parseHoraires(source);
+
+        if (data.year !== year || data.month !== month) {
+          throw new Error(`Expected ${year}-${month}, got ${data.year}-${data.month}`);
+        }
+
+        const unknown = data.cities.filter(({ id }) => !(id in CITIES));
+
+        if (unknown.length > 0) {
+          this.logger.warn(`Cities to add to cities.const.ts: ${unknown.map(({ id, name }) => `${name} (${id})`).join(", ")}`);
+        }
+
+        return data;
+      },
+      save: (data, source) => {
+        this.historyService.saveMonth(year, month, source);
+
+        return data;
+      },
+      recall: () => {
+        const source = this.historyService.getMonth(year, month);
+
+        return source === null ? null : parseHoraires(source);
+      },
+    };
+  }
+
+  /**
+   * @description
+   * Gets the file of the Hijri month starts. It only has the latest
+   * ones, the others are added to them from what was kept.
+   *
+   * @returns The file.
+   */
+  private getHijriFile(): TFile<ReadonlyArray<THijriAnchor>> {
+    return {
+      path: HABOUS_HIJRI_PATH,
+      parse: (source) => {
+        const starts = parseHijri(source);
+
+        if (starts.length === 0) {
+          throw new Error("No month start found");
+        }
+
+        return starts;
+      },
+      save: starts => this.historyService.saveStarts(starts),
+      recall: () => {
+        const starts = this.historyService.getStarts();
+
+        return starts.length === 0 ? null : starts;
+      },
+    };
+  }
+
+  /**
+   * @description
    * Gets a value from memory, loading it when it is missing or expired.
    * It is only loaded once no matter how many ask for it at the same time.
    *
-   * @param path The path of the file the value comes from.
-   * @param parse Parses the content of the file.
+   * @param file The file the value comes from.
    * @returns The value, null when it is not published.
    * @throws {BadGatewayException} When the value could not be loaded.
    */
-  private async remember<T>(path: string, parse: (source: string) => T): Promise<TNullable<T>> {
+  private async remember<T>(file: TFile<T>): Promise<TNullable<T>> {
+    const { path } = file;
     const entry = this.entries.get(path);
 
     if (entry && entry.expires > Date.now()) {
@@ -262,7 +414,7 @@ export class HabousService {
     let pending = this.pending.get(path) as Promise<TEntry> | undefined;
 
     if (!pending) {
-      pending = this.load(path, parse).finally(() => this.pending.delete(path));
+      pending = this.load(file).finally(() => this.pending.delete(path));
       this.pending.set(path, pending);
     }
 
@@ -294,13 +446,12 @@ export class HabousService {
    * Loads a value, from Redis when it is still fresh, from the website otherwise.
    * An outdated value is kept being served when it cannot be loaded again.
    *
-   * @param path The path of the file the value comes from.
-   * @param parse Parses the content of the file.
+   * @param file The file the value comes from.
    * @returns What is kept in memory from now on.
    */
-  private async load<T>(path: string, parse: (source: string) => T): Promise<TEntry> {
-    const key = `habous:${path}`;
-    const stored = await this.cacheService.get<TStoredEntry>(key);
+  private async load<T>(file: TFile<T>): Promise<TEntry> {
+    const { path } = file;
+    const stored = await this.cacheService.get<TStoredEntry>(this.getKey(path));
 
     if (stored) {
       this.status = { ...this.status, loadedAt: Math.max(stored.loadedAt, this.status.loadedAt ?? 0) };
@@ -313,12 +464,35 @@ export class HabousService {
     }
 
     const entry = this.entries.get(path);
-    const known = entry?.value ?? stored?.value ?? null;
+    const known = entry?.value ?? stored?.value ?? file.recall();
 
     // Already outdated, it is only there for whoever does not wait for the website.
-    if (stored && !entry?.value) {
-      this.keep(path, stored.value, 0);
+    if (known !== null && !entry?.value) {
+      this.keep(path, known, 0);
     }
+
+    try {
+      // Past months end up being taken down, which does not make them wrong.
+      return await this.download(file) ?? this.keep(path, known, Date.now() + HabousService.UNPUBLISHED_DELAY);
+    }
+    catch {
+      // Failures are remembered for a while too, not to keep asking a website that is down.
+      // What was not published a moment ago still is not, as far as anyone knows.
+      return this.keep(path, known, Date.now() + HabousService.RETRY_DELAY, known === null && entry?.failed !== false);
+    }
+  }
+
+  /**
+   * @description
+   * Loads a value from the website, whatever is already known about
+   * it, and keeps it everywhere it is kept.
+   *
+   * @param file The file the value comes from.
+   * @returns What is kept in memory from now on, null when the file is not published.
+   * @throws {Error} When the file could not be loaded.
+   */
+  private async download<T>(file: TFile<T>): Promise<TNullable<TEntry>> {
+    const { path } = file;
 
     try {
       const source = await this.fetch(path);
@@ -327,15 +501,14 @@ export class HabousService {
         // The website answered, there is just nothing to load.
         this.status = { ...this.status, stale: false };
 
-        // Past months end up being taken down, which does not make them wrong.
-        return this.keep(path, known, Date.now() + HabousService.UNPUBLISHED_DELAY);
+        return null;
       }
 
-      const value = parse(source);
+      const value = file.save(file.parse(source), source);
       const loadedAt = Date.now();
 
       this.status = { loadedAt, stale: false };
-      void this.cacheService.set(key, { value, loadedAt } satisfies TStoredEntry, HabousService.RETENTION);
+      void this.cacheService.set(this.getKey(path), { value, loadedAt } satisfies TStoredEntry, HabousService.RETENTION);
 
       return this.keep(path, value, loadedAt + settings.habousCacheTtl);
     }
@@ -343,10 +516,41 @@ export class HabousService {
       this.status = { ...this.status, stale: true };
       this.logger.warn(`Could not load ${path}: ${toError(error).message}`);
 
-      // Failures are remembered for a while too, not to keep asking a website that is down.
-      // What was not published a moment ago still is not, as far as anyone knows.
-      return this.keep(path, known, Date.now() + HabousService.RETRY_DELAY, known === null && entry?.failed !== false);
+      throw error;
     }
+  }
+
+  /**
+   * @description
+   * Loads months from the website, up to the first one that is not published.
+   *
+   * @param first The first month, counted from the current one.
+   * @param last The last month, counted from the current one, which may be before the first one.
+   * @returns A promise that resolves once they are loaded.
+   * @throws {Error} When a month could not be loaded.
+   */
+  private async downloadMonths(first: number, last: number): Promise<void> {
+    const today = fromEpochDay(getToday(settings.utcOffset));
+    const step = Math.sign(last - first);
+
+    for (let offset = first; offset !== last + step && !this.stopped; offset += step) {
+      const { year, month } = addMonths(today, offset);
+
+      if (!await this.download(this.getMonthFile(year, month))) {
+        return;
+      }
+    }
+  }
+
+  /**
+   * @description
+   * Gets the key a file is kept under in Redis.
+   *
+   * @param path The path of the file.
+   * @returns The key.
+   */
+  private getKey(path: string): string {
+    return `habous:${path}`;
   }
 
   /**

@@ -31,6 +31,9 @@ export class HealthDto {
   @ApiProperty({ description: "Whether Redis is reachable.", example: true })
   redis: boolean;
 
+  @ApiProperty({ description: "Whether months are being kept for good.", example: true })
+  history: boolean;
+
   @ApiProperty({ description: "State of the data of the Ministry of Habous.", type: HabousHealthDto })
   habous: HabousHealthDto;
 }

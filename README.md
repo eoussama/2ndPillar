@@ -84,6 +84,7 @@ https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=14&lang=en&alarm=10
 | `/api/v1/timings` | Prayer times of a day |
 | `/api/v1/timings/next` | Next prayer, and how long is left until it |
 | `/api/v1/timings/month` | Prayer times of a month |
+| `/api/v1/timings/months` | Months there are prayer times for |
 | `/api/v1/timings/cities` | Cities, by name (`q`) or from the nearest to the farthest (`near`) |
 | `/api/v1/date` | A date in both calendars |
 | `/api/v1/date/convert` | Conversion between the calendars |
@@ -124,7 +125,17 @@ These are the environment variables you may need, and [`.env.example`](.env.exam
 
 To update, pull the image again: "Pull and redeploy" with "Re-pull image and redeploy" in Portainer, or `podman compose -f infra/compose.yaml pull` before starting it again.
 
-The API doesn't start without Redis, which keeps the data of the ministry and counts the requests. If Redis stops later on, the API keeps answering from its memory.
+The API doesn't start without Redis, which keeps the latest data of the ministry and counts the requests. If Redis stops later on, the API keeps answering from its memory.
+
+### The months it keeps
+
+The ministry only publishes a few months at a time. The API checks its website when it starts and then once a day, and keeps every month for good, starting with October 2026. They are all in a single SQLite file, `history.db`, on the `history` volume: there is no database to run. If that file can't be written, the API still works but forgets the new months when it restarts, and `/healthz` says `"history": false`.
+
+To back it up, copy the file:
+
+```bash
+podman compose -f infra/compose.yaml exec -T api cat /data/history.db > history.db
+```
 
 ## Working on the Code
 

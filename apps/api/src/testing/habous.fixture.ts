@@ -42,10 +42,10 @@ export const hijriSource = `
  *
  * @param year The Gregorian year.
  * @param month The Gregorian month, starting from 1.
- * @param length The number of published days.
+ * @param length The number of published days, all of them by default.
  * @returns The month.
  */
-export function buildMonth(year = 2026, month = 12, length = 31): THabousMonth {
+export function buildMonth(year = 2026, month = 12, length = new Date(Date.UTC(year, month, 0)).getUTCDate()): THabousMonth {
   const days = (hour: number) => Array.from({ length }, (_, index) => {
     const minutes = String(index + 1).padStart(2, "0");
 

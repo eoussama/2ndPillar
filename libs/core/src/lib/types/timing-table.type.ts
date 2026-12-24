@@ -26,21 +26,9 @@ export type TDayTimings = TPrayerTimes & {
 
 /**
  * @description
- * Prayer times of a city for a whole Gregorian month.
+ * A Gregorian month there are prayer times for.
  */
-export type TTimingTable = {
-
-  /**
-   * @description
-   * The city.
-   */
-  city: TCity;
-
-  /**
-   * @description
-   * Time zone the times are expressed in.
-   */
-  timezone: string;
+export type TTimingMonth = {
 
   /**
    * @description
@@ -53,6 +41,25 @@ export type TTimingTable = {
    * Gregorian month.
    */
   month: TMonth;
+};
+
+/**
+ * @description
+ * Prayer times of a city for a whole Gregorian month.
+ */
+export type TTimingTable = TTimingMonth & {
+
+  /**
+   * @description
+   * The city.
+   */
+  city: TCity;
+
+  /**
+   * @description
+   * Time zone the times are expressed in.
+   */
+  timezone: string;
 
   /**
    * @description

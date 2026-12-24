@@ -3,6 +3,7 @@ export * from "./calendar";
 export * from "./date";
 export * from "./habous";
 export * from "./health";
+export * from "./history";
 export * from "./ical";
 export * from "./qibla";
 export * from "./timings";

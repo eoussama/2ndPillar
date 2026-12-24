@@ -9,14 +9,14 @@ import { MemoryCacheService } from "./cache.fixture";
 
 /**
  * @description
- * Starts the application on a random port, with
- * nothing but Redis being replaced by the memory.
+ * Starts the application on a random port, with nothing
+ * but Redis and the history being replaced by the memory.
  *
  * @param env The variables of the environment.
  * @returns The application, the cache it uses and its address.
  */
 export async function startApp(env: Record<string, string> = {}) {
-  Object.assign(process.env, { API_PREFIX: "api", API_VERSION: "1", API_DOCS_PATH: "docs", ...env });
+  Object.assign(process.env, { API_PREFIX: "api", API_VERSION: "1", API_DOCS_PATH: "docs", HISTORY_PATH: ":memory:", ...env });
 
   // The environment has to be set before the application is loaded.
   const { AppModule } = await import("../app/app.module");

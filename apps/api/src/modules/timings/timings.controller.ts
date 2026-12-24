@@ -7,6 +7,7 @@ import {
   CityQueryDto,
   DayTimingsDto,
   NextPrayerDto,
+  TimingMonthDto,
   TimingsMonthQueryDto,
   TimingsQueryDto,
   TimingTableDto,
@@ -55,12 +56,23 @@ export class TimingsController {
   @CacheFor(60)
   @ApiOperation({
     summary: "Get the prayer times of a month",
-    description: "Gets the timing table of a city for a whole Gregorian month, the current one by default.",
+    description: "Gets the timing table of a city for a whole Gregorian month, the current one by default. Months are kept for good, even once they are not published anymore.",
   })
   @ApiResult(TimingTableDto)
   @ApiFailure(HttpStatus.BAD_REQUEST, HttpStatus.NOT_FOUND, HttpStatus.BAD_GATEWAY)
   async month(@Query() query: TimingsMonthQueryDto) {
     return this.timingsService.getMonth(query.city, query.year, query.month);
+  }
+
+  @Get("months")
+  @CacheFor(3600)
+  @ApiOperation({
+    summary: "List the months",
+    description: "Lists the Gregorian months there are prayer times for, from the oldest to the latest.",
+  })
+  @ApiResult(TimingMonthDto, { isArray: true })
+  months() {
+    return this.timingsService.getMonths();
   }
 
   @Get("cities")

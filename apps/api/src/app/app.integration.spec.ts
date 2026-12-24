@@ -174,6 +174,13 @@ describe("app", () => {
       expect(body.result.days.length).toEqual(31);
     });
 
+    it("should list the months", async () => {
+      const { status, body } = await json("/api/v1/timings/months");
+
+      expect(status).toEqual(200);
+      expect(body.result).toEqual([{ year: 2026, month: { number: 12, name: { ar: "دجنبر", en: "December", es: "Diciembre", fr: "Décembre" } } }]);
+    });
+
     it("should list the cities", async () => {
       expect((await json("/api/v1/timings/cities")).body.result).toEqual([
         {
@@ -312,6 +319,7 @@ describe("app", () => {
         status: "ok",
         release: "dev",
         redis: true,
+        history: true,
         habous: { loadedAt: new Date(NOW).toISOString(), stale: false },
       });
     });
@@ -378,6 +386,7 @@ describe("app", () => {
         "/api/v1/timings",
         "/api/v1/timings/next",
         "/api/v1/timings/month",
+        "/api/v1/timings/months",
         "/api/v1/timings/cities",
         "/api/v1/ical/timings.ics",
         "/api/v1/ical/events.ics",

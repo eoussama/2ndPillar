@@ -77,6 +77,7 @@ export const settings = {
   get throttleFeedLimit() { return readNumber("API_THROTTLE_FEED_LIMIT", 1_200); },
 
   get redisUrl() { return readString("REDIS_URL", "redis://localhost:6379"); },
+  get historyPath() { return readString("HISTORY_PATH", "data/history.db"); },
 
   get habousUrl() { return readString("HABOUS_URL", ""); },
   get habousTimeout() { return readNumber("HABOUS_TIMEOUT", 10_000); },

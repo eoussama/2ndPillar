@@ -22,7 +22,7 @@ export const URL = (process.env.E2E_URL ?? `http://localhost:${process.env.E2E_P
 /**
  * @description
  * Starts the build of the API, without the website of the Ministry of Habous
- * for the tests not to depend on it: Hijri dates are calculated instead.
+ * for the tests not to depend on it: it only has the months it comes with.
  *
  * @param env The variables of the environment.
  * @returns The process of the API.
@@ -30,7 +30,7 @@ export const URL = (process.env.E2E_URL ?? `http://localhost:${process.env.E2E_P
 export function start(env: Record<string, string> = {}): ChildProcess {
   return spawn(process.execPath, [MAIN], {
     stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, NODE_OPTIONS: "", HABOUS_URL: "http://127.0.0.1:1", ...env },
+    env: { ...process.env, NODE_OPTIONS: "", HABOUS_URL: "http://127.0.0.1:1", HISTORY_PATH: ":memory:", ...env },
   });
 }
 

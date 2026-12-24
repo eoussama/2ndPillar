@@ -45,3 +45,6 @@ Thumbs.db
 .eslintcache
 # Local configuration
 .env
+
+# The months the API keeps
+/data

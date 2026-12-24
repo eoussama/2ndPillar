@@ -1,5 +1,5 @@
 import type { THabousCity, THabousMonth } from "@2ndpillar/adhan";
-import type { TCity, TCityDistance, TCoordinates, TDayTimings, TNextPrayer, TTimingTable } from "@2ndpillar/core";
+import type { TCity, TCityDistance, TCoordinates, TDayTimings, TNextPrayer, TTimingMonth, TTimingTable } from "@2ndpillar/core";
 import { findCity, HABOUS_DEFAULT_CITY, searchCities, sortCitiesByDistance, toCity, toPrayerTimes } from "@2ndpillar/adhan";
 import {
   addMonths,
@@ -113,6 +113,16 @@ export class TimingsService {
     }
 
     throw new NotFoundException("The next prayer is not published yet");
+  }
+
+  /**
+   * @description
+   * Lists the Gregorian months there are prayer times for.
+   *
+   * @returns The months, from the oldest to the latest.
+   */
+  getMonths(): TTimingMonth[] {
+    return this.habousService.getMonths().map(({ year, month }) => ({ year, month: toGregorianMonth(month) }));
   }
 
   /**

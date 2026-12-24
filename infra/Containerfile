@@ -49,6 +49,9 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm \
   && cd dist/apps/api \
   && pnpm install --prod --frozen-lockfile --store-dir /pnpm
 
+# The only folder the API writes to. A new volume takes after it, its owner included.
+RUN mkdir -p /volumes/data
+
 FROM docker.io/library/node:26-alpine
 
 # Podman reuses its cache no matter this value: add --no-cache to build another release locally.
@@ -60,12 +63,13 @@ LABEL org.opencontainers.image.title="The Second Pillar" \
   org.opencontainers.image.licenses="MIT" \
   org.opencontainers.image.version="${RELEASE}"
 
-ENV NODE_ENV=production API_PORT=3000 API_RELEASE=${RELEASE}
+ENV NODE_ENV=production API_PORT=3000 API_RELEASE=${RELEASE} HISTORY_PATH=/data/history.db
 
 WORKDIR /app
 
 # Owned by root: the API has no reason to change its own files.
 COPY --from=build /source/dist/apps/api ./
+COPY --from=build --chown=node:node /volumes /
 
 USER node
 

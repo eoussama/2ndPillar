@@ -50,6 +50,8 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src/assets/history.db), for a new server not to miss the ones that were taken down before it started. To add the latest ones, copy the file of a running API over it before you push the tag. The README explains [how to get it](README.md#the-months-it-keeps).
+
 The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v1.0.0-rc.1` does not replace the `latest` image.
 
 It needs GitHub Pages to be published from GitHub Actions and the `github-pages` environment to accept tags. The website it publishes calls the API on `https://2ndpillar-api.ouss.es`, which has to be up. To use another address, set the `API_URL` variable of the repository, under "Secrets and variables" then "Actions" in its settings.
