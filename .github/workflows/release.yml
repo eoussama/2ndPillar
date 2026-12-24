@@ -46,7 +46,7 @@ jobs:
 
   website:
     name: Build the website
-    # The website is not replaced by a pre-release, such as v1.0.0-rc.1, unless it is by hand.
+    # The website is not replaced by a pre-release, such as v0.1.0-rc.1, unless it is by hand.
     if: github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-')
     needs: verify
     runs-on: ubuntu-latest
@@ -122,7 +122,7 @@ jobs:
           podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
           podman manifest push --all "$IMAGE:${GITHUB_REF_NAME#v}" "docker://$IMAGE:${GITHUB_REF_NAME#v}"
 
-          # A pre-release, such as v1.0.0-rc.1, is not what everyone should get.
+          # A pre-release, such as v0.1.0-rc.1, is not what everyone should get.
           if [[ "$GITHUB_REF_NAME" != *-* ]]; then
             podman manifest push --all "$IMAGE:${GITHUB_REF_NAME#v}" "docker://$IMAGE:latest"
           fi

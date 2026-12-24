@@ -3,7 +3,7 @@
 #
 #   podman compose -f infra/compose.yaml up --detach
 #
-# .env.example explains the settings. TAG picks a release, such as 1.0.0, instead of the latest.
+# .env.example explains the settings. TAG picks a release, such as 0.1.0, instead of the latest.
 
 name: 2ndpillar
 

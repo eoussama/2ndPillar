@@ -25,7 +25,7 @@ export class HealthDto {
   @ApiProperty({ description: "Whether everything the API relies on works.", enum: ["ok", "degraded"], example: "ok" })
   status: "ok" | "degraded";
 
-  @ApiProperty({ description: "Release of the API.", example: "1.0.0" })
+  @ApiProperty({ description: "Release of the API.", example: "0.1.0" })
   release: string;
 
   @ApiProperty({ description: "Whether Redis is reachable.", example: true })

@@ -177,7 +177,7 @@ These are the environment variables you may need, and [`.env.example`](.env.exam
 | `API_TRUST_PROXY` | Set it to `1` behind a reverse proxy, or to how many there are. Without it, all your visitors share the limits of a single address. |
 | `API_BIND` | The API only answers on `127.0.0.1` by default. Set it to `0.0.0.0` if your reverse proxy runs in a container or on another machine. |
 | `API_PORT` | The API uses port `3000` by default. |
-| `TAG` | Set it to a release, such as `1.0.0`, to stay on it instead of following the latest. |
+| `TAG` | Set it to a release, such as `0.1.0`, to stay on it instead of following the latest. |
 
 To update, pull the image again: "Pull and redeploy" with "Re-pull image and redeploy" in Portainer, or `podman compose -f infra/compose.yaml pull` before starting it again.
 
