@@ -148,7 +148,7 @@ export function Month(props: { today: TTodayQuery }) {
         </p>
       </div>
 
-      <div id="month-table" class={["scroll", { late: isLate() }]} tabindex="0" role="region" aria-labelledby="month-title" lang={tableLang()} dir={getDirection(tableLang())}>
+      <div id="month-table" class={["scroll", { late: isLate() }]} tabindex="0" role="region" aria-labelledby="month-name" lang={tableLang()} dir={getDirection(tableLang())}>
         <Loaded query={table} missing={t("monthMissing")}>
           {data => (
             <table>
@@ -163,7 +163,7 @@ export function Month(props: { today: TTodayQuery }) {
                 <For each={data().days} keyed={day => day.date.gregorian.date}>
                   {(day, index) => (
                     <tr style={{ "--i": index() }} class={{ today: day().date.gregorian.date === current(), friday: day().date.gregorian.day.weekDay === FRIDAY }}>
-                      <th scope="row">
+                      <th scope="row" aria-current={day().date.gregorian.date === current() ? "date" : undefined}>
                         <span class="week-day">{name(day().date.gregorian.day.name)}</span>
                         {` ${day().date.gregorian.day.monthDay}`}
                       </th>
@@ -180,6 +180,9 @@ export function Month(props: { today: TTodayQuery }) {
         </Loaded>
       </div>
       <p class="print-only note" lang={tableLang()} dir={getDirection(tableLang())}>{translate(tableLang(), "credits")}</p>
+
+      {/* Tells who cannot see the table that it is about another month. */}
+      <p class="unseen" role="status">{target() === undefined || isLate() ? "" : title()}</p>
     </Section>
   );
 }

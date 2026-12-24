@@ -3,6 +3,9 @@ import { formatDuration, formatUnit, isLanguage, pickLanguage, STRINGS, translat
 
 
 
+// What keeps a quantity on the same line as its unit.
+const NBSP = "\u00A0";
+
 const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
 
 describe("i18n", () => {
@@ -38,11 +41,11 @@ describe("i18n", () => {
   });
 
   it("should format durations", () => {
-    expect(formatDuration(Language.English, 5_000)).toEqual("1 hr 23 min");
-    expect(formatDuration(Language.English, 3_600)).toEqual("1 hr");
-    expect(formatDuration(Language.English, 60)).toEqual("1 min");
-    expect(formatDuration(Language.English, 59.9)).toMatch(/^59 sec/);
-    expect(formatDuration(Language.English, -3)).toMatch(/^0 sec/);
+    expect(formatDuration(Language.English, 5_000)).toEqual(`1${NBSP}hr 23${NBSP}min`);
+    expect(formatDuration(Language.English, 3_600)).toEqual(`1${NBSP}hr`);
+    expect(formatDuration(Language.English, 60)).toEqual(`1${NBSP}min`);
+    expect(formatDuration(Language.English, 59.9)).toMatch(/^59\u00A0sec/);
+    expect(formatDuration(Language.English, -3)).toMatch(/^0\u00A0sec/);
   });
 
   it("should write quantities in full", () => {
@@ -53,14 +56,14 @@ describe("i18n", () => {
   });
 
   it("should write Arabic with Western digits", () => {
-    expect(formatDuration(Language.Arabic, 5_000)).toEqual("ساعة و23 دقيقة");
+    expect(formatDuration(Language.Arabic, 5_000)).toEqual(`ساعة و23${NBSP}دقيقة`);
     expect(formatDuration(Language.Arabic, 7_320)).toEqual("ساعتين ودقيقتين");
   });
 
   it("should write Darija with its own units", () => {
-    expect(formatDuration("ary", 5_000)).toEqual("ساعة و23 دقيقة");
-    expect(formatDuration("ary", 4 * 3_600 + 5 * 60)).toEqual("4 د السوايع و5 د الدقايق");
+    expect(formatDuration("ary", 5_000)).toEqual(`ساعة و23${NBSP}دقيقة`);
+    expect(formatDuration("ary", 4 * 3_600 + 5 * 60)).toEqual(["4", "د", "السوايع و5", "د", "الدقايق"].join(NBSP));
     expect([1, 2, 5, 47].map(count => formatUnit("ary", count, "day"))).toEqual(["نهار", "يوماين", "5 أيام", "47 يوم"]);
-    expect(formatDuration("ary", 0)).toEqual("0 ثانية");
+    expect(formatDuration("ary", 0)).toEqual(`0${NBSP}ثانية`);
   });
 });

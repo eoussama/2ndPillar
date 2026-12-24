@@ -147,8 +147,10 @@ export function formatUnit(lang: TPageLanguage, value: number, unit: "day" | "ho
  */
 export function formatDuration(lang: TPageLanguage, seconds: number): string {
   const isArabic = getDirection(lang) === "rtl";
+
+  // A quantity stays on the same line as its unit.
   const format = (value: number, unit: "hour" | "minute" | "second") =>
-    formatUnit(lang, value, unit, isArabic ? "long" : "short");
+    formatUnit(lang, value, unit, isArabic ? "long" : "short").replaceAll(" ", "\u00A0");
 
   if (seconds < 60) {
     return format(Math.max(0, Math.floor(seconds)), "second");

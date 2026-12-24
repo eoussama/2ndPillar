@@ -12,6 +12,7 @@
   --ink: light-dark(#1c241f, #ece8dc);
   --soft: light-dark(#5f675f, #9fa89f);
   --line: light-dark(#dfdacb, #2d3630);
+  --field: light-dark(#858c84, #667068);
   --green: light-dark(#0b6b41, #6fc99c);
   --on-green: light-dark(#fff, #0f1a14);
   --gold: light-dark(#d8961f, #ecb94f);
@@ -216,17 +217,19 @@ input:not([type="checkbox"], [type="radio"]) {
   height: 2.75rem;
   padding: 0 .15rem;
   border: 0;
-  border-bottom: 1.5px solid var(--line);
+  border-bottom: 1.5px solid var(--field);
   border-radius: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  transition: border-color .2s, color .2s;
+  transition: border-color .2s, box-shadow .2s, color .2s;
 }
 
 select:is(:hover, :open),
-input:is(:hover, :focus) { border-color: var(--green); }
-input:focus { outline: 0; }
+input:hover { border-color: var(--green); }
+
+/* The line under what is being typed is enough, except in high contrast, which shows the outline. */
+input:not([type="checkbox"], [type="radio"]):focus { outline: 2px solid transparent; border-color: var(--green); box-shadow: 0 1.5px var(--green); }
 
 select {
   padding-inline-end: 1.3rem;
@@ -339,7 +342,7 @@ input[type="checkbox"] {
   margin: 0;
   border-radius: 1rem;
   appearance: none;
-  background: var(--line);
+  background: var(--field);
   cursor: pointer;
   transition: background .3s;
 }
@@ -351,13 +354,13 @@ input[type="checkbox"]::before {
   inset-inline-start: .2rem;
   width: 1.1rem;
   border-radius: 50%;
-  background: light-dark(#fffefb, #aeb7ad);
+  background: light-dark(var(--raised), var(--ink));
   box-shadow: 0 1px 3px rgb(12 18 14 / 30%);
-  transition: translate .5s var(--spring), background .3s;
+  transition: translate .5s var(--spring), background .3s, box-shadow .3s;
 }
 
 input[type="checkbox"]:checked { background: var(--green); }
-input[type="checkbox"]:checked::before { background: var(--gold); translate: calc(1.1rem * var(--dir)) 0; }
+input[type="checkbox"]:checked::before { background: var(--gold); box-shadow: 0 0 0 1.5px var(--on-green); translate: calc(1.1rem * var(--dir)) 0; }
 
 input[type="number"] { appearance: textfield; }
 input::-webkit-inner-spin-button { display: none; }
@@ -388,6 +391,7 @@ input[type="search"]::-webkit-search-cancel-button {
   inset-block: .25rem;
   inset-inline-start: .25rem;
   width: calc(50% - .25rem);
+  border: 1px solid var(--green);
   border-radius: 2rem;
   background: var(--knob);
   box-shadow: 0 1px 4px rgb(12 18 14 / 18%);
@@ -417,11 +421,12 @@ input[type="search"]::-webkit-search-cancel-button {
 .stepper {
   display: inline-flex;
   align-items: center;
-  border-bottom: 1.5px solid var(--line);
-  transition: border-color .2s;
+  border-bottom: 1.5px solid var(--field);
+  transition: border-color .2s, box-shadow .2s;
 }
 
 .stepper:is(:hover, :focus-within) { border-color: var(--green); }
+.stepper:focus-within { box-shadow: 0 1.5px var(--green); }
 .stepper input { width: 3.6rem; height: 2.65rem; border: 0; text-align: center; font-variant-numeric: lining-nums tabular-nums; }
 .stepper input:focus { box-shadow: none; }
 .stepper button { display: grid; place-content: center; width: 1.9rem; height: 2.25rem; color: var(--soft); font-size: .85rem; transition: color .2s; }
@@ -610,10 +615,11 @@ h1 { font-size: 1.35rem; }
 
 .date small { flex-basis: 100%; }
 
-/* The path is a third as high as it is wide, wherever what is on it goes. */
+/* What is on the path is placed from how wide it is. The highest name goes past the top, which takes
+   more room as the path gets smaller. */
 .day {
   position: relative;
-  margin-top: 1rem;
+  margin-top: max(1rem, 5.5rem - 6vw);
   container-type: inline-size;
 }
 
@@ -1048,6 +1054,8 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 }
 
 .dialog h2 { color: var(--ink); font-size: 1.5rem; font-style: normal; }
+.dialog-head .link { flex: none; min-width: 1.5rem; }
+.dialog > :not(#city-list) { flex: none; }
 
 #city-search {
   width: 100%;
@@ -1081,6 +1089,13 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 #city-list button:is(:hover, [aria-current]) { color: var(--green); }
 #city-list button[aria-current] { font-weight: 600; }
 #city-list button:focus-visible { outline-offset: -2px; }
+
+/* There is no room for the list alone to scroll. */
+@media (height <= 30rem) {
+  dialog { overflow-y: auto; }
+  .dialog { height: auto; }
+  #city-list { overflow: visible; }
+}
 
 /* #endregion */
 
@@ -1120,7 +1135,7 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
 
   /* The whole table fits, rather than scrolling sideways. */
   table { font-size: clamp(.75rem, 3.7vw, 1rem); }
-  thead th { font-size: .8em; letter-spacing: -.01em; }
+  thead th { font-size: .8em; letter-spacing: -.01em; white-space: normal; vertical-align: bottom; }
   th, td { padding-inline: .08rem; }
 
   /* Only read out. */
@@ -1193,6 +1208,23 @@ footer > * { transition: opacity .8s var(--smooth), translate .9s var(--smooth);
 }
 
 /* #endregion */
+
+/* High contrast takes away the backgrounds, along with what is drawn with them. */
+@media (forced-colors: active) {
+  .icon, .dot, .part > h2::before { background: CanvasText; }
+  input[type="search"]::-webkit-search-cancel-button { background: CanvasText; }
+
+  input[type="checkbox"] { border: 1px solid ButtonText; }
+  input[type="checkbox"]::before { inset-block: calc(.2rem - 1px); background: ButtonText; }
+  input[type="checkbox"]:checked { background: Highlight; }
+  input[type="checkbox"]:checked::before { background: HighlightText; }
+
+  @supports (appearance: base-select) {
+    select::picker-icon,
+    option::checkmark,
+    #theme option::before { background: CanvasText; }
+  }
+}
 
 @media print {
   @page { margin: 1.2cm; }
