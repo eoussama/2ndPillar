@@ -229,12 +229,12 @@ Older versions have no sources, and ask for the repository URL right there.
 podman compose -f infra/compose.yaml up --detach
 ```
 
-These are the environment variables you may need, and [`.env.example`](.env.example) lists the others. In Portainer, add them to the stack under "Environment variables". In a terminal, put them in a `.env` file and add `--env-file .env` right after `podman compose`.
+These are the environment variables you may need, and [`.env.example`](.env.example) lists the others. In Portainer, add them to the stack under "Environment variables". In a terminal, put them in a `.env` file and add `--env-file .env` right after `podman compose`, each time you run it: a command without it goes back to the default values.
 
 | Variable | When to set it |
 | --- | --- |
-| `API_TRUST_PROXY` | Set it to `1` behind a reverse proxy or a Cloudflare Tunnel, or to `2` if a tunnel or Cloudflare goes through your own reverse proxy first. Without it, all your visitors share the limits of a single address. |
-| `API_BIND` | The API only answers on `127.0.0.1` by default. Set it to `0.0.0.0` if your reverse proxy or your tunnel is on another machine, or in a container with a network of its own. |
+| `API_TRUST_PROXY` | Set it to `1` behind a reverse proxy or a Cloudflare Tunnel, or to `2` if a tunnel or Cloudflare goes through your own reverse proxy first. Without it, all your visitors share the limits of a single address. With `2`, your reverse proxy has to pass on the `X-Forwarded-For` header it gets: Nginx Proxy Manager does, while Caddy only does for the addresses in its `trusted_proxies`. Only let the tunnel or Cloudflare reach that proxy, as whoever reaches it directly can get around the limits. |
+| `API_BIND` | The API only answers on `127.0.0.1` by default. Set it to the private address of your server, such as `192.168.1.10`, if your reverse proxy or your tunnel is on another machine, or in a container with a network of its own. `0.0.0.0` works too, but it opens the port on every address of the server, and whoever reaches it directly can get around the limits. |
 | `API_PORT` | The API uses port `3000` by default. Set another one, such as `7205`, if something on your server already uses it. |
 | `TAG` | Set it to a release, such as `0.1.0`, to stay on it instead of following the latest. |
 
@@ -242,12 +242,14 @@ The API doesn't start without Redis, which keeps the latest data of the ministry
 
 ### Putting it online
 
-Point your reverse proxy or your tunnel to `http://localhost:3000`, or to the port you set. It's `http` and not `https`: the API leaves HTTPS to what is in front of it. With a Cloudflare Tunnel, that address is the service of the route, and `API_TRUST_PROXY` is `1`.
+Point your reverse proxy or your tunnel to `http://localhost:3000`, or to the address and the port you set, such as `http://192.168.1.10:7205`. It's `http` and not `https`: the API leaves HTTPS to what is in front of it. With a Cloudflare Tunnel, that address is the service of the route, and `API_TRUST_PROXY` is `1`.
 
 Then open `/healthz` on your own address. `redis` and `history` should both be `true`: if they are and the status is still `degraded`, it's the website of the ministry that can't be loaded for now.
 
-* **You get a 502**: the proxy or the tunnel can't reach the API. Check that its address starts with `http://` and has the right port, then that the container is running.
-* **The calendars don't update**: calendar apps can't log in nor prove they are human. With Cloudflare, don't put the API behind Access, and turn Bot Fight Mode off.
+To be told when something breaks, have a tool such as Uptime Kuma look for `"redis":true,"history":true` on that page. Looking for `"status":"ok"` also tells you about the website of the ministry.
+
+* **You get a 502**: the proxy or the tunnel can't reach the API. Check that its address starts with `http://` and has the right port, then that the container is running. In a container, `localhost` is the container itself: use the address you set in `API_BIND`.
+* **The calendars don't update**: calendar apps can't log in nor prove they are human. With Cloudflare, don't put the API behind Access, and turn Bot Fight Mode off, which does so for the whole domain.
 
 ### Updating it
 
@@ -259,8 +261,10 @@ A server stays on the release it has until you update it:
   ```bash
   git pull
   podman compose -f infra/compose.yaml pull
-  podman compose -f infra/compose.yaml up --detach
+  podman compose -f infra/compose.yaml up --detach --force-recreate
   ```
+
+  If you have a `.env` file, don't forget `--env-file .env` in both.
 
 `/healthz` says which release is running. The months it keeps and the data of Redis are on volumes, which an update leaves alone. To go back to an earlier release, set `TAG` to it and do the same.
 
