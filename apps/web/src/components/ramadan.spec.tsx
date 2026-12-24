@@ -11,9 +11,10 @@ describe("ramadan", () => {
   const FIRST = 47;
 
   let api: FakeApi;
+  let ramadan: ReturnType<typeof createRamadan>;
 
   const open = async (time: number) => mountAt(time, (today) => {
-    const ramadan = createRamadan(() => preferences().city, today);
+    ramadan = createRamadan(() => preferences().city, today);
 
     return <Ramadan ramadan={ramadan} today={today} />;
   });
@@ -81,12 +82,14 @@ describe("ramadan", () => {
     api.on("date/events", () => []);
     await open(at(10));
     expect(read("#ramadan")).toEqual([]);
+    expect([ramadan.data(), ramadan.error()]).toEqual([null, undefined]);
   });
 
   it("should do without the end of it", async () => {
     api.on("date/events", () => [{ id: "ramadan", daysLeft: 10, date: api.getTimes(api.today + 10).date }]);
     await open(at(10));
     expect(read("#ramadan")).toEqual([]);
+    expect([ramadan.data(), ramadan.error()]).toEqual([null, undefined]);
   });
 
   it("should show the times of the days that are published", async () => {

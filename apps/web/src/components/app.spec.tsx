@@ -118,6 +118,7 @@ describe("app", () => {
 
     expect(read("#today [role=alert]", root)).toEqual(["This could not be loaded. Try again"]);
     expect(api.requests).not.toContain("timings?city=1");
+    expect(api.requests).not.toContain("timings/cities");
     expect(location.search).toEqual("?city=58");
   });
 
