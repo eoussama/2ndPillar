@@ -200,6 +200,7 @@ describe("icalService", () => {
 
       expect(find("1448-isra-miraj")?.getFirstPropertyValue("status")).toEqual("CONFIRMED");
       expect(find("1448-isra-miraj")?.getFirstPropertyValue("dtstart")?.toString()).toEqual("2027-01-06");
+      expect(find("1448-isra-miraj")?.getFirstPropertyValue("description")).toEqual("27 Rajab 1448");
       expect(find("1449-ramadan")?.getFirstPropertyValue("status")).toEqual("TENTATIVE");
       expect(find("1449-ramadan")?.getFirstPropertyValue("description")).toContain("Calculated date");
     });

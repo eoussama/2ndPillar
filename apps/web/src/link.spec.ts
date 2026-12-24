@@ -42,6 +42,10 @@ describe("link", () => {
 
     visit("/ar/tangier/?lang=ary", { city: "14", lang: "ar" });
     expect((await load()).readLink()).toEqual({ city: 14, lang: "ary" });
+
+    // The first one is about none, whichever way it is written.
+    visit("/index.html", { lang: "fr" });
+    expect((await load()).readLink()).toEqual({});
   });
 
   it("should only leave what is left of it in the address", async () => {

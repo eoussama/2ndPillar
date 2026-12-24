@@ -106,6 +106,18 @@ describe("ramadan", () => {
     expect(api.requests).not.toContain("timings/month?city=14&year=2027&month=4");
   });
 
+  it("should not ask for the month that starts with the Eid", async () => {
+    api.months = [[2026, 12], [2027, 1]];
+    api.on("date/events", () => [
+      { id: "ramadan", daysLeft: -20, date: api.getTimes(api.today - 20).date },
+      { id: "eid-al-fitr", daysLeft: 9, date: api.getTimes(api.today + 9).date },
+    ]);
+    await open(at(10));
+
+    expect(read("tbody tr:last-child > *").slice(0, 2)).toEqual([expect.any(String), "Thursday Dec 31"]);
+    expect(api.requests.filter(request => request.startsWith("timings/month?"))).toEqual(["timings/month?city=14&year=2026&month=12"]);
+  });
+
   it("should follow the city and the language", async () => {
     await open(at(10));
     setPreferences({ city: 1, lang: Language.French });

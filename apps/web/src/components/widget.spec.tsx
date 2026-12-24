@@ -32,6 +32,11 @@ describe("widget", () => {
     expect(read(".block li").length).toEqual(6);
     expect(marked("next")).toEqual(["Asr 15:10"]);
     expect(marked("passed")).toEqual(["Fajr 05:50", "Sunrise 07:20", "Dhuhr 12:30"]);
+
+    // Its time has come.
+    await goTo(at(15, 10));
+    expect(marked("passed")).toContain("Asr 15:10");
+    expect(marked("next")).toEqual(["Maghrib 17:30"]);
   });
 
   it("should go on with the following day", async () => {

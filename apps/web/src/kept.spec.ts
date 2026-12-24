@@ -42,6 +42,15 @@ describe("kept", () => {
     expect(recallTable(14)?.timezone).toEqual("GMT");
   });
 
+  it("should not lose the other months to the versions of a single one", async () => {
+    const january = await loadTable(1, 14, 2027);
+
+    keepTable(await loadTable(12));
+    Array.from({ length: 6 }, () => keepTable(january));
+
+    expect(names()).toEqual(["2026-12", "2027-1"]);
+  });
+
   it("should not keep what is long over, nor more than what is of use", async () => {
     keepTable(await loadTable(10));
     expect(names()).toBeUndefined();
@@ -108,7 +117,12 @@ describe("kept", () => {
     vi.setSystemTime(at(10, 0, 10));
     expect(ramadan(recallEvents())).toEqual(ramadan(current)! - 10);
 
-    // The last one of the year is over.
+    // The year goes on until its last one is over, whichever was kept last.
+    keepEvents(following);
+    expect(recallEvents()![0].date.hijri.year).toEqual(1448);
+    vi.setSystemTime(at(10, 0, current.at(-1)!.daysLeft));
+    expect(recallEvents()!.at(-1)!.daysLeft).toEqual(0);
+
     vi.setSystemTime(at(10, 0, current.at(-1)!.daysLeft + 1));
     expect(recallEvents()![0].date.hijri.year).toEqual(1449);
 

@@ -88,6 +88,16 @@ describe("hero", () => {
     expect(writeText).toHaveBeenCalledWith("https://2ndpillar.example.com/?city=1&lang=fr");
   });
 
+  it("should tell what the link is about to who gets it", async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+
+    vi.stubGlobal("navigator", { share });
+    await open(at(10));
+    await click("#share");
+
+    expect(share).toHaveBeenCalledExactlyOnceWith({ title: "Prayer times in Tangier", url: "https://2ndpillar.example.com/?city=14&lang=en" });
+  });
+
   it("should tell when the times come from the device", async () => {
     await client.month(14);
     await open(at(10));
@@ -121,6 +131,17 @@ describe("hero", () => {
       await open(time);
 
       expect(read("#fast")).toEqual(text);
+    });
+
+    it("should not count down on the day of the Eid while what comes after it is loaded", async () => {
+      await open(at(20, 0, FIRST + 28));
+
+      const release = api.hold("date/events");
+
+      await goTo(at(4, 0, FIRST + 29));
+      expect(read(".date > *")).toContain("Tuesday 9 March 2027");
+      expect(read("#fast")).toEqual([]);
+      release();
     });
 
     it("should go by the clock of the API", async () => {

@@ -1,4 +1,4 @@
-import { preferences } from "../preferences";
+import { preferences, setPreferences } from "../preferences";
 import { browser, click, enter, FakeApi, find, mount, read, settle, visit } from "../testing";
 import { App } from "./app";
 
@@ -79,6 +79,16 @@ describe("app", () => {
     expect(read("#api-example")).toEqual([`GET ${address}1`]);
   });
 
+  it("should load Ramadan and the following month for the city that is picked", async () => {
+    const api = new FakeApi().install();
+
+    api.months = [[2026, 12], [2027, 1], [2027, 2]];
+    setPreferences({ city: 1 });
+    await settle();
+
+    expect(api.requests).toEqual(expect.arrayContaining(["timings/month?city=1&year=2027&month=1", "timings/month?city=1&year=2027&month=2"]));
+  });
+
   it("should go back to the city of the visitor when the one of a link does not exist", async () => {
     visit("/?city=77&lang=fr");
     vi.resetModules();
@@ -93,7 +103,7 @@ describe("app", () => {
     expect(location.search).toEqual("?lang=fr");
   });
 
-  it("should not give up on the city of a link when the API is out of reach", async () => {
+  it.each([0, 500])("should not give up on the city of a link when the API is out of reach (%i)", async (status) => {
     visit("/?city=1");
     vi.resetModules();
 
@@ -101,9 +111,12 @@ describe("app", () => {
     const { FakeApi, mount } = await import("../testing");
     const api = new FakeApi().install();
 
-    api.refuse("timings");
-    await mount(() => <App />);
+    // The times of the day would come from the ones of the month.
+    ["timings", "timings/month"].forEach(path => api.refuse(path, status));
 
+    const root = await mount(() => <App />);
+
+    expect(read("#today [role=alert]", root)).toEqual(["This could not be loaded. Try again"]);
     expect(api.requests).not.toContain("timings?city=14");
     expect(location.search).toEqual("?city=1");
   });

@@ -1,3 +1,4 @@
+import { createRoot } from "solid-js";
 import { onTestFinished } from "vitest";
 import { own, settle } from "../testing";
 import { createFullScreen, createPresence, keepAwake } from "./screen";
@@ -32,9 +33,29 @@ describe("screen", () => {
       await settle(200);
       expect(isThere()).toBe(false);
 
-      document.dispatchEvent(new Event("keydown"));
+      for (const sign of ["keydown", "pointerdown", "focusin"]) {
+        document.dispatchEvent(new Event(sign));
+        await settle();
+        expect(isThere()).toBe(true);
+
+        await settle(4_000);
+        expect(isThere()).toBe(false);
+      }
+    });
+
+    it("should not be waited for once the page is gone", async () => {
+      const dispose = createRoot((dispose) => {
+        createPresence();
+
+        return dispose;
+      });
+
       await settle();
-      expect(isThere()).toBe(true);
+      expect(vi.getTimerCount()).toEqual(1);
+
+      dispose();
+      document.dispatchEvent(new Event("keydown"));
+      expect(vi.getTimerCount()).toEqual(0);
     });
   });
 
@@ -81,8 +102,6 @@ describe("screen", () => {
     });
 
     it("should be left to the device once the page is gone, even while it is asked for", async () => {
-      const { createRoot } = await import("solid-js");
-
       give(navigator, "wakeLock", { request });
 
       const [first, second] = [0, 1].map(() => createRoot((dispose) => {
@@ -108,7 +127,6 @@ describe("screen", () => {
     });
 
     it("should not have anything to give back when it was refused while the page was leaving", async () => {
-      const { createRoot } = await import("solid-js");
       let refuse!: (error: Error) => void;
 
       give(navigator, "wakeLock", { request });
@@ -159,6 +177,15 @@ describe("screen", () => {
       expect(exit).toHaveBeenCalledTimes(1);
       await follow(null);
       expect(isFull()).toBe(false);
+
+      // Nobody is there to follow it anymore.
+      const [gone, dispose] = createRoot(dispose => [createFullScreen(), dispose] as const);
+
+      await settle();
+      dispose();
+      await follow(document.documentElement);
+      expect([isFull(), gone.isFull()]).toEqual([true, false]);
+      await follow(null);
 
       // It is up to the browser.
       enter.mockRejectedValue(new TypeError("Not from a tap"));

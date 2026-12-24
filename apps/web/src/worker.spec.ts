@@ -59,6 +59,9 @@ describe("worker", () => {
   beforeEach(async () => {
     vi.resetModules();
     stores.clear();
+
+    // Where its own file is, next to the first page.
+    history.replaceState(null, "", "/worker.js");
     fetch.mockReset().mockImplementation(async (request: Request) => new Response(`Latest ${request.url.replace(SITE, "")}`));
     skipWaiting.mockReset();
     claim.mockReset();
@@ -107,6 +110,10 @@ describe("worker", () => {
     fetch.mockResolvedValue(new Response("Newer"));
 
     expect(await visit("?city=14")).toEqual("Newer");
+
+    // The one that is kept goes along with the files that are.
+    fetch.mockRejectedValue(new TypeError("Failed to fetch"));
+    expect(await visit("")).toEqual("Latest ");
   });
 
   it("should open the one it has without a connection", async () => {
@@ -160,5 +167,6 @@ describe("worker", () => {
   it("should leave what is sent alone", async () => {
     expect(await ask("", { method: "POST" })).toBeUndefined();
     expect(await ask("apis")).toEqual("Latest apis");
+    expect(await ask("fr/api/")).toEqual("Latest fr/api/");
   });
 });

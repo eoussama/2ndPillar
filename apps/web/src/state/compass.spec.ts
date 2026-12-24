@@ -1,3 +1,4 @@
+import { createRoot } from "solid-js";
 import { browser, own, settle } from "../testing";
 import { createCompass, mayHaveCompass, toTurn } from "./compass";
 
@@ -137,6 +138,25 @@ describe("compass", () => {
     expect(state()).toEqual("starting");
     await settle(200);
     expect(state()).toEqual("missing");
+  });
+
+  it("should not go on once it was stopped, nor once the page is gone", async () => {
+    vi.stubGlobal("DeviceOrientationEvent", class {});
+
+    const { state, stop } = await start();
+
+    stop();
+    await settle(10_000);
+    expect(state()).toEqual("off");
+
+    const [compass, dispose] = createRoot(dispose => [createCompass(), dispose] as const);
+
+    void compass.start();
+    await settle();
+    dispose();
+    await browser.hold({ webkitCompassHeading: 45 });
+    await settle(10_000);
+    expect([compass.state(), compass.heading()]).toEqual(["starting", 0]);
   });
 
   it("should not start once it was stopped", async () => {

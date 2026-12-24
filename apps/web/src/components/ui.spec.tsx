@@ -156,7 +156,7 @@ describe("ui", () => {
       await click("#copy");
 
       expect(share).not.toHaveBeenCalled();
-      expect(isCopied()).toBe(true);
+      expect(find("#copy").className).toEqual("link copy copied");
     });
   });
 
@@ -173,6 +173,7 @@ describe("ui", () => {
 
     it("should send it to someone", async () => {
       expect(read("#share span:first-of-type")).toEqual(["Share"]);
+      expect(find("#share").className).toEqual("link copy share");
 
       await click("#share");
       expect(share).toHaveBeenCalledWith({ title: "Prayer times in Tangier", url: "https://example.com/" });

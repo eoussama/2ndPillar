@@ -1,8 +1,9 @@
 import { toMonthIndex } from "@2ndpillar/core";
 import { createSignal } from "solid-js";
+import { api as client } from "../api";
 import { recallTable } from "../kept";
 import { at, FakeApi, goTo, own, settle } from "../testing";
-import { createAhead } from "./ahead";
+import { createAhead, createStock } from "./ahead";
 import { startClock } from "./clock";
 import { createToday } from "./today";
 
@@ -49,14 +50,29 @@ describe("ahead", () => {
     expect(recallTable(1, january)).toBeDefined();
   });
 
-  it("should not try to without a connection", async () => {
+  it.each([createAhead, createStock])("should not try to without a connection", async (create) => {
+    await client.month(14);
     api.months.push([2027, 1]);
-    await start();
+    own(() => create(() => 14, createToday(() => 14)));
+    await settle();
     ["timings", "timings/next"].forEach(path => api.refuse(path));
 
     const { length } = api.requests;
 
-    await goTo(at(12, 30));
+    // The times of the day come from the device.
+    await goTo(at(9, 0, 1));
     expect(api.requests.slice(length)).toEqual(["timings?city=14", "timings/next?city=14"]);
+  });
+
+  it("should load the current one as well for what only shows the day, every day", async () => {
+    const [december, following] = ["timings/month?city=14&year=2026&month=12", "timings/month?city=14&year=2027&month=1"];
+
+    api.months.push([2027, 1]);
+    own(() => createStock(() => 14, createToday(() => 14)));
+    await settle();
+    expect(asked().sort()).toEqual([december, following]);
+
+    await goTo(at(9, 0, 1));
+    expect(asked().sort()).toEqual([december, december, following, following]);
   });
 });

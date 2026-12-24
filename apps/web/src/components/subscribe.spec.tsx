@@ -21,6 +21,15 @@ describe("subscribe", () => {
     expect(link("#events-google")).toEqual(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent("webcal://2ndpillar.example.com/api/v1/ical/events.ics?lang=en")}`);
   });
 
+  it.each(["events", "fasting"])("should copy the address of the calendar of the %s", async (id) => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await click(`#${id}-copy`);
+
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(`https://2ndpillar.example.com/api/v1/ical/${id}.ics?lang=en`);
+  });
+
   it("should follow the options, and remember them", async () => {
     expect(read("#feed-alarm option")).toEqual(["None", "At the time of the prayer", "5 minutes before", "10 minutes before", "15 minutes before", "30 minutes before"]);
 

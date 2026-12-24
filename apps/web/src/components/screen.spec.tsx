@@ -26,7 +26,8 @@ describe("screen", () => {
     expect(read(".screen h1")).toEqual(["Prayer times in Tangier"]);
     expect(read(".top .date span")).toEqual(["Wednesday 23 December 2026", "13 Rajab 1448"]);
     expect(read(".clock")).toEqual(["13:00:00"]);
-    expect(read(".headline")).toEqual([expect.stringMatching(/^Asr in \d/)]);
+    expect(read(".headline")).toEqual(["Asr in 2 hr 10 min"]);
+    expect(find(".headline").classList).not.toContain("called");
     expect(read(".prayers li").length).toEqual(6);
     expect(marked("next")).toEqual([expect.stringMatching(/^Asr/)]);
     expect(marked("passed").map(text => text.split(" ")[0])).toEqual(["Fajr", "Sunrise", "Dhuhr"]);
@@ -52,6 +53,7 @@ describe("screen", () => {
 
     await goTo(asr);
     expect(read(".headline")).toEqual(["It is time for Asr"]);
+    expect(find(".headline").classList).toContain("called");
     expect(marked("called")).toEqual([expect.stringMatching(/^Asr/)]);
     expect(marked("next")).toEqual([]);
     expect(marked("passed").length).toEqual(3);
@@ -117,6 +119,16 @@ describe("screen", () => {
 
     await settle(4_000);
     expect(find(".screen").classList).toContain("idle");
+  });
+
+  it("should keep the screen on", async () => {
+    const request = vi.fn(async () => ({ release: async () => {} }));
+
+    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+    onTestFinished(() => void Reflect.deleteProperty(navigator, "wakeLock"));
+    await open(at(13, 0));
+
+    expect(request).toHaveBeenCalledExactlyOnceWith("screen");
   });
 
   it("should take the whole screen when asked to", async () => {
