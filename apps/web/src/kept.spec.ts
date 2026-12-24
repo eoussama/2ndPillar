@@ -10,7 +10,7 @@ describe("kept", () => {
 
   const load = async <T>(path: string): Promise<T> => (await (await api.answer(new URL(`https://2ndpillar.example.com/api/v1/${path}`))).json()).result;
   const loadTable = async (month: number, city = 14, year = 2026) => load<TTimingTable>(`timings/month?city=${city}&year=${year}&month=${month}`);
-  const names = () => recallMonths()?.map(({ year, month }) => `${year}-${month.number}`);
+  const names = (city = 14) => recallMonths(city)?.map(({ year, month }) => `${year}-${month.number}`);
 
   beforeEach(() => {
     api = new FakeApi();
@@ -18,10 +18,10 @@ describe("kept", () => {
   });
 
   it("should have nothing to start with", () => {
-    expect([recallTable(14), recallMonths(), recallDay(14, NOW), recallEvents(), recallQibla(14)]).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect([recallTable(14), recallMonths(14), recallDay(14, NOW), recallEvents(), recallQibla(14)]).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 
-  it("should recall the months of each city", async () => {
+  it("should recall the months of each city, and none of another one", async () => {
     const [december, january, rabat] = [await loadTable(12), await loadTable(1, 14, 2027), await loadTable(12, 1)];
 
     [january, december, rabat].forEach(keepTable);
@@ -30,7 +30,7 @@ describe("kept", () => {
     expect(recallTable(14, toMonthIndex(2027, 1))).toEqual(january);
     expect(recallTable(1)).toEqual(rabat);
     expect(recallTable(1, toMonthIndex(2027, 1))).toBeUndefined();
-    expect(names()).toEqual(["2026-12", "2027-1"]);
+    expect([14, 1, 58].map(names)).toEqual([["2026-12", "2027-1"], ["2026-12"], undefined]);
   });
 
   it("should only keep the latest version of a month", async () => {

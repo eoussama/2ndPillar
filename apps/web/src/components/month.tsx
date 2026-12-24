@@ -5,6 +5,7 @@ import { formatDate, fromEpochDay, fromMonthIndex, getToday, GREGORIAN_MONTHS, p
 import { createMemo, createSignal, For } from "solid-js";
 import { api } from "../api";
 import { getDirection, translate } from "../i18n";
+import { getThisMonth } from "../kept";
 import { preferences } from "../preferences";
 import { createQuery } from "../state/query";
 import { nameOf, t } from "../text";
@@ -12,18 +13,6 @@ import { createPrinting, PrintButton, TimesTable } from "./times-table";
 import { Loaded, Section } from "./ui";
 
 
-
-/**
- * @description
- * Gets the current month, according to the device.
- *
- * @returns The index of the month.
- */
-function getThisMonth(): number {
-  const { year, month } = fromEpochDay(getToday());
-
-  return toMonthIndex(year, month);
-}
 
 /**
  * @description
@@ -67,7 +56,7 @@ export function Month(props: { today: TTodayQuery }) {
   };
 
   // A month may have been published once the day changes.
-  const available = createQuery(() => props.today.days(), async () => api.months());
+  const available = createQuery(() => ({ city: preferences().city, days: props.today.days() }), async ({ city }) => api.months(city));
 
   // The months to pick from, in order. The shown one is always part of them. All the ones that may
   // be published are offered when the API could not list the ones it has.

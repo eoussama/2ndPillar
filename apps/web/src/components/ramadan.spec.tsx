@@ -152,12 +152,12 @@ describe("ramadan", () => {
     expect(read(".print-only.lead")).toEqual(["Ramadan 1448 Tangier"]);
   });
 
-  it("should do without the name of the city", async () => {
+  it("should do without the times of the day", async () => {
     api.months = [[2027, 2], [2027, 3]];
     api.refuse("timings");
     await open(at(10, 0, FIRST));
 
-    expect(read(".print-only.lead")).toEqual(["Ramadan 1448"]);
+    expect(read(".print-only.lead")).toEqual(["Ramadan 1448 Tangier"]);
     expect(read("tr.today")).toEqual([]);
   });
 });

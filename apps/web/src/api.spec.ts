@@ -15,7 +15,7 @@ describe("api", () => {
     await api.next(14);
     await api.month(14);
     await api.month(14, { year: 2026, month: 11 });
-    await api.months();
+    await api.months(14);
     await api.events();
     await api.events(1449);
     await api.convert("1448-07-13", Calendar.Hijri);
@@ -39,7 +39,7 @@ describe("api", () => {
     const fetch = vi.fn(async () => Response.json({ success: true, error: null, result: [] }));
 
     vi.stubGlobal("fetch", fetch);
-    expect(await api.months()).toEqual([]);
+    expect(await api.months(14)).toEqual([]);
     expect(fetch).toHaveBeenCalledWith(new URL("https://2ndpillar.example.com/api/v1/timings/months"), { signal: expect.any(AbortSignal) });
   });
 
@@ -69,7 +69,7 @@ describe("api", () => {
 
     beforeEach(async () => {
       fake = new FakeApi().install();
-      await Promise.all([api.month(14), api.months(), api.events(), api.qibla(14)]);
+      await Promise.all([api.month(14), api.months(14), api.events(), api.qibla(14)]);
     });
 
     const cut = (status = 0) => ["timings/month", "timings/months", "date/events", "qibla", "timings/cities"].forEach(path => fake.refuse(path, status));
@@ -79,7 +79,7 @@ describe("api", () => {
 
       expect(await api.month(14)).toMatchObject({ year: 2026, month: { number: 12 }, city: { id: 14 } });
       expect(await api.month(14, { year: 2026, month: 12 })).toMatchObject({ year: 2026, month: { number: 12 } });
-      expect(await api.months()).toMatchObject([{ year: 2026, month: { number: 12 } }]);
+      expect(await api.months(14)).toMatchObject([{ year: 2026, month: { number: 12 } }]);
       expect(await api.events()).toHaveLength((await api.events(1448)).length);
       expect(await api.qibla(14)).toMatchObject({ city: { id: 14 } });
     });
@@ -88,6 +88,7 @@ describe("api", () => {
       cut();
 
       await expect(api.month(1)).rejects.toMatchObject({ status: 0 });
+      await expect(api.months(1)).rejects.toMatchObject({ status: 0 });
       await expect(api.month(14, { year: 2026, month: 11 })).rejects.toMatchObject({ status: 0 });
       await expect(api.events(1449)).rejects.toMatchObject({ status: 0 });
       await expect(api.qibla(1)).rejects.toMatchObject({ status: 0 });

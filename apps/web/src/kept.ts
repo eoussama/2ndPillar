@@ -68,14 +68,25 @@ const getIndex = ({ year, month }: TTimingMonth) => toMonthIndex(year, month.num
 
 /**
  * @description
+ * Gets the current month, according to the device.
+ *
+ * @returns The index of the month.
+ */
+export function getThisMonth(): number {
+  const { year, month } = fromEpochDay(getToday());
+
+  return toMonthIndex(year, month);
+}
+
+/**
+ * @description
  * Keeps the prayer times of a month, unless it is long over. The previous one may still be of use:
  * Ramadan is over two of them.
  *
  * @param table The prayer times.
  */
 export function keepTable(table: TTimingTable): void {
-  const { year, month } = fromEpochDay(getToday());
-  const isOver = (other: TTimingMonth) => getIndex(other) < toMonthIndex(year, month) - 1;
+  const isOver = (other: TTimingMonth) => getIndex(other) < getThisMonth() - 1;
 
   if (!isOver(table)) {
     save({ tables: add(read().tables.filter(other => !isOver(other)), table, other => `${other.city.id} ${getIndex(other)}`) });
@@ -112,22 +123,21 @@ export function keepQibla(qibla: TQibla): void {
  * @param index The month, the current one by default.
  * @returns The prayer times, undefined when they were not kept.
  */
-export function recallTable(city: number, index?: number): TTimingTable | undefined {
-  const { year, month } = fromEpochDay(getToday());
-
-  return read().tables.find(table => table.city.id === city && getIndex(table) === (index ?? toMonthIndex(year, month)));
+export function recallTable(city: number, index = getThisMonth()): TTimingTable | undefined {
+  return read().tables.find(table => table.city.id === city && getIndex(table) === index);
 }
 
 /**
  * @description
- * Recalls which months were kept.
+ * Recalls which months of a city were kept.
  *
+ * @param city The city.
  * @returns The months, from the oldest to the latest, undefined when none was.
  */
-export function recallMonths(): TTimingMonth[] | undefined {
-  const months = new Map(read().tables.map(table => [getIndex(table), { year: table.year, month: table.month }]));
+export function recallMonths(city: number): TTimingMonth[] | undefined {
+  const months = read().tables.filter(table => table.city.id === city).map(({ year, month }) => ({ year, month }));
 
-  return months.size > 0 ? [...months.values()].sort((a, b) => getIndex(a) - getIndex(b)) : undefined;
+  return months.length > 0 ? months.sort((a, b) => getIndex(a) - getIndex(b)) : undefined;
 }
 
 /**

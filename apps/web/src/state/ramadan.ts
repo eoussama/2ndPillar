@@ -1,4 +1,4 @@
-import type { TPrayerTimes } from "@2ndpillar/core";
+import type { TDayTimings, TPrayerTimes } from "@2ndpillar/core";
 import type { TNullable } from "@eoussama/core";
 import type { Accessor } from "solid-js";
 import type { TToday } from "./deadlines";
@@ -15,12 +15,6 @@ import { createQuery } from "./query";
  * How long before it starts Ramadan shows up on the page, in days: from Rajab on.
  */
 const NOTICE = 60;
-
-/**
- * @description
- * A day of Ramadan, along with the time zone its times are in: the clocks of Morocco change around it.
- */
-export type TFastingDay = TPrayerTimes & { timezone: string };
 
 /**
  * @description
@@ -48,9 +42,10 @@ export type TRamadan = {
 
   /**
    * @description
-   * The days whose times are published, which may only be the first ones, or none.
+   * The days whose times are published, which may only be the first ones, or none. Each has its
+   * own time zone, as the clocks of Morocco change around Ramadan.
    */
-  days: TFastingDay[];
+  days: TDayTimings[];
 };
 
 /**
@@ -83,13 +78,13 @@ export type TFast = {
  * @param end The day after the last one.
  * @returns The days.
  */
-async function fetchDays(city: number, start: number, end: number): Promise<TFastingDay[]> {
+async function fetchDays(city: number, start: number, end: number): Promise<TDayTimings[]> {
   const [first, last] = [start, end - 1].map(fromEpochDay).map(({ year, month }) => toMonthIndex(year, month));
-  const months = (await api.months()).map(({ year, month }) => toMonthIndex(year, month.number)).filter(index => index >= first && index <= last);
+  const months = (await api.months(city)).map(({ year, month }) => toMonthIndex(year, month.number)).filter(index => index >= first && index <= last);
   const tables = await Promise.all(months.map(async index => api.month(city, fromMonthIndex(index))));
 
   return tables
-    .flatMap(({ days, timezone }) => days.map(day => ({ ...day, timezone })))
+    .flatMap(({ city, timezone, days }) => days.map(day => ({ city, timezone, ...day })))
     .filter(({ date }) => date.timestamp >= start * SECONDS_PER_DAY && date.timestamp < end * SECONDS_PER_DAY);
 }
 

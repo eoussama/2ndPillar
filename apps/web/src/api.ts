@@ -108,7 +108,9 @@ export const api = {
   next: async (city: number) => request<TNextPrayer>("timings/next", { city }),
   month: async (city: number, date?: Pick<TDateParts, "year" | "month">) =>
     orKept(request<TTimingTable>("timings/month", { city, ...date }), () => recallTable(city, date && toMonthIndex(date.year, date.month)), keepTable),
-  months: async () => orKept(request<TTimingMonth[]>("timings/months"), recallMonths),
+
+  // They are the same for every city, unlike the ones that were kept.
+  months: async (city: number) => orKept(request<TTimingMonth[]>("timings/months"), () => recallMonths(city)),
   events: async (year?: number) => orKept(request<TEvent[]>("date/events", { year }), () => recallEvents(year), keepEvents),
   convert: async (date: string, from: Calendar) => request<TTarikh>("date/convert", { date, from }),
   qibla: async (city: number) => orKept(request<TQibla>("qibla", { city }), () => recallQibla(city), keepQibla),

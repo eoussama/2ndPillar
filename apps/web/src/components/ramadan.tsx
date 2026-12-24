@@ -59,7 +59,7 @@ export function Ramadan(props: { ramadan: TQuery<TNullable<TRamadan>>; today: TT
                 <p class="print-only lead">
                   <strong id="ramadan-name">{`${text("ramadan")} ${year()}`}</strong>
                   {" "}
-                  <span>{nameOf(props.today.data()?.day.city.names ?? { ar: "", en: "", es: "", fr: "" }, printing.lang())}</span>
+                  <span>{nameOf(last()!.city.names, printing.lang())}</span>
                 </p>
                 <div id="ramadan-table" class="scroll" tabindex="0" role="region" aria-labelledby="ramadan-name">
                   <TimesTable
