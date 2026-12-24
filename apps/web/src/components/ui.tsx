@@ -16,16 +16,17 @@ import { t } from "../text";
  * @param props Its properties.
  * @param props.id Its identifier.
  * @param props.title Its title.
+ * @param props.isPrinting Whether it is being printed, without the other parts.
  * @param props.children Its content.
  * @returns The part.
  */
-export function Section(props: { id: string; title: string; children: JSX.Element }) {
+export function Section(props: { id: string; title: string; isPrinting?: boolean; children: JSX.Element }) {
   let section!: HTMLElement;
 
   onSettled(() => reveal(section));
 
   return (
-    <section ref={section} id={props.id} class="part" aria-labelledby={`${props.id}-title`}>
+    <section ref={section} id={props.id} class={["part", { printing: props.isPrinting }]} aria-labelledby={`${props.id}-title`}>
       <h2 id={`${props.id}-title`}>{props.title}</h2>
       <div class="content">{props.children}</div>
     </section>

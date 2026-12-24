@@ -10,7 +10,7 @@
 
 2ndPillar gives you the official prayer times of Morocco, the Hijri calendar and the direction of the Qibla. This repo has all of it:
 
-* **[Website](https://2ndpillar.ouss.es)**: today's prayer times for every city of Morocco, calendars to subscribe to, printable months, a Hijri date converter and the Qibla, in Arabic, Darija, English, French and Spanish.
+* **[Website](https://2ndpillar.ouss.es)**: today's prayer times for every city of Morocco, calendars to subscribe to, printable months, a Hijri date converter and the Qibla, in Arabic, Darija, English, French and Spanish. As Ramadan comes, it also counts down to the iftar and to the end of the suhoor, with a table to print.
 * **[API](https://2ndpillar.ouss.es/docs/)**: everything the website shows, for you to build with, on `https://2ndpillar-api.ouss.es`. No key, no account.
 
 I make it as Sadaqah, for the sake of Allah and for anyone it can help.

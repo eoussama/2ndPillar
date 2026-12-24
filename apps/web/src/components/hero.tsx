@@ -1,6 +1,11 @@
+import type { TNullable } from "@eoussama/core";
+import type { TToday } from "../state/deadlines";
+import type { TQuery } from "../state/query";
+import type { TRamadan } from "../state/ramadan";
 import type { TTodayQuery } from "../state/today";
 import { Show } from "solid-js";
 import { now } from "../state/clock";
+import { getFast } from "../state/ramadan";
 import { dateOf, duration, nameOf, t } from "../text";
 import { CityPicker } from "./city-picker";
 import { Day } from "./day";
@@ -14,9 +19,17 @@ import { Loaded } from "./ui";
  *
  * @param props Its properties.
  * @param props.today The prayer times of the day.
+ * @param props.ramadan Ramadan.
  * @returns The first part of the page.
  */
-export function Hero(props: { today: TTodayQuery }) {
+export function Hero(props: { today: TTodayQuery; ramadan: TQuery<TNullable<TRamadan>> }) {
+  // What the fast is waiting for, during Ramadan.
+  const fast = (today: TToday) => {
+    const ramadan = props.ramadan.data();
+
+    return ramadan && getFast(ramadan, today, now());
+  };
+
   return (
     <section id="today" class="hero">
       <CityPicker name={props.today.data()?.day.city.names} />
@@ -46,6 +59,17 @@ export function Hero(props: { today: TTodayQuery }) {
               <span>{dateOf(today().day.date.hijri)}</span>
               <Show when={today().day.date.estimated}><small>{t("estimated")}</small></Show>
             </p>
+
+            <Show when={fast(today())}>
+              {fast => (
+                <p id="fast" class="fast">
+                  <i class="icon crescent" aria-hidden="true" />
+                  <span>{t(`${fast().kind}In`, { time: duration(fast().left) })}</span>
+                  {" "}
+                  <time>{fast().time}</time>
+                </p>
+              )}
+            </Show>
 
             <Day today={today()} />
           </>

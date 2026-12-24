@@ -166,6 +166,18 @@ export function formatDuration(lang: TPageLanguage, seconds: number): string {
 
 /**
  * @description
+ * Formats a Gregorian date without its year, as short as it gets.
+ *
+ * @param lang The language.
+ * @param timestamp The Unix timestamp (seconds) of the date at midnight UTC.
+ * @returns The day and the month.
+ */
+export function formatShortDate(lang: TPageLanguage, timestamp: number): string {
+  return new Intl.DateTimeFormat(LOCALES[lang], { calendar: "gregory", day: "numeric", month: "short", timeZone: "UTC" }).format(timestamp * 1_000);
+}
+
+/**
+ * @description
  * Formats a number.
  *
  * @param lang The language.

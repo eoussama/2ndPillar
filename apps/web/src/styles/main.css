@@ -140,6 +140,7 @@ a:hover,
 }
 
 .heart { --icon: var(--heart); }
+.crescent { --icon: var(--moon); }
 :is(a, button):hover > .heart { animation: beat .9s ease-in-out infinite; }
 
 /* What goes back and forth. */
@@ -615,6 +616,25 @@ h1 { font-size: 1.35rem; }
 
 .date small { flex-basis: 100%; }
 
+/* What the fast is waiting for. */
+.fast {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 .7rem;
+  margin-top: 1.25rem;
+  padding: .45rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--gold) 55%, var(--line));
+  border-radius: 2rem;
+  background: var(--glow);
+  font-size: 1.25rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  animation: rise .9s .2s var(--smooth) backwards;
+}
+
+.fast .icon { color: var(--gold); }
+.fast time { color: var(--soft); }
+
 /* What is on the path is placed from how wide it is. The highest name goes past the top, which takes
    more room as the path gets smaller. */
 .day {
@@ -848,7 +868,7 @@ h1 { font-size: 1.35rem; }
 .pick #month-pick { min-width: 9.5rem; }
 .pick #year-pick { min-width: 5.5rem; font-variant-numeric: lining-nums tabular-nums; }
 
-.print { display: inline-flex; align-items: baseline; gap: .6rem; }
+.print { display: inline-flex; flex: none; align-items: baseline; gap: .6rem; }
 .print select { height: auto; border: 0; color: var(--soft); font-size: 1rem; }
 
 #month-table { margin-top: 1.25rem; min-height: 64rem; }
@@ -877,6 +897,8 @@ tbody tr { border-top: 1px solid var(--line); transition: background .2s; animat
 tbody tr:hover { background: var(--tint); }
 tbody .minor, tbody td:nth-child(2) { color: var(--soft); }
 .friday th { color: var(--green); }
+thead small { display: block; color: var(--green); font-size: .9em; }
+tbody .noted { color: var(--green); font-weight: 600; }
 
 .today { background: var(--glow); }
 .today th { box-shadow: calc(-3px * var(--dir)) 0 var(--gold); }
@@ -887,6 +909,14 @@ tbody .minor, tbody td:nth-child(2) { color: var(--soft); }
 }
 
 .print-only { display: none; }
+
+/* #endregion */
+
+/* #region Ramadan */
+
+#ramadan .lead { flex: 1 1 20rem; max-width: 38rem; }
+#ramadan .lead small { display: block; margin-top: .4rem; color: var(--soft); font-size: 1rem; }
+#ramadan-table { margin-top: 1.25rem; }
 
 /* #endregion */
 
@@ -1114,6 +1144,7 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
   .columns, .compass-columns { grid-template-columns: minmax(0, 1fr); }
   .lead { font-size: 1.35rem; }
   .actions .button { flex: 1 1 100%; }
+  .fast { gap: 0 .5rem; padding-inline: 1rem; font-size: 1.1rem; }
   #month-table { min-height: 0; }
   .brand { flex-basis: 7rem; gap: .6rem; font-size: 1.1rem; }
   .brand img { width: 2.25rem; height: 2.25rem; }
@@ -1234,20 +1265,24 @@ footer > * { transition: opacity .8s var(--smooth), translate .9s var(--smooth);
   *, ::before, ::after { transition: none !important; animation: none !important; }
 
   /* Firefox prints what was animated the way it is on the screen, hidden until it is scrolled to. */
-  tbody tr { opacity: 1 !important; translate: none !important; }
+  tbody tr { background: none !important; opacity: 1 !important; translate: none !important; }
 
   :root, :root[data-theme] { color-scheme: light; }
   body { background: #fff; color: #000; }
-  header, footer, main > section:not(#month), h2, .turn, .print { display: none !important; }
+  header, footer, h2, .turn, .print, #ramadan .month-head, #ramadan .note:not(.print-only) { display: none !important; }
+
+  /* The part that is asked for, or the month when the page is printed from the browser. */
+  main:not(:has(> .printing)) > section:not(#month),
+  main:has(> .printing) > section:not(.printing) { display: none !important; }
   #app { max-width: none; padding: 0; }
   .part { display: block; padding: 0; }
   .print-only { display: inline; }
   p.print-only { display: block; }
   .print-only + span { margin-inline-start: 1rem; }
-  #month-table { min-height: 0; margin-top: .5rem; overflow: visible; }
+  #month-table, #ramadan-table { min-height: 0; margin-top: .5rem; overflow: visible; }
   table { font-size: 9.5pt; }
   th, td { padding: .14rem .5rem; }
-  .today { background: none; }
   .today th { box-shadow: none; }
-  .today :is(th, td) { font-weight: 400; }
+  .today :is(th, td):not(.noted) { font-weight: 400; }
+  .today .noted { color: var(--green); }
 }

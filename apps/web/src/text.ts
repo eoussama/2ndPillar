@@ -67,6 +67,21 @@ export const quantity = (value: number, unit: "day" | "minute") => formatUnit(la
 
 /**
  * @description
+ * Tells how far a day is in the language of the page.
+ *
+ * @param days The number of days until then.
+ * @returns The text, such as `in 3 days`.
+ */
+export function distance(days: number): string {
+  if (days === 0) {
+    return t("isToday");
+  }
+
+  return days === 1 ? t("dayLeft") : t("timeLeft", { time: quantity(days, "day") });
+}
+
+/**
+ * @description
  * Formats a number in the language of the page.
  *
  * @param value The number.
@@ -90,3 +105,12 @@ export const comma = () => getDirection(lang()) === "rtl" ? "، " : ", ";
  * @returns The day, the month and the year.
  */
 export const dateOf = (date: TTarikhDetail) => formatTarikh(date, toApiLanguage(lang()));
+
+/**
+ * @description
+ * Formats a date in the language of the page, to put it within a sentence.
+ *
+ * @param date The date.
+ * @returns The name of the day, then the day, the month and the year.
+ */
+export const fullDateOf = (date: TTarikhDetail) => `${inSentence(date.day.name)} ${dateOf(date)}`;

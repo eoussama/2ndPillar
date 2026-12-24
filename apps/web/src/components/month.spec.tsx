@@ -211,7 +211,7 @@ describe("month", () => {
 
     it("should print in another one, only for as long as it takes", async () => {
       await open();
-      await enter("#print-lang", "ary");
+      await enter("#month-print-lang", "ary");
       expect(read("#month-table thead th")[2]).toEqual("Fajr");
 
       browser.print.mockImplementation(() => {
@@ -235,7 +235,7 @@ describe("month", () => {
       await open();
       setPreferences({ lang: Language.French });
       await settle();
-      expect(find<HTMLSelectElement>("#print-lang").value).toEqual("fr");
+      expect(find<HTMLSelectElement>("#month-print-lang").value).toEqual("fr");
     });
   });
 });

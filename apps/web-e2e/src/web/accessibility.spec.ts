@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, it, LOCALES, open } from "../support/page";
+import { expect, it, LOCALES, open, openDuringRamadan } from "../support/page";
 
 
 
@@ -38,6 +38,14 @@ it.describe("accessibility", () => {
 
           await page.locator("#city-search").fill("zzz");
           await expect(page.locator("#city-none")).not.toBeEmpty();
+          await check(page);
+        });
+
+        it("should have nothing in the way during Ramadan", async ({ page }) => {
+          await openDuringRamadan(page);
+          await check(page);
+
+          await page.setViewportSize({ width: 390, height: 844 });
           await check(page);
         });
       });
@@ -102,7 +110,7 @@ it.describe("accessibility", () => {
       "month-pick",
       "year-pick",
       "month-print",
-      "print-lang",
+      "month-print-lang",
       "month-table",
       "from-gregorian",
       "convert-day",

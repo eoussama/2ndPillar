@@ -6,6 +6,7 @@ import { getDirection, PAGE_LANGUAGES } from "../i18n";
 import { change, reveal } from "../motion";
 import { preferences, setPreferences, THEMES } from "../preferences";
 import { startClock } from "../state/clock";
+import { createRamadan } from "../state/ramadan";
 import { createToday } from "../state/today";
 import { lang, t } from "../text";
 import { getUrl } from "../url";
@@ -13,6 +14,7 @@ import { Hero } from "./hero";
 import { Hijri } from "./hijri";
 import { Month } from "./month";
 import { Qibla } from "./qibla";
+import { Ramadan } from "./ramadan";
 import { Subscribe } from "./subscribe";
 import { CopyButton, LanguageSelect, Section } from "./ui";
 
@@ -29,6 +31,7 @@ const THEME_NAMES = { auto: "themeAuto", light: "themeLight", dark: "themeDark" 
  */
 export function App() {
   const today = createToday(() => preferences().city);
+  const ramadan = createRamadan(() => preferences().city, today);
   const example = () => getUrl(API_URL, "timings/next", { city: preferences().city }).href;
 
   let footer!: HTMLElement;
@@ -87,7 +90,8 @@ export function App() {
       </header>
 
       <main>
-        <Hero today={today} />
+        <Hero today={today} ramadan={ramadan} />
+        <Ramadan ramadan={ramadan} today={today} />
         <Subscribe />
         <Month today={today} />
         <Hijri today={today} />

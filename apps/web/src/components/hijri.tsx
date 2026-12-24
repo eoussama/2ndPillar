@@ -4,7 +4,7 @@ import { Calendar, civilToEpochDay, formatDate, fromEpochDay, getMonthLength, ge
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { api, RequestError } from "../api";
 import { createQuery } from "../state/query";
-import { comma, dateOf, inSentence, nameOf, quantity, t } from "../text";
+import { comma, dateOf, distance, fullDateOf, nameOf, t } from "../text";
 import { Failure, Loaded, Section, Star } from "./ui";
 
 
@@ -26,21 +26,6 @@ async function fetchEvents(): Promise<TEvent[]> {
   }
 
   return [...upcoming, ...await api.events(current[0].date.hijri.year + 1)].slice(0, EVENTS_COUNT);
-}
-
-/**
- * @description
- * Tells how far an event is.
- *
- * @param days The number of days.
- * @returns The text.
- */
-function getDistance(days: number): string {
-  if (days === 0) {
-    return t("isToday");
-  }
-
-  return days === 1 ? t("dayLeft") : t("timeLeft", { time: quantity(days, "day") });
 }
 
 /**
@@ -203,8 +188,8 @@ export function Hijri(props: { today: TTodayQuery }) {
                       <Star />
                       <strong>{nameOf(event.name)}</strong>
                       {" "}
-                      <em>{getDistance(event.daysLeft)}</em>
-                      <small>{`${dateOf(event.date.hijri)}${comma()}${inSentence(event.date.gregorian.day.name)} ${dateOf(event.date.gregorian)}`}</small>
+                      <em>{distance(event.daysLeft)}</em>
+                      <small>{`${dateOf(event.date.hijri)}${comma()}${fullDateOf(event.date.gregorian)}`}</small>
                     </li>
                   )}
                 </For>

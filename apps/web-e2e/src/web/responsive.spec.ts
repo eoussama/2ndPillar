@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, it, LOCALES, open } from "../support/page";
+import { expect, it, LOCALES, open, openDuringRamadan } from "../support/page";
 
 
 
@@ -126,6 +126,11 @@ it.describe("responsive", () => {
           await checkSizes(page, "The list of cities");
         });
       }
+
+      it("should fit every screen during Ramadan", async ({ page }) => {
+        await openDuringRamadan(page);
+        await checkSizes(page, "The page during Ramadan");
+      });
     });
   }
 });

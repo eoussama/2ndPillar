@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { at, FakeApi } from "@2ndpillar/testing/fake-api";
 import { test as base, expect } from "@playwright/test";
 
 
@@ -65,6 +66,55 @@ export const it = base.extend<TOptions>({
 export async function open(page: Page): Promise<void> {
   await page.goto("/");
   await load(page);
+}
+
+/**
+ * @description
+ * Opens the website on another date, which the API that is running knows nothing about: another
+ * one answers in its place.
+ *
+ * @param page The page.
+ * @param time The time, in milliseconds since the Unix epoch.
+ * @param months The months that are published by then.
+ * @returns A promise that resolves once everything is there, with what moves on to a later time.
+ */
+export async function openAt(page: Page, time: number, months: Array<[year: number, month: number]>): Promise<(milliseconds: number) => Promise<void>> {
+  let ahead = time - Date.now();
+
+  const api = new FakeApi(() => Date.now() + ahead);
+
+  api.months = months;
+
+  await page.route("**/api/v1/**", async (route) => {
+    const response = await api.answer(new URL(route.request().url()));
+
+    await route.fulfill({ status: response.status, contentType: "application/json", body: await response.text() });
+  });
+
+  await page.clock.install({ time });
+  await open(page);
+
+  // The page would go by the clock of the API if it was left behind.
+  return async (milliseconds) => {
+    ahead += milliseconds;
+    await page.clock.fastForward(milliseconds);
+  };
+}
+
+/**
+ * @description
+ * Opens the website on the third day of Ramadan, at noon, while only the times of its first
+ * month are published.
+ *
+ * @param page The page.
+ * @returns A promise that resolves once everything is there, with what moves on to a later time.
+ */
+export async function openDuringRamadan(page: Page): ReturnType<typeof openAt> {
+  const forward = await openAt(page, at(12, 0, 49), [[2027, 1], [2027, 2]]);
+
+  await expect(page.locator("#ramadan-table tbody tr")).toHaveCount(21);
+
+  return forward;
 }
 
 /**

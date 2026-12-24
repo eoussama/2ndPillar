@@ -17,6 +17,7 @@ describe("app", () => {
   it("should show every part of the page", () => {
     expect(read("main > section h1, main > section h2:not(dialog *)")).toEqual([
       "Prayer times in Tangier",
+      "Ramadan",
       "In your calendar",
       "The month",
       "Hijri dates",

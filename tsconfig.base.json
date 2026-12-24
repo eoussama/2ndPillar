@@ -12,7 +12,8 @@
     "paths": {
       "@2ndpillar/adhan": ["./libs/adhan/src/index.ts"],
       "@2ndpillar/core": ["./libs/core/src/index.ts"],
-      "@2ndpillar/testing": ["./libs/testing/src/index.ts"]
+      "@2ndpillar/testing": ["./libs/testing/src/index.ts"],
+      "@2ndpillar/testing/fake-api": ["./libs/testing/src/lib/fake-api.fixture.ts"]
     },
     "resolveJsonModule": true,
     "types": [],
