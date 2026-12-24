@@ -13,6 +13,10 @@ updates:
         patterns: [nx, "@nx/*"]
       jest:
         patterns: [jest, "jest-*", ts-jest, "@types/jest"]
+      vitest:
+        patterns: [vitest, "@vitest/*"]
+      stryker:
+        patterns: ["@stryker-mutator/*"]
 
   - package-ecosystem: github-actions
     directory: /
