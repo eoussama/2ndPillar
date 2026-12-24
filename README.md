@@ -297,13 +297,16 @@ pnpm dev        # Starts the API and the website, until you press Ctrl+C
 | Command | What it does |
 | --- | --- |
 | `pnpm dev:api`, `pnpm dev:web` | Starts only the API, or only the website |
+| `pnpm test` | Runs the unit tests, which have to cover all of the code |
 | `pnpm check` | Everything the CI checks, besides the container and the end-to-end tests |
 | `pnpm fix` | Fixes what the linter can |
 | `pnpm e2e` | Tests the builds of the API and of the website, in real browsers and with a real Redis |
 | `pnpm mutation` | Breaks the code in every way it can, to find what the tests would not notice |
 | `pnpm site` | Builds the website and the docs into `dist/apps/web`, as they get published |
 
-The code is split into the [API](apps/api), the [website](apps/web), [what they share](libs/core) and [what reads the data of the ministry](libs/adhan). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to test a change and how to send it.
+To change a setting, copy [`.env.example`](.env.example) to `.env`.
+
+The code is split into the [API](apps/api), made with NestJS, the [website](apps/web), made with Solid.js, [what they share](libs/core) and [what reads the data of the ministry](libs/adhan). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to test a change, how to send it, and how a release is made.
 
 ## Credits
 
@@ -320,4 +323,4 @@ This repo is under the [MIT License](LICENSE).
 
 ## Get in Touch
 
-A question, an idea, or you want to help? Write to me at [hi@ouss.es](https://to.ouss.es/mail). May Allah reward you for your help!
+A question, an idea, or you want to help? Write to me at [hi@ouss.es](https://to.ouss.es/mail), or [open an issue](https://github.com/eoussama/2ndPillar/issues). For a security problem, follow [SECURITY.md](SECURITY.md) instead. May Allah reward you for your help!
