@@ -1,4 +1,5 @@
-import type { TCoordinates } from "../types";
+import type { TNullable } from "@eoussama/core";
+import type { TCity, TCoordinates, TQibla } from "../types";
 
 
 
@@ -73,4 +74,21 @@ export function getBearing(from: TCoordinates, to: TCoordinates): number {
  */
 export function getQibla(from: TCoordinates): number {
   return getBearing(from, KAABA);
+}
+
+/**
+ * @description
+ * Describes the direction of the Kaaba from a position, along with its distance.
+ *
+ * @param coordinates The position.
+ * @param city The city the position is the one of.
+ * @returns The direction and the distance, rounded.
+ */
+export function toQibla(coordinates: TCoordinates, city: TNullable<TCity> = null): TQibla {
+  return {
+    city,
+    coordinates,
+    direction: Math.round(getQibla(coordinates) * 100) / 100,
+    distance: Math.round(getDistance(coordinates, KAABA)),
+  };
 }

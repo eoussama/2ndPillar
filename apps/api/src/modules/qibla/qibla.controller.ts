@@ -1,3 +1,4 @@
+import { toQibla } from "@2ndpillar/core";
 import { Controller, Get, HttpStatus, Query } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ApiFailure, ApiResult, CacheFor } from "../../core";
@@ -27,7 +28,7 @@ export class QiblaController {
   @ApiFailure(HttpStatus.BAD_REQUEST, HttpStatus.NOT_FOUND, HttpStatus.BAD_GATEWAY)
   async index(@Query() { city, lat, lng }: QiblaQueryDto) {
     return city === undefined
-      ? this.qiblaService.get({ latitude: Number(lat), longitude: Number(lng) })
+      ? toQibla({ latitude: Number(lat), longitude: Number(lng) })
       : this.qiblaService.getFromCity(city);
   }
 

@@ -1,4 +1,4 @@
-import { getBearing, getDistance, getQibla, KAABA } from "./geo.helper";
+import { getBearing, getDistance, getQibla, KAABA, toQibla } from "./geo.helper";
 
 
 
@@ -47,6 +47,20 @@ describe("geo helpers", () => {
       }
 
       expect(getQibla(KAABA)).toEqual(0);
+    });
+  });
+
+  describe("toQibla", () => {
+    const coordinates = { latitude: 35.77, longitude: -5.8 };
+
+    it("should round the direction and the distance", () => {
+      expect(toQibla(coordinates)).toEqual({ city: null, coordinates, direction: 97.21, distance: 4684 });
+    });
+
+    it("should tell which city it is from", () => {
+      const city = { id: 14, name: "طنجة", names: { ar: "طنجة", en: "Tangier", es: "Tánger", fr: "Tanger" }, coordinates };
+
+      expect(toQibla(coordinates, city)).toEqual({ ...toQibla(coordinates), city });
     });
   });
 });

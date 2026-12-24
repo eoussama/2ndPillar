@@ -1,24 +1,23 @@
-import type { TCity, TDayTimings, THijriAnchor, TNextPrayer, TPrayerTimes, TTimingTable } from "@2ndpillar/core";
+import type { TCity, TDayTimings, THijriAnchor, TNextPrayer, TPrayerTimes, TQibla, TTarikh, TTimingTable } from "@2ndpillar/core";
 import { toCity, toPrayerTimes } from "@2ndpillar/adhan";
 import {
   Calendar,
+  findNextPrayer,
   fromEpochDay,
-  getDayTimes,
-  getDistance,
   getEvents,
   getMonthLength,
-  getQibla,
   getToday,
   HijriCalendar,
-  KAABA,
   MS_PER_DAY,
   parseDate,
   parseGregorianDate,
+  parseTimezone,
   toEpochDay,
   toGregorianMonth,
+  toQibla,
   toTarikh,
-  toTimestamp,
 } from "@2ndpillar/core";
+import { isDefined } from "@eoussama/core";
 import { vi } from "vitest";
 
 
@@ -27,13 +26,13 @@ import { vi } from "vitest";
  * @description
  * When the tests take place: Wednesday, 2026-12-23 (13 Rajab 1448) at 10:30 in Morocco.
  */
-export const NOW = Date.UTC(2026, 11, 23, 10, 30);
+export const NOW = at(10, 30);
 
 /**
  * @description
  * The prayer times of every day, wherever it is.
  */
-export const TIMES = { fajr: "05:50", sunrise: "07:20", dhuhr: "12:30", asr: "15:10", maghrib: "17:30", isha: "18:50" };
+const TIMES = { fajr: "05:50", sunrise: "07:20", dhuhr: "12:30", asr: "15:10", maghrib: "17:30", isha: "18:50" };
 
 const ANCHORS: THijriAnchor[] = [
   { year: 1448, month: 6, start: "2026-11-11", length: 30 },
@@ -58,17 +57,10 @@ type TAnswer = (params: URLSearchParams) => unknown;
  * @description
  * What the API refuses a request with.
  */
-export class Refusal {
+class Refusal {
   // #region Constructor
 
-  /**
-   * @description
-   * Refuses a request.
-   *
-   * @param status The status of the response.
-   * @param message Why.
-   */
-  constructor(readonly status: number, readonly message = "Nope") { }
+  constructor(readonly status: number) { }
 
   // #endregion
 }
@@ -229,9 +221,9 @@ export class FakeApi {
     }
     catch (error) {
       if (error instanceof Refusal) {
-        const { status, message } = error;
+        const { status } = error;
 
-        return Response.json({ success: false, error: { status, code: "", message, details: [] }, result: null }, { status });
+        return Response.json({ success: false, error: { status, code: "", message: "Nope", details: [] }, result: null }, { status });
       }
 
       throw error;
@@ -249,13 +241,11 @@ export class FakeApi {
   private getNext(params: URLSearchParams): TNextPrayer {
     const now = Math.floor((Date.now() + this.drift) / 1_000);
 
-    const [next] = [this.today, this.today + 1].flatMap((epochDay) => {
-      const day = this.getTimes(epochDay);
+    const [next] = [this.today, this.today + 1]
+      .map(epochDay => findNextPrayer({ ...this.getDay(params), ...this.getTimes(epochDay) }, parseTimezone(this.timezone) ?? 0, now))
+      .filter(isDefined);
 
-      return getDayTimes(day).map(({ id, name, time }) => ({ prayer: id, name, date: day.date, time, timestamp: toTimestamp(epochDay, time) }));
-    }).filter(({ prayer, timestamp }) => prayer !== "sunrise" && timestamp > now);
-
-    return { city: this.findCity(params), timezone: this.timezone, ...next, secondsLeft: next.timestamp - now } as TNextPrayer;
+    return next;
   }
 
   private getMonth(params: URLSearchParams): TTimingTable {
@@ -275,15 +265,16 @@ export class FakeApi {
     };
   }
 
-  private convert(params: URLSearchParams) {
+  private convert(params: URLSearchParams): TTarikh {
     const [date, from] = [params.get("date")!, params.get("from")];
     const parts = parseDate(date);
 
     try {
       const epochDay = from === Calendar.Hijri ? parts && calendar.toEpochDay(parts) : parseGregorianDate(date);
+      const tarikh = epochDay !== null && toTarikh(calendar, epochDay);
 
-      if (epochDay !== null) {
-        return toTarikh(calendar, epochDay);
+      if (tarikh && HijriCalendar.isSupported(tarikh.hijri.year)) {
+        return tarikh;
       }
     }
     catch {
@@ -293,19 +284,14 @@ export class FakeApi {
     throw new Refusal(400);
   }
 
-  private getQibla(params: URLSearchParams) {
+  private getQibla(params: URLSearchParams): TQibla {
     const city = this.findCity(params);
 
     if (!city.coordinates) {
       throw new Refusal(404);
     }
 
-    return {
-      city,
-      coordinates: city.coordinates,
-      direction: Math.round(getQibla(city.coordinates) * 100) / 100,
-      distance: Math.round(getDistance(city.coordinates, KAABA)),
-    };
+    return toQibla(city.coordinates, city);
   }
 
   // #endregion

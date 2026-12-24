@@ -1,6 +1,6 @@
 import { Language } from "@2ndpillar/core";
 import { setPreferences } from "../preferences";
-import { at, click, enter, FakeApi, find, goTo, mountAt, NOW, read, Refusal, settle } from "../testing";
+import { at, click, enter, FakeApi, find, goTo, mountAt, NOW, read, settle } from "../testing";
 import { Hijri } from "./hijri";
 
 
@@ -182,18 +182,14 @@ describe("hijri", () => {
     it("should do so even when that is only known afterwards", async () => {
       await open();
       await click("#from-hijri");
-      api.on("date/convert", async () => {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 1_000);
-        });
-        throw new Refusal(400);
-      });
+      api.refuse("date/convert", 400);
 
-      find<HTMLSelectElement>("#convert-day").value = "30";
-      find("#convert-day").dispatchEvent(new Event("change", { bubbles: true }));
-      await settle();
+      const answer = api.hold("date/convert");
+
+      await enter("#convert-day", "30");
       await click("#from-gregorian");
-      await settle(1_000);
+      answer();
+      await settle();
 
       expect(fields()).toEqual([23, 12, 2026]);
       expect(result()).toEqual(["Wednesday 13 Rajab 1448"]);

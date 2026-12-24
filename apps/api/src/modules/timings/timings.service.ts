@@ -3,14 +3,13 @@ import type { TCity, TCityDistance, TCoordinates, TDayTimings, TNextPrayer, TTim
 import { findCity, HABOUS_DEFAULT_CITY, searchCities, sortCitiesByDistance, toCity, toPrayerTimes } from "@2ndpillar/adhan";
 import {
   addMonths,
+  findNextPrayer,
   formatDate,
   fromEpochDay,
-  getDayTimes,
   parseTimezone,
   toEpochDay,
   toGregorianMonth,
   toTarikh,
-  toTimestamp,
 } from "@2ndpillar/core";
 import { tryCatch } from "@eoussama/core";
 import { Injectable, NotFoundException } from "@nestjs/common";
@@ -92,23 +91,10 @@ export class TimingsService {
 
     for (const epochDay of [today, today + 1]) {
       const day = await this.getPublishedDay(id, epochDay);
-      const offset = this.getOffset(day.timezone);
+      const next = findNextPrayer(day, this.getOffset(day.timezone), now);
 
-      for (const { id: prayer, name, time } of getDayTimes(day)) {
-        const timestamp = toTimestamp(epochDay, time, offset);
-
-        if (prayer !== "sunrise" && timestamp > now) {
-          return {
-            city: day.city,
-            timezone: day.timezone,
-            prayer,
-            name,
-            date: day.date,
-            time,
-            timestamp,
-            secondsLeft: timestamp - now,
-          };
-        }
+      if (next) {
+        return next;
       }
     }
 

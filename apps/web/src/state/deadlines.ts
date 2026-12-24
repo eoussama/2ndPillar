@@ -31,7 +31,7 @@ export type TDeadlines = {
 
   /**
    * @description
-   * When the next prayer is, null when it is not known.
+   * When the next prayer is, null when there is none to show.
    */
   prayer: TNullable<number>;
 

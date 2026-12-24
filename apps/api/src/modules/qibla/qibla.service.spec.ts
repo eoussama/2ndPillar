@@ -1,5 +1,6 @@
 import type { TCity } from "@2ndpillar/core";
 import type { TimingsService } from "../timings";
+import { toQibla } from "@2ndpillar/core";
 import { NotFoundException } from "@nestjs/common";
 import { QiblaService } from "./qibla.service";
 
@@ -11,17 +12,8 @@ describe("qiblaService", () => {
   const getCity = jest.fn(async (id: number) => id === 14 ? city : { ...city, id, coordinates: null });
   const service = new QiblaService({ getCity } as unknown as TimingsService);
 
-  it("should round the direction and the distance", () => {
-    expect(service.get({ latitude: 35.77, longitude: -5.8 })).toEqual({
-      city: null,
-      coordinates: { latitude: 35.77, longitude: -5.8 },
-      direction: 97.21,
-      distance: 4684,
-    });
-  });
-
   it("should start from the coordinates of a city", async () => {
-    expect(await service.getFromCity(14)).toEqual(service.get({ latitude: 35.77, longitude: -5.8 }, city));
+    expect(await service.getFromCity(14)).toEqual(toQibla({ latitude: 35.77, longitude: -5.8 }, city));
   });
 
   it("should report a city whose coordinates are not known", async () => {
