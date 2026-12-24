@@ -6,7 +6,7 @@ import { getMonthLength, HijriCalendar } from "@2ndpillar/core";
 
 /**
  * @description
- * The date tests take place on, 2026-12-23 (13 Rajab 1448).
+ * When the tests take place: Wednesday, 2026-12-23 (13 Rajab 1448) at 10:30 in Morocco.
  */
 export const NOW = Date.UTC(2026, 11, 23, 10, 30);
 

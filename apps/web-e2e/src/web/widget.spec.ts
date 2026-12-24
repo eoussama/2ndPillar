@@ -1,4 +1,3 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, goThrough, it, open } from "../support/page";
 import { PORT } from "../support/site";
 
@@ -62,15 +61,6 @@ it.describe("the widget", () => {
     it.skip(browserName !== "chromium" || isMobile, "The sizes are checked once");
     it.slow();
 
-    await goThrough(page, "widget", async (about) => {
-      await expect(page.locator(".block li")).toHaveCount(6);
-      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => `${id} ${nodes.map(({ target }) => target.join(" ")).join(", ")}`)).toEqual([]);
-
-      for (const [width, height] of [[320, 440], [280, 440], [768, 440], [769, 200], [1200, 200]]) {
-        await page.setViewportSize({ width, height });
-
-        await expect.poll(async () => page.evaluate(measure), { message: `${about}, ${width}×${height}` }).toEqual([]);
-      }
-    });
+    await goThrough(page, "widget", ".block li", [[320, 440], [280, 440], [768, 440], [769, 200], [1200, 200]], measure);
   });
 });

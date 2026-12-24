@@ -1,23 +1,6 @@
-import type { Page } from "@playwright/test";
-import { AxeBuilder } from "@axe-core/playwright";
-import { expect, it, LOCALES, open, openDuringRamadan } from "../support/page";
+import { checkAccess, expect, it, LOCALES, open, openDuringRamadan } from "../support/page";
 
 
-
-const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-
-/**
- * @description
- * Looks for what gets in the way of whoever sees, hears or moves differently.
- *
- * @param page The page.
- * @returns A promise that resolves once the page was checked.
- */
-async function check(page: Page): Promise<void> {
-  const { violations } = await new AxeBuilder({ page }).withTags(RULES).analyze();
-
-  expect(violations.flatMap(({ id, nodes }) => nodes.map(({ target, failureSummary }) => `${id} ${target.join(" ")}: ${failureSummary}`))).toEqual([]);
-}
 
 it.describe("accessibility", () => {
   for (const locale of LOCALES) {
@@ -28,26 +11,26 @@ it.describe("accessibility", () => {
         it("should have nothing in the way", async ({ page }) => {
           await open(page);
           await page.locator("#feed-prayers summary").click();
-          await check(page);
+          await checkAccess(page);
 
           await page.setViewportSize({ width: 390, height: 844 });
-          await check(page);
+          await checkAccess(page);
 
           await page.locator("#city-open").click();
           await expect(page.locator("#city-list li")).toHaveCount(4);
-          await check(page);
+          await checkAccess(page);
 
           await page.locator("#city-search").fill("zzz");
           await expect(page.locator("#city-none")).not.toBeEmpty();
-          await check(page);
+          await checkAccess(page);
         });
 
         it("should have nothing in the way during Ramadan", async ({ page }) => {
           await openDuringRamadan(page);
-          await check(page);
+          await checkAccess(page);
 
           await page.setViewportSize({ width: 390, height: 844 });
-          await check(page);
+          await checkAccess(page);
         });
       });
     }
@@ -60,7 +43,7 @@ it.describe("accessibility", () => {
       await page.route("**/api/v1/**", async route => route.abort());
       await page.goto("/");
       await expect(page.getByRole("alert")).toHaveCount(5);
-      await check(page);
+      await checkAccess(page);
     });
   });
 

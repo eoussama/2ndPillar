@@ -1,5 +1,4 @@
-import { AxeBuilder } from "@axe-core/playwright";
-import { expect, it, load } from "../support/page";
+import { checkAccess, expect, it, load } from "../support/page";
 
 
 
@@ -55,10 +54,7 @@ it.describe("the pages of the cities", () => {
   it("should have nothing in the way in the list of the cities", async ({ page, isMobile }) => {
     for (const lang of ["ar", "fr"]) {
       await page.goto(`/${lang}/`);
-
-      const { violations } = await new AxeBuilder({ page }).analyze();
-
-      expect(violations.map(({ id, nodes }) => `${id} ${nodes.length}`)).toEqual([]);
+      await checkAccess(page, lang);
 
       for (const width of isMobile ? [] : [320, 768, 1_280]) {
         await page.setViewportSize({ width, height: 800 });

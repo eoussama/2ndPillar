@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { toCity } from "@2ndpillar/adhan";
 import { at, FakeApi, NOW } from "@2ndpillar/testing/fake-api";
+import { AxeBuilder } from "@axe-core/playwright";
 import { test as base, expect } from "@playwright/test";
 
 
@@ -73,6 +74,20 @@ export const it = base.extend<TOptions>({
 
 /**
  * @description
+ * Looks for what gets in the way of whoever sees, hears or moves differently.
+ *
+ * @param page The page.
+ * @param message What the page is about, when it is not the only one that is checked.
+ * @returns A promise that resolves once the page was checked.
+ */
+export async function checkAccess(page: Page, message?: string): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
+
+  expect(violations.flatMap(({ id, nodes }) => nodes.map(({ target, failureSummary }) => `${id} ${target.join(" ")}: ${failureSummary}`)), message).toEqual([]);
+}
+
+/**
+ * @description
  * Opens the website, and waits for everything on it.
  *
  * @param page The page.
@@ -89,6 +104,7 @@ export async function open(page: Page): Promise<void> {
  *
  * @param page The page.
  * @param api The other one.
+ * @returns A promise that resolves once it does.
  */
 async function replaceApi(page: Page, api: FakeApi): Promise<void> {
   await page.route("**/api/v1/**", async (route) => {
@@ -100,14 +116,17 @@ async function replaceApi(page: Page, api: FakeApi): Promise<void> {
 
 /**
  * @description
- * Goes through what a view of a fixed size says when it says the most: in every language, for the
+ * Checks that a view fits whatever it is shown on when it says the most: in every language, for the
  * city with the longest name, while a prayer is announced, before the next one and after the last.
  *
  * @param page The page.
  * @param view The view.
- * @param check Checks what is on it, which is told what it is about.
+ * @param times Finds the times of the day on it.
+ * @param sizes The sizes it is shown at.
+ * @param measure Looks for what does not fit.
+ * @returns A promise that resolves once everything was checked.
  */
-export async function goThrough(page: Page, view: string, check: (about: string) => Promise<void>): Promise<void> {
+export async function goThrough(page: Page, view: string, times: string, sizes: ReadonlyArray<readonly [width: number, height: number]>, measure: () => string[]): Promise<void> {
   let now = NOW;
 
   const api = new FakeApi(() => now);
@@ -121,7 +140,21 @@ export async function goThrough(page: Page, view: string, check: (about: string)
       now = at(hour, minute);
       await page.clock.setFixedTime(now);
       await page.goto(`/?view=${view}&city=14&lang=${locale.split("-")[0]}`);
-      await check(`${locale}, ${hour}:${minute}`);
+      await expect(page.locator(times)).toHaveCount(6);
+
+      const about = `${locale}, ${hour}:${minute}`;
+
+      await checkAccess(page, about);
+
+      // Some systems draw the same font a little wider.
+      await page.evaluate(() => {
+        document.documentElement.style.letterSpacing = ".02em";
+      });
+
+      for (const [width, height] of sizes) {
+        await page.setViewportSize({ width, height });
+        await expect.poll(async () => page.evaluate(measure), { message: `${about}, ${width}×${height}` }).toEqual([]);
+      }
     }
   }
 }
@@ -137,10 +170,9 @@ export async function goThrough(page: Page, view: string, check: (about: string)
  * @returns A promise that resolves once everything is there, with what moves on to a later time.
  */
 export async function openAt(page: Page, time: number, months: Array<[year: number, month: number]>): Promise<(milliseconds: number) => Promise<void>> {
-  let ahead = time - Date.now();
+  const api = new FakeApi();
 
-  const api = new FakeApi(() => Date.now() + ahead);
-
+  api.drift = time - Date.now();
   api.months = months;
 
   await replaceApi(page, api);
@@ -149,7 +181,7 @@ export async function openAt(page: Page, time: number, months: Array<[year: numb
 
   // The page would go by the clock of the API if it was left behind.
   return async (milliseconds) => {
-    ahead += milliseconds;
+    api.drift += milliseconds;
     await page.clock.fastForward(milliseconds);
   };
 }

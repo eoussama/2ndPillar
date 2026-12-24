@@ -1,4 +1,3 @@
-import { AxeBuilder } from "@axe-core/playwright";
 import { expect, goThrough, it, open } from "../support/page";
 
 
@@ -68,15 +67,6 @@ it.describe("the screen of a mosque", () => {
     it.skip(browserName !== "chromium" || isMobile, "The sizes are checked once");
     it.slow();
 
-    await goThrough(page, "screen", async (about) => {
-      await expect(page.locator(".prayers li")).toHaveCount(6);
-      expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id, nodes }) => `${id} ${nodes.map(({ target }) => target.join(" ")).join(", ")}`)).toEqual([]);
-
-      for (const [width, height] of SIZES) {
-        await page.setViewportSize({ width, height });
-
-        await expect.poll(async () => page.evaluate(measure), { message: `${about}, ${width}×${height}` }).toEqual([]);
-      }
-    });
+    await goThrough(page, "screen", ".prayers li", SIZES, measure);
   });
 });

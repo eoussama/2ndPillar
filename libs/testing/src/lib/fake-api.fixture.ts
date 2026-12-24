@@ -1,4 +1,4 @@
-import type { TCity, TDayTimings, THijriAnchor, TNextPrayer, TPrayerTimes, TQibla, TTarikh, TTimingTable } from "@2ndpillar/core";
+import type { TCity, TDayTimings, TNextPrayer, TPrayerTimes, TQibla, TTarikh, TTimingTable } from "@2ndpillar/core";
 import { toCity, toPrayerTimes } from "@2ndpillar/adhan";
 import {
   Calendar,
@@ -18,27 +18,17 @@ import {
   toTarikh,
 } from "@2ndpillar/core";
 import { isDefined } from "@eoussama/core";
+import { calendar } from "./habous.fixture";
 
 
 
-/**
- * @description
- * When the tests take place: Wednesday, 2026-12-23 (13 Rajab 1448) at 10:30 in Morocco.
- */
-export const NOW = at(10, 30);
+export { NOW } from "./habous.fixture";
 
 /**
  * @description
  * The prayer times of every day, wherever it is.
  */
 const TIMES = { fajr: "05:50", sunrise: "07:20", dhuhr: "12:30", asr: "15:10", maghrib: "17:30", isha: "18:50" };
-
-const ANCHORS: THijriAnchor[] = [
-  { year: 1448, month: 6, start: "2026-11-11", length: 30 },
-  { year: 1448, month: 7, start: "2026-12-11", length: null },
-];
-
-const calendar = new HijriCalendar(ANCHORS);
 
 /**
  * @description
