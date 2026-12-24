@@ -119,7 +119,7 @@ it.describe("subscribe", () => {
     await open(page);
     await page.locator("#feed-copy").click();
 
-    await expect(page.getByText("Copy this link:")).toBeVisible();
+    await expect(page.getByText("Copy this:")).toBeVisible();
     await expect(page.locator("#feed-copy + [role=status] code")).toHaveText(/\/api\/v1\/ical\/timings\.ics\?city=14/);
   });
 });

@@ -1,5 +1,5 @@
 import type { TToday } from "./deadlines";
-import { getDeadlines, keep, RETRY_DELAY } from "./deadlines";
+import { getDeadlines, getMinutesSince, getNextId, keep, RETRY_DELAY } from "./deadlines";
 
 
 
@@ -66,6 +66,22 @@ describe("deadlines", () => {
     expect(keep(last, 14, last.deadlines.day)).toBeUndefined();
     expect(keep(last, 1, now)).toBeUndefined();
     expect(keep(undefined, 14, now)).toBeUndefined();
+  });
+
+  it("should tell how long ago a time was, whatever the clock of the device", () => {
+    const today: TToday = { city: 14, day, next, deadlines: getDeadlines(day, next, now - 3_600_000) };
+    const since = (time: string) => getMinutesSince(today, now - 3_600_000, time);
+
+    expect([since("17:14"), since("17:15"), since("05:50")]).toEqual([0, -1, 684]);
+    expect(getMinutesSince(today, now - 3_600_000 + 59_999, "17:14")).toEqual(0);
+  });
+
+  it("should only find the next prayer in the day it is on", () => {
+    const at = (timestamp: number) => getNextId({ day, next: { ...next, prayer: "fajr", date: { timestamp } } as TToday["next"] });
+
+    expect(at(midnight)).toEqual("fajr");
+    expect(at(midnight + 86_400)).toBeUndefined();
+    expect(getNextId({ day, next: null })).toBeUndefined();
   });
 
   it("should still know how far off the clock is once the next prayer went by", () => {

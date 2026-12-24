@@ -65,7 +65,7 @@ describe("app", () => {
     // Not something the list has.
     find("#theme option").setAttribute("value", "blue");
     await enter("#theme", "blue");
-    expect(preferences().theme).toEqual("auto");
+    expect(preferences().theme).toEqual("light");
   });
 
   it("should show how to use the API, for the city that is picked", async () => {

@@ -81,6 +81,34 @@ export function getCityTime(today: TToday, now: number): number {
 
 /**
  * @description
+ * Tells how long ago a time of the day was in the city.
+ *
+ * @param today The prayer times of the day.
+ * @param now The time of the device, in milliseconds.
+ * @param time The time (HH:MM).
+ * @returns The number of minutes, negative when it is still to come.
+ */
+export function getMinutesSince(today: TToday, now: number, time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+
+  return Math.floor(getCityTime(today, now) / 60_000) - hours * 60 - minutes;
+}
+
+/**
+ * @description
+ * Finds the next prayer among the ones of the day.
+ *
+ * @param today The prayer times of the day.
+ * @returns Its identifier, undefined when it is on the following day or not known.
+ */
+export function getNextId(today: Pick<TToday, "day" | "next">): TNextPrayer["prayer"] | undefined {
+  const { day, next } = today;
+
+  return next?.date.timestamp === day.date.timestamp ? next.prayer : undefined;
+}
+
+/**
+ * @description
  * Gets when what was loaded is outdated.
  *
  * @param day The prayer times of the day.

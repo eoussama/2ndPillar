@@ -96,6 +96,12 @@ describe("preferences", () => {
     });
   });
 
+  it("should not count on the website another one embeds", async () => {
+    visit("/?view=widget&city=58");
+
+    expect((await load({ ...defaults, city: 1, lang: "fr", theme: "dark" })).preferences()).toEqual({ ...defaults, city: 58 });
+  });
+
   it.each([
     "{",
     "null",

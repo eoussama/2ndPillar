@@ -33,6 +33,12 @@ type TOptions = {
 
   /**
    * @description
+   * The address of another website the test makes up, which can be opened as well.
+   */
+  other: string;
+
+  /**
+   * @description
    * Fails when something goes wrong on the page, or when it talks to anyone but the website.
    */
   watch: void;
@@ -40,8 +46,9 @@ type TOptions = {
 
 export const it = base.extend<TOptions>({
   isFailing: [false, { option: true }],
+  other: ["", { option: true }],
 
-  watch: [async ({ page, baseURL, isFailing }, use) => {
+  watch: [async ({ page, baseURL, isFailing, other }, use) => {
     const problems: string[] = [];
 
     page.on("pageerror", error => problems.push(error.message));
@@ -53,7 +60,7 @@ export const it = base.extend<TOptions>({
     page.on("request", (request) => {
       const { origin, protocol } = new URL(request.url());
 
-      if (protocol.startsWith("http") && origin !== baseURL) {
+      if (protocol.startsWith("http") && ![baseURL, other].includes(origin)) {
         problems.push(`Asked ${request.url()}`);
       }
     });

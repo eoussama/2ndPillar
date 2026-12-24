@@ -28,6 +28,8 @@ describe("link", () => {
     ["/?city=Rabat", {}],
     ["/?city=1234567", {}],
     ["/?lang=constructor", {}],
+    ["/?theme=dark", { theme: "dark" }],
+    ["/?theme=blue", {}],
   ])("should read %s", async (address, link) => {
     visit(address);
 
@@ -93,12 +95,26 @@ describe("link", () => {
     expect(toLink(unknown, Language.French)).toEqual(`${SITE}?city=9999&lang=fr`);
   });
 
+  it("should tell the theme apart from the page of a city", async () => {
+    visit("/fr/tanger/?theme=dark", { city: "14", lang: "fr" });
+
+    const { readLink, writeLink } = await load();
+
+    expect(readLink()).toEqual({ city: 14, lang: "fr", theme: "dark" });
+    writeLink({ city: 14, lang: Language.French });
+    expect(location.href).toEqual(`${SITE}fr/tanger/`);
+
+    writeLink({ city: 14, theme: "light" });
+    expect(location.href).toEqual(`${SITE}?city=14&theme=light`);
+  });
+
   it("should link to another view of the website, from its root", async () => {
     visit("/fr/tanger/", { city: "14", lang: "fr" });
 
     const { toView } = await load();
 
     expect(toView("screen", { city: 58, lang: "ary" })).toEqual(`${SITE}?view=screen&city=58&lang=ary`);
+    expect(toView("widget", { city: 58, theme: "dark" })).toEqual(`${SITE}?view=widget&city=58&theme=dark`);
   });
 
   it("should link to the first page while the others are not built", async () => {

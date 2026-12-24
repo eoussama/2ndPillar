@@ -31,9 +31,28 @@ describe("main", () => {
     expect(read("header")).toEqual([]);
   });
 
-  it.each([[true, 1], [false, 0]])("should only open without a connection once it is built (%s)", async (isBuilt, times) => {
+  it("should be what another website embeds", async () => {
+    visit("/?view=widget&city=1");
+    new FakeApi().install();
+    document.body.innerHTML = "<div id=\"app\"></div>";
+
+    await import("./main");
+    await settle();
+
+    expect(document.documentElement.dataset.view).toEqual("widget");
+    expect(read(".widget h1")).toEqual(["Prayer times in Rabat · The Second Pillar"]);
+    expect(read("header")).toEqual([]);
+  });
+
+  it.each([
+    ["once it is built", true, "/", 1],
+    ["on the screen of a mosque", true, "/?view=screen", 1],
+    ["not while it is written", false, "/", 0],
+    ["not on another website", true, "/?view=widget", 0],
+  ])("should open without a connection: %s", async (_name, isBuilt, address, times) => {
     const register = vi.fn().mockResolvedValue(undefined);
 
+    visit(address);
     vi.stubEnv("PROD", isBuilt);
     vi.stubGlobal("navigator", { languages: [], serviceWorker: { register } });
     new FakeApi().install();

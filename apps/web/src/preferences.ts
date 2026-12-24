@@ -1,26 +1,23 @@
 import type { TChoice, TFeedOptions } from "./feeds";
 import type { TPageLanguage } from "./i18n";
 import type { TLink } from "./link";
+import type { TTheme } from "./theme";
 import { HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
 import { PRAYERS } from "@2ndpillar/core";
 import { createSignal } from "solid-js";
 import { isLanguage, pickLanguage } from "./i18n";
 import { readLink, writeLink } from "./link";
+import { isTheme } from "./theme";
+import { getView } from "./view";
 
 
-
-/**
- * @description
- * The themes to choose from, the first one following the browser.
- */
-export const THEMES = ["auto", "light", "dark"] as const;
 
 /**
  * @description
  * What the visitor chose, which only their browser remembers: the options
  * of their calendar, along with the language and the theme of the page.
  */
-export type TPreferences = Omit<TFeedOptions, "lang"> & { lang: TPageLanguage; theme: typeof THEMES[number] };
+export type TPreferences = Omit<TFeedOptions, "lang"> & { lang: TPageLanguage; theme: TTheme };
 
 const KEY = "2ndpillar:preferences";
 
@@ -49,7 +46,8 @@ function read(): TPreferences {
   let stored: Partial<Record<keyof TPreferences, unknown>> = {};
 
   try {
-    stored = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
+    // A widget is the same for everyone, whatever they chose on the website.
+    stored = getView() === "widget" ? stored : JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {};
   }
   catch {
     // The storage is blocked or was tampered with.
@@ -61,7 +59,7 @@ function read(): TPreferences {
     alarm: Number.isInteger(stored.alarm) ? stored.alarm as number : null,
     prayers: readPrayers(stored.prayers),
     sunrise: stored.sunrise === true,
-    theme: THEMES.find(theme => theme === stored.theme) ?? "auto",
+    theme: isTheme(stored.theme) ? stored.theme : "auto",
   };
 }
 

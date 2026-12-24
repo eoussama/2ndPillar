@@ -107,10 +107,11 @@ export function LanguageSelect<T extends string>(props: { id: string; names: Rea
  * @param props Its properties.
  * @param props.id Its identifier.
  * @param props.link The link.
+ * @param props.label What it does, when what it copies is not a link.
  * @param props.share What the link is about, to send it to someone from the devices that can.
  * @returns The button, along with what became of it.
  */
-export function CopyButton(props: { id: string; link: string; share?: string }) {
+export function CopyButton(props: { id: string; link: string; label?: string; share?: string }) {
   const [last, setLast] = createSignal<{ link: string; failed: boolean }>();
   let timer: ReturnType<typeof setTimeout>;
 
@@ -143,7 +144,7 @@ export function CopyButton(props: { id: string; link: string; share?: string }) 
     <>
       <button id={props.id} type="button" class={["link", "copy", { copied: isCopied(), share: props.share !== undefined }]} onClick={() => void copy(props.link, props.share)}>
         <i class="icon" aria-hidden="true" />
-        <span>{props.share === undefined ? t("copyLink") : t("share")}</span>
+        <span>{props.share === undefined ? props.label ?? t("copyLink") : t("share")}</span>
         <span>{t("copied")}</span>
       </button>
       <span class={status()?.failed ? "status" : "unseen"} role="status">

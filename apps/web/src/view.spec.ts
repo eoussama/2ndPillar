@@ -8,6 +8,7 @@ describe("view", () => {
     ["/", undefined],
     ["/?view=screen&city=14", "screen"],
     ["/?city=14&view=screen#month", "screen"],
+    ["/?view=widget&theme=dark", "widget"],
     ["/?view=", undefined],
     ["/?view=Screen", undefined],
     ["/?view=constructor", undefined],

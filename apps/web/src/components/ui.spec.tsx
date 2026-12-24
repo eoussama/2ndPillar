@@ -138,7 +138,7 @@ describe("ui", () => {
       await click("#copy");
       await settle(10_000);
 
-      expect([isCopied(), read("[role=status]")]).toEqual([false, ["Copy this link: https://example.com/1"]]);
+      expect([isCopied(), read("[role=status]")]).toEqual([false, ["Copy this: https://example.com/1"]]);
       expect(find("[role=status]").className).toEqual("status");
     });
 

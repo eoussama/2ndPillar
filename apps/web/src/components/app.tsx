@@ -5,12 +5,13 @@ import { API_URL, DOCS_URL, ROOT_URL } from "../config";
 import { PAGE_LANGUAGES, toApiLanguage } from "../i18n";
 import { getInstall, install } from "../install";
 import { change, reveal } from "../motion";
-import { linked, preferences, setPreferences, THEMES } from "../preferences";
+import { linked, preferences, setPreferences } from "../preferences";
 import { createAhead } from "../state/ahead";
 import { createPage } from "../state/page";
 import { createRamadan } from "../state/ramadan";
 import { createToday } from "../state/today";
 import { lang, nameOf, t } from "../text";
+import { isTheme, THEME_NAMES, THEMES } from "../theme";
 import { getUrl } from "../url";
 import { Elsewhere } from "./elsewhere";
 import { Hero } from "./hero";
@@ -24,7 +25,6 @@ import { CopyButton, LanguageSelect, Section } from "./ui";
 
 
 const TIP_URL = "https://to.ouss.es/tip";
-const THEME_NAMES = { auto: "themeAuto", light: "themeLight", dark: "themeDark" } as const;
 
 /**
  * @description
@@ -82,7 +82,7 @@ export function App() {
             value={preferences().theme}
             aria-label={t("theme")}
             title={t("theme")}
-            onChange={({ currentTarget }) => restyle({ theme: THEMES.find(theme => theme === currentTarget.value) ?? "auto" }, currentTarget)}
+            onChange={({ currentTarget }) => isTheme(currentTarget.value) && restyle({ theme: currentTarget.value }, currentTarget)}
           >
             <For each={THEMES}>{theme => <option value={theme}>{t(THEME_NAMES[theme])}</option>}</For>
           </select>
@@ -96,7 +96,7 @@ export function App() {
         <Month today={today} />
         <Hijri today={today} />
         <Qibla />
-        <Elsewhere />
+        <Elsewhere today={today} />
         <Section id="api" title={t("developers")}>
           <p class="lead">{t("apiText")}</p>
           <div class="example">

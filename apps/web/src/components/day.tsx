@@ -1,4 +1,3 @@
-import type { TNullable } from "@eoussama/core";
 import type { TToday } from "../state/deadlines";
 import { getDayTimes } from "@2ndpillar/core";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
@@ -6,7 +5,7 @@ import { getDirection } from "../i18n";
 import { isStill } from "../motion";
 import { findSpot, getHeight, toHours } from "../sky";
 import { now } from "../state/clock";
-import { getCityTime } from "../state/deadlines";
+import { getCityTime, getNextId } from "../state/deadlines";
 import { lang, nameOf, t } from "../text";
 import { Star } from "./ui";
 
@@ -84,11 +83,7 @@ export function Day(props: { today: TToday }) {
   const wholePath = createMemo(() => path(0, 24));
   const wholeLight = createMemo(() => light(24));
 
-  const nextId = (): TNullable<string> => {
-    const { next, day } = props.today;
-
-    return next && next.date.timestamp === day.date.timestamp ? next.prayer : null;
-  };
+  const nextId = () => getNextId(props.today);
 
   // Writes the time where it covers nothing.
   createEffect(() => {

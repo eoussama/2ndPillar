@@ -3,10 +3,9 @@ import { getDayTimes } from "@2ndpillar/core";
 import { For, Show } from "solid-js";
 import { ROOT_URL } from "../config";
 import { preferences } from "../preferences";
-import { toHours } from "../sky";
 import { createStock } from "../state/ahead";
 import { now } from "../state/clock";
-import { getCityTime } from "../state/deadlines";
+import { getCityTime, getMinutesSince, getNextId } from "../state/deadlines";
 import { createPage } from "../state/page";
 import { createFullScreen, createPresence, keepAwake } from "../state/screen";
 import { createToday } from "../state/today";
@@ -30,21 +29,11 @@ const CALL = 10;
  * @returns What is on the screen.
  */
 function Board(props: { today: TToday }) {
-  const time = () => getCityTime(props.today, now());
-  const clock = () => new Date(time()).toISOString().slice(11, 19);
+  const clock = () => new Date(getCityTime(props.today, now())).toISOString().slice(11, 19);
   const times = () => getDayTimes(props.today.day);
 
-  // How many minutes ago the time of a prayer was, negative when it is still to come.
-  const since = (at: string) => Math.floor(time() / 60_000) - Math.round(toHours(at) * 60);
-
+  const since = (at: string) => getMinutesSince(props.today, now(), at);
   const called = () => times().find(({ id, time }) => id !== "sunrise" && since(time) >= 0 && since(time) < CALL);
-
-  // The first one of the following day is not on the screen yet.
-  const next = () => {
-    const { next, day } = props.today;
-
-    return next && { ...next, isTomorrow: next.date.timestamp !== day.date.timestamp };
-  };
 
   return (
     <>
@@ -65,13 +54,13 @@ function Board(props: { today: TToday }) {
           <Show
             when={called()}
             fallback={(
-              <Show when={next()}>
+              <Show when={props.today.next}>
                 {next => (
                   <>
                     <strong>{nameOf(next().name)}</strong>
                     {" "}
                     <span>{t("timeLeft", { time: duration((props.today.deadlines.prayer! - now()) / 1_000) })}</span>
-                    <Show when={next().isTomorrow}>
+                    <Show when={getNextId(props.today) === undefined}>
                       {" "}
                       <small>{`${t("tomorrow")} ${next().time}`}</small>
                     </Show>
@@ -88,7 +77,7 @@ function Board(props: { today: TToday }) {
       <ol class="prayers">
         <For each={times()} keyed={entry => entry.id}>
           {entry => (
-            <li class={[entry().id, { next: !called() && !next()?.isTomorrow && entry().id === next()?.prayer, called: entry().id === called()?.id, passed: since(entry().time) >= CALL }]}>
+            <li class={[entry().id, { next: !called() && entry().id === getNextId(props.today), called: entry().id === called()?.id, passed: since(entry().time) >= CALL }]}>
               <span>
                 <Star />
                 {nameOf(entry().name)}

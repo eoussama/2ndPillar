@@ -1,10 +1,12 @@
 import type { TCity } from "@2ndpillar/core";
 import type { TPageLanguage } from "./i18n";
+import type { TTheme } from "./theme";
 import type { TView } from "./view";
 import { resolveCityId } from "@2ndpillar/adhan";
 import { ROOT_URL } from "./config";
 import { isLanguage, toApiLanguage } from "./i18n";
 import { getCityPath } from "./slug";
+import { isTheme } from "./theme";
 
 
 
@@ -12,7 +14,7 @@ import { getCityPath } from "./slug";
  * @description
  * What a link to the website may ask for, for as long as the visitor does not choose something else.
  */
-export type TLink = { city?: number; lang?: TPageLanguage };
+export type TLink = { city?: number; lang?: TPageLanguage; theme?: TTheme };
 
 /**
  * @description
@@ -33,11 +35,12 @@ export function readLink(): TLink {
   const params = new URLSearchParams(location.search);
   const { lang: pageLang, dataset } = document.documentElement;
   const [city, lang] = isCityPage() ? [dataset.city, pageLang] : [];
-  const [id, language] = [params.get("city") ?? city, params.get("lang") ?? lang];
+  const [id, language, theme] = [params.get("city") ?? city, params.get("lang") ?? lang, params.get("theme")];
 
   return {
     ...id && /^[1-9]\d{0,5}$/.test(id) ? { city: resolveCityId(Number(id)) } : {},
     ...isLanguage(language) ? { lang: language } : {},
+    ...isTheme(theme) ? { theme } : {},
   };
 }
 
@@ -48,16 +51,12 @@ export function readLink(): TLink {
  * @param link What is left of it.
  */
 export function writeLink(link: TLink): void {
+  // The page of a city says which one it is and in which language, as long as neither changes.
   const isPage = isCityPage();
+  const isSaid = isPage && link.city !== undefined && link.lang !== undefined;
+  const url = new URL(isPage && !isSaid ? `${ROOT_URL}${location.search}${location.hash}` : location.href);
 
-  // The page of a city says all of it.
-  if (isPage && link.city !== undefined && link.lang !== undefined) {
-    return;
-  }
-
-  const url = new URL(isPage ? `${ROOT_URL}${location.search}${location.hash}` : location.href);
-
-  for (const name of ["city", "lang"] as const) {
+  for (const name of isSaid ? ["theme"] as const : ["city", "lang", "theme"] as const) {
     if (link[name] === undefined) {
       url.searchParams.delete(name);
     }
@@ -104,13 +103,13 @@ export function toLink({ id, names }: Pick<TCity, "id" | "names">, lang: TPageLa
  * Gets the address that shows the website as something else than a page, to whoever opens it.
  *
  * @param view What to show it as.
- * @param options What to show.
+ * @param link What to show.
  * @returns The address.
  */
-export function toView(view: TView, options: Required<TLink>): string {
+export function toView(view: TView, link: TLink): string {
   const url = new URL(ROOT_URL);
 
-  for (const [name, value] of Object.entries({ view, ...options })) {
+  for (const [name, value] of Object.entries({ view, ...link })) {
     url.searchParams.set(name, String(value));
   }
 

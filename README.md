@@ -86,6 +86,16 @@ https://2ndpillar.ouss.es/?view=screen&city=14&lang=ar
 
 It keeps the screen on and stays up to date by itself, even if the connection drops for a while. Leave it alone for a few seconds, and only the times are left.
 
+## On Your Own Website
+
+"Copy the code", at the end of the website, gives you a block with the prayers of the day and the next one, for the city and in the language you are looking at:
+
+```html
+<iframe src="https://2ndpillar.ouss.es/?view=widget&amp;city=14&amp;lang=fr&amp;theme=auto" title="Horaires de prière à Tanger" width="320" height="430" style="border: 0; border-radius: 16px; max-width: 100%" loading="lazy"></iframe>
+```
+
+`theme` is `light`, `dark`, or `auto` to follow the device of the visitor. The block goes from a list to a single row once it is wider than 640 pixels: `width="100%" height="190"` fits at the top of a page. It doesn't keep anything on the devices of your visitors.
+
 ## Prayer Times in Your Calendar
 
 The website builds the link for you. To do it by hand, start from this one:
