@@ -137,8 +137,8 @@ export class TimingsService {
 
   /**
    * @description
-   * Gets the prayer times of a city from a date to another. The days that are not published are
-   * left out, as long as some of them are.
+   * Gets the prayer times of a city from a date to another. The days that are not published, or
+   * that cannot be loaded, are left out as long as there are others.
    *
    * @param id The identifier of the city.
    * @param from The first Gregorian date (YYYY-MM-DD), defaults to the current date in Morocco.
@@ -160,16 +160,16 @@ export class TimingsService {
     const targets = Array.from({ length: count }, (_, index) => addMonths(start, index));
 
     const [months, calendar] = await Promise.all([
-      Promise.all(targets.map(async ({ year, month }) => this.habousService.getMonth(year, month))),
+      Promise.all(targets.map(async ({ year, month }) => tryCatch(this.habousService.getMonth(year, month)))),
       this.dateService.getCalendar(),
     ]);
 
-    const tables = months.filter(isDefined).map(month => this.toTable(month, calendar, id));
+    const tables = months.map(([, month]) => month).filter(isDefined).map(month => this.toTable(month, calendar, id));
     const days = tables.flatMap(({ days, timezone }) => days.map(day => ({ ...day, timezone })));
     const found = days.filter(({ date }) => date.timestamp >= first * SECONDS_PER_DAY && date.timestamp <= last * SECONDS_PER_DAY);
 
     if (found.length === 0) {
-      throw new NotFoundException(`Prayer times from ${formatDate(start)} to ${formatDate(end)} are not published`);
+      throw months.find(([error]) => error)?.[0] ?? new NotFoundException(`Prayer times from ${formatDate(start)} to ${formatDate(end)} are not published`);
     }
 
     return { city: tables[0].city, from: formatDate(start), to: formatDate(end), days: found };

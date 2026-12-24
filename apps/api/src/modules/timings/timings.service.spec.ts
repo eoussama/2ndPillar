@@ -207,6 +207,16 @@ describe("timingsService", () => {
       expect(datesOf(await service.getRange())).toEqual(["2026-12-23", "2026-12-24"]);
     });
 
+    it("should do without a month that cannot be loaded, unless there is no other", async () => {
+      getMonth.mockImplementation(async (year: number, month: number) => month === 12 ? buildMonth(year, month, 31) : Promise.reject(new BadGatewayException()));
+      expect(datesOf(await service.getRange(14, "2026-12-30"))).toEqual(["2026-12-30", "2026-12-31"]);
+      await expect(service.getRange(14, "2027-01-01")).rejects.toThrow(BadGatewayException);
+
+      // The first one is not published, and nobody knows about the other.
+      getMonth.mockImplementation(async (_year: number, month: number) => month === 12 ? null : Promise.reject(new BadGatewayException()));
+      await expect(service.getRange(14, "2026-12-30")).rejects.toThrow(BadGatewayException);
+    });
+
     it("should report that none of the days is published", async () => {
       await expect(service.getRange(14, "2027-02-01")).rejects.toThrow(new NotFoundException("Prayer times from 2027-02-01 to 2027-02-07 are not published"));
 
