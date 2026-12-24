@@ -414,6 +414,28 @@ describe("habousService", () => {
       expect(get).not.toHaveBeenCalled();
     });
 
+    it("should ask the website for a month it cannot read", async () => {
+      history.saveMonth(2026, 12, "damaged");
+      get.mockImplementation(ok(buildMonthSource()));
+
+      expect(await service.getMonth(2026, 12)).toEqual(buildMonth());
+      expect(Logger.prototype.warn).toHaveBeenCalledWith("Could not read 2026-12 from the history: No month found");
+      forget();
+
+      // It was replaced by the one of the website.
+      get.mockImplementation(down);
+      expect(await service.getMonth(2026, 12)).toEqual(buildMonth());
+    });
+
+    it("should do without a month it cannot read", async () => {
+      history.saveMonth(2020, 5, "damaged");
+      history.saveMonth(2026, 12, "damaged");
+      get.mockImplementation(down);
+
+      expect(await service.getMonth(2020, 5)).toBeNull();
+      await expect(service.getMonth(2026, 12)).rejects.toThrow(BadGatewayException);
+    });
+
     it("should list the months", async () => {
       get.mockImplementation(ok(buildMonthSource()));
       history.saveMonth(2020, 5, buildMonthSource(2020, 5));

@@ -4,7 +4,7 @@ import type { TNullable } from "@eoussama/core";
 import { setTimeout as wait } from "node:timers/promises";
 import { CITIES, getHorairesPath, HABOUS_HIJRI_PATH, HABOUS_REACH, parseHijri, parseHoraires } from "@2ndpillar/adhan";
 import { addMonths, fromEpochDay, getToday, HijriCalendar, MS_PER_DAY, toMonthIndex } from "@2ndpillar/core";
-import { retry, toError, tryCatch } from "@eoussama/core";
+import { retry, toError, tryCatch, tryCatchSync } from "@eoussama/core";
 import { BadGatewayException, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
 import { settings } from "../../core";
 import { CacheService } from "../cache";
@@ -365,7 +365,18 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
       recall: () => {
         const source = this.historyService.getMonth(year, month);
 
-        return source === null ? null : parseHoraires(source);
+        if (source === null) {
+          return null;
+        }
+
+        const [error, data] = tryCatchSync(() => parseHoraires(source));
+
+        // The website may still have it, which is worth more than failing here.
+        if (error) {
+          this.logger.warn(`Could not read ${year}-${month} from the history: ${error.message}`);
+        }
+
+        return data;
       },
     };
   }
