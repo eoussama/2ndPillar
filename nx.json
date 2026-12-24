@@ -20,7 +20,7 @@
     "mutation": {
       "command": "stryker run {projectRoot}/stryker.config.mjs",
       "cache": true,
-      "inputs": ["default", "^production", "{workspaceRoot}/stryker.{preset,runner}.mjs", "{workspaceRoot}/jest.preset.js", { "externalDependencies": ["@stryker-mutator/core"] }],
+      "inputs": ["default", "^production", "{workspaceRoot}/stryker.{preset,runner}.mjs", "{workspaceRoot}/jest.preset.js"],
       "outputs": ["{workspaceRoot}/coverage/mutation/{projectRoot}"]
     }
   },
