@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { toMonthIndex } from "@2ndpillar/core";
-import { toError } from "@eoussama/core";
+import { toError, tryCatchSync } from "@eoussama/core";
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { settings } from "../../core/config/settings.config";
 
@@ -222,18 +222,19 @@ export class HistoryService implements OnModuleInit, OnModuleDestroy {
   /**
    * @description
    * Adds what another history has and this one does not, along with the months that were saved
-   * there later: they may have been corrected in the meantime.
+   * there later: they may have been corrected in the meantime. The ones that are damaged are left out.
    *
    * @param path The path of the other history.
    */
   merge(path: string): void {
     // Told along with the month starts, which are written again and again unlike the rest of it.
     this.write("starts", (database) => {
+      database.function("is_readable", source => Number(tryCatchSync(() => gunzipSync(source as Uint8Array))[0] === null));
       database.prepare("attach database ? as other").run(path);
 
       try {
         database.exec(`
-          insert into months (year, month, source, saved_at) select year, month, source, saved_at from other.months where true
+          insert into months (year, month, source, saved_at) select year, month, source, saved_at from other.months where is_readable(source)
           on conflict do update set source = excluded.source, saved_at = excluded.saved_at where excluded.saved_at > months.saved_at;
 
           insert or ignore into hijri_months (year, month, start, length) select year, month, start, length from other.hijri_months;

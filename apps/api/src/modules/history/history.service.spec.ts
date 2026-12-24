@@ -192,6 +192,27 @@ describe("historyService", () => {
       expect(service.getMonth(2026, 10)).toEqual("theirs");
     });
 
+    it("should leave out the months that are damaged", () => {
+      const other = create(join(folder, "other.db"));
+      const service = create();
+
+      service.saveMonth(2026, 11, "ours");
+      other.saveMonth(2026, 11, "theirs");
+      other.saveMonth(2026, 12, "theirs");
+      other.saveMonth(2027, 1, "theirs");
+      other.onModuleDestroy();
+
+      const database = new DatabaseSync(join(folder, "other.db"));
+
+      database.exec("update months set source = substr(source, 1, 12), saved_at = saved_at + 1000 where year = 2026");
+      database.close();
+      service.merge(join(folder, "other.db"));
+
+      expect(service.isUp()).toBe(true);
+      expect(service.getMonths()).toEqual([{ year: 2026, month: 11 }, { year: 2027, month: 1 }]);
+      expect(service.getMonth(2026, 11)).toEqual("ours");
+    });
+
     it("should be able to do it again", () => {
       const service = create();
 
