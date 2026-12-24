@@ -49,11 +49,18 @@ const LANGUAGES = Object.keys(TEXTS) as TPageLang[];
 
 /**
  * @description
+ * The image that goes with a link to the website, in the language of the page it is about.
+ */
+export const CARD = { width: 1200, height: 630, getPath: (lang: TPageLang) => `cards/${lang}.jpg` };
+
+/**
+ * @description
  * What a page is about, for search engines and for whoever is sent a link to it.
  */
 type TAbout = {
   title: string;
   description: string;
+  lang: TPageLang;
 
   /**
    * @description
@@ -75,6 +82,7 @@ type TAbout = {
 const HOME: TAbout = {
   title: STRINGS.en.pageTitle,
   description: "Official prayer times of every city of Morocco, calendars to subscribe to on iPhone and Android, the Hijri calendar and the Qibla. Free, with no ads and no tracking.",
+  lang: "en",
   path: "",
 };
 
@@ -89,7 +97,7 @@ const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "
  * @returns The tags.
  */
 export function describePage(about: TAbout, site: string): string {
-  const { title, description, path, versions = {} } = about;
+  const { title, description, lang, path, versions = {} } = about;
   const url = `${site}${path}`;
 
   return [
@@ -102,6 +110,14 @@ export function describePage(about: TAbout, site: string): string {
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:title" content="${escape(title)}" />`,
     `<meta property="og:description" content="${escape(description)}" />`,
+    `<meta property="og:site_name" content="${escape(STRINGS[lang].name)}" />`,
+
+    // Whoever shows it is not on the website, and may not wait for it to know its size.
+    `<meta property="og:image" content="${site}${CARD.getPath(lang)}" />`,
+    `<meta property="og:image:width" content="${CARD.width}" />`,
+    `<meta property="og:image:height" content="${CARD.height}" />`,
+    `<meta property="og:image:alt" content="${escape(STRINGS[lang].pageTitle)}" />`,
+    "<meta name=\"twitter:card\" content=\"summary_large_image\" />",
   ].join("\n    ");
 }
 
@@ -118,7 +134,8 @@ export function describePage(about: TAbout, site: string): string {
 export function writePages(home: string, site: string, logo: string): Map<string, string> {
   const pages = new Map<string, string>();
 
-  const add = (about: TAbout, lang: TPageLang, city: string | undefined, content: string) => {
+  const add = (about: TAbout, city: string | undefined, content: string) => {
+    const { lang } = about;
     const root = "../".repeat(about.path.split("/").length - 1);
     const attributes = [`lang="${lang}"`, `dir="${lang === "ar" ? "rtl" : "ltr"}"`, `data-root="${root}"`, ...city ? [`data-city="${city}"`] : []];
 
@@ -140,7 +157,7 @@ export function writePages(home: string, site: string, logo: string): Map<string
       const description = texts.city.replace("{city}", city[lang]);
       const versions = versionsOf(lang => getCityPath(lang, city)!);
 
-      add({ title: `${title} · ${name}`, description, path: versions[lang], versions }, lang, id, `      <noscript>
+      add({ title: `${title} · ${name}`, description, lang, path: versions[lang], versions }, id, `      <noscript>
         <h1>${escape(title)}</h1>
         <p>${escape(texts.script)}</p>
       </noscript>`);
@@ -149,7 +166,7 @@ export function writePages(home: string, site: string, logo: string): Map<string
     const collator = new Intl.Collator(lang);
     const cities = Object.values(CITIES).sort((a, b) => collator.compare(a[lang], b[lang]));
 
-    add({ title: `${texts.cities} · ${name}`, description: texts.list, path: `${lang}/`, versions: versionsOf(lang => `${lang}/`) }, lang, undefined, `      <header>
+    add({ title: `${texts.cities} · ${name}`, description: texts.list, lang, path: `${lang}/`, versions: versionsOf(lang => `${lang}/`) }, undefined, `      <header>
         <a class="brand" href="./">
           <img src="./${logo}" width="44" height="44" alt="" />
           <span>${escape(name)}</span>

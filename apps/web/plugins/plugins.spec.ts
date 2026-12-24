@@ -65,6 +65,17 @@ describe("the build", () => {
     expect(page.title).toEqual("Prayer times in Morocco · The Second Pillar");
     expect(list(page, "link[rel=canonical]", "href")).toEqual([`${SITE}/`]);
     expect(list(page, "link[rel=alternate]", "href")).toEqual([]);
+    expect(list(page, "[property='og:image']", "content")).toEqual([`${SITE}/cards/en.jpg`]);
+  });
+
+  it("should go with an image in the language of the page", () => {
+    const page = open("ar/tangier/");
+    const read = (property: string) => list(page, `[property='${property}']`, "content")[0];
+
+    expect(read("og:image")).toEqual(`${SITE}/cards/ar.jpg`);
+    expect(read("og:image:alt")).toEqual("مواقيت الصلاة بالمغرب · الركن الثاني");
+    expect(read("og:site_name")).toEqual("الركن الثاني");
+    expect(list(open("fr/"), "[property='og:image']", "content")).toEqual([`${SITE}/cards/fr.jpg`]);
   });
 
   it("should write a page for each city", () => {

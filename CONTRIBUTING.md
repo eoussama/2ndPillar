@@ -81,13 +81,21 @@ The API comes with the months in [`apps/api/src/assets/history.db`](apps/api/src
 
 The [Release workflow](.github/workflows/release.yml) then runs the CI again, writes the changelog into a GitHub release, publishes the website along with the documentation to [2ndpillar.ouss.es](https://2ndpillar.ouss.es), and pushes the container image to `ghcr.io/eoussama/2ndpillar`. A tag such as `v1.0.0-rc.1` replaces neither the website nor the `latest` image.
 
-It needs GitHub Pages to be published from GitHub Actions and the `github-pages` environment to accept tags. The website it publishes calls the API on `https://2ndpillar-api.ouss.es`, which has to be up. To use another address, set the `API_URL` variable of the repository, under "Secrets and variables" then "Actions" in its settings. `SITE_URL` does the same for the address of the website, which its sitemap and the pages of the cities give to search engines.
+It needs GitHub Pages to be published from GitHub Actions and the `github-pages` environment to accept tags. The website it publishes calls the API on `https://2ndpillar-api.ouss.es`, which has to be up. To use another address, set the `API_URL` variable of the repository, under "Secrets and variables" then "Actions" in its settings. `SITE_URL` does the same for the address of the website, which its sitemap and its pages give to search engines and to whatever shows a preview of its links.
 
 GitHub only lets the default branch deploy to `github-pages` at first: add a rule for the tags that match `v*` under "Deployment branches and tags", in the settings of the environment.
 
 The domain is set under "Custom domain" in the Pages settings, not in a `CNAME` file, which GitHub ignores when a workflow publishes the website. Keep "Enforce HTTPS" on: browsers only share a position and copy links on a secure page.
 
 Turn on "Private vulnerability reporting" in the security settings of the repository too, which [SECURITY.md](SECURITY.md) relies on.
+
+### Drawing the Images
+
+The [images](apps/web/public) of the website come from the [logo](assets/logo.svg) and its texts: its icons, and the cards WhatsApp and the like show along with a link to it. Draw them again once either changes, and commit them:
+
+```bash
+pnpm images
+```
 
 ### Upgrading Scalar
 

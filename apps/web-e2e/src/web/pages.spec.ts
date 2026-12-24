@@ -20,6 +20,25 @@ it.describe("the pages of the cities", () => {
     await expect(page).toHaveURL(/:\d+\/\?lang=fr$/);
   });
 
+  it("should go with an image wherever their link is shared", async ({ page }) => {
+    for (const path of ["/", "/ar/tangier/", "/en/tangier/", "/es/tanger/", "/fr/tanger/"]) {
+      await page.goto(path);
+
+      const read = async (property: string) => page.locator(`meta[property="${property}"]`).getAttribute("content");
+      const address = new URL((await read("og:image"))!).pathname;
+
+      // Some applications leave out what is over 300 kB.
+      expect((await (await page.request.get(address)).body()).length).toBeLessThan(300_000);
+      expect(await page.evaluate(async (address) => {
+        const image = Object.assign(new Image(), { src: address });
+
+        await image.decode();
+
+        return [image.naturalWidth, image.naturalHeight].map(String);
+      }, address)).toEqual([await read("og:image:width"), await read("og:image:height")]);
+    }
+  });
+
   it("should be reached from the list of the cities, in each language", async ({ page }) => {
     await page.goto("/");
     await load(page);

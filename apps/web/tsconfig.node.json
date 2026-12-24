@@ -6,5 +6,5 @@
     "noEmit": true,
     "outDir": "../../dist/out-tsc"
   },
-  "include": ["vite.config.mts", "vitest.config.mts", "plugins/*.mts"]
+  "include": ["vite.config.mts", "vitest.config.mts", "images.mts", "plugins/*.mts"]
 }
