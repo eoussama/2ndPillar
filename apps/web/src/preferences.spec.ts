@@ -4,7 +4,7 @@ import { visit } from "./testing";
 
 describe("preferences", () => {
   const KEY = "2ndpillar:preferences";
-  const defaults = { lang: "en", city: 14, alarm: null, sunrise: false, theme: "auto" };
+  const defaults = { lang: "en", city: 14, alarm: null, prayers: {}, sunrise: false, theme: "auto" };
 
   const load = async (stored?: unknown) => {
     vi.resetModules();
@@ -38,7 +38,7 @@ describe("preferences", () => {
   });
 
   it("should remember what was chosen", async () => {
-    const chosen = { lang: "ary", city: 1, alarm: 0, sunrise: true, theme: "dark" };
+    const chosen = { lang: "ary", city: 1, alarm: 0, prayers: { fajr: 30, asr: null, isha: false }, sunrise: true, theme: "dark" };
 
     expect((await load(chosen)).preferences()).toEqual(chosen);
   });
@@ -100,8 +100,10 @@ describe("preferences", () => {
     "{",
     "null",
     "[]",
-    { lang: "de", city: "1", alarm: "5", sunrise: "yes", theme: "blue" },
-    { lang: 1, city: 1.5, alarm: 0.5, sunrise: 1, theme: null },
+    { lang: "de", city: "1", alarm: "5", prayers: { fajr: "5", asr: true, witr: 10 }, sunrise: "yes", theme: "blue" },
+    { prayers: { fajr: false, dhuhr: false, asr: false, maghrib: false, isha: false } },
+    { prayers: null },
+    { lang: 1, city: 1.5, alarm: 0.5, prayers: "fajr", sunrise: 1, theme: null },
   ])("should not trip over %j", async (stored) => {
     expect((await load(stored)).preferences()).toEqual(defaults);
   });

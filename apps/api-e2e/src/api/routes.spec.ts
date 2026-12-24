@@ -198,6 +198,12 @@ describe("calendar feeds", () => {
     expect(events[0].TRIGGER).toEqual("-PT10M");
   });
 
+  it("should publish some of the prayers", async () => {
+    const events = readEvents(await (await request("/api/v1/ical/timings.ics?lang=en&prayers=fajr:30,maghrib")).text());
+
+    expect(events.slice(0, 4).map(({ SUMMARY, TRIGGER }) => `${SUMMARY} ${TRIGGER}`)).toEqual(["Fajr -PT30M", "Maghrib undefined", "Fajr -PT30M", "Maghrib undefined"]);
+  });
+
   it("should publish the notable dates", async () => {
     const response = await request("/api/v1/ical/events.ics?lang=fr");
     const events = readEvents(await response.text());
@@ -209,6 +215,7 @@ describe("calendar feeds", () => {
 
   it("should refuse what it cannot publish", async () => {
     expect(await getError("/ical/timings.ics?alarm=61")).toMatchObject({ status: 400 });
+    expect(await getError("/ical/timings.ics?prayers=witr")).toMatchObject({ status: 400 });
     expect(await getError("/ical/timings.ics?city=99999")).toMatchObject({ status: 404 });
     expect(await getError("/ical/events.ics?lang=tlh")).toMatchObject({ status: 400 });
   });

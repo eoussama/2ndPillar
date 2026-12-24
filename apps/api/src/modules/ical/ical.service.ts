@@ -9,6 +9,7 @@ import {
   getEvents,
   HijriCalendar,
   Language,
+  PRAYERS,
   SECONDS_PER_DAY,
   toTimestamp,
 } from "@2ndpillar/core";
@@ -96,12 +97,13 @@ export class IcalService {
     const tables = await this.getTables(options.city);
     const { city } = tables[0];
     const calendar = this.createCalendar(`${NAMES.timings[options.lang]} · ${city.names[options.lang]}`, options.lang);
+    const reminders = this.getReminders(options);
 
     for (const table of tables) {
       const offset = this.timingsService.getOffset(table.timezone);
 
       for (const day of table.days) {
-        this.addDay(calendar, city, day, offset, options);
+        this.addDay(calendar, city, day, offset, options.lang, reminders);
       }
     }
 
@@ -153,6 +155,25 @@ export class IcalService {
 
   /**
    * @description
+   * Tells what a calendar includes, and when to remind of it.
+   *
+   * @param options The options of the calendar.
+   * @returns The number of minutes to be reminded of each prayer before it, undefined for not to be.
+   */
+  private getReminders(options: TimingsFeedQueryDto): Map<string, number | undefined> {
+    const { alarm, prayers = PRAYERS.join(","), sunrise } = options;
+
+    const reminders = new Map(prayers.split(",").map((prayer) => {
+      const [id, own] = prayer.split(":");
+
+      return [id, own === undefined ? alarm : Number(own)];
+    }));
+
+    return sunrise ? reminders.set("sunrise", undefined) : reminders;
+  }
+
+  /**
+   * @description
    * Creates a calendar.
    *
    * @param name The name of the calendar.
@@ -177,17 +198,14 @@ export class IcalService {
    * @param city The city.
    * @param day The prayer times of the day.
    * @param offset The offset of the times from UTC, in minutes.
-   * @param options The options of the calendar.
+   * @param lang The language of the calendar.
+   * @param reminders What to include, and when to remind of it.
    */
-  private addDay(calendar: ICalCalendar, city: TCity, day: TPrayerTimes, offset: number, options: TimingsFeedQueryDto): void {
+  private addDay(calendar: ICalCalendar, city: TCity, day: TPrayerTimes, offset: number, lang: Language, reminders: Map<string, number | undefined>): void {
     const { gregorian, hijri, timestamp } = day.date;
-    const { lang, alarm } = options;
 
-    for (const { id, name, time } of getDayTimes(day)) {
-      if (id === "sunrise" && !options.sunrise) {
-        continue;
-      }
-
+    for (const { id, name, time } of getDayTimes(day).filter(({ id }) => reminders.has(id))) {
+      const alarm = reminders.get(id);
       const start = toTimestamp(timestamp / SECONDS_PER_DAY, time, offset);
 
       calendar.createEvent({
@@ -200,7 +218,7 @@ export class IcalService {
         description: formatTarikh(hijri, lang),
         // Nobody is busy for having subscribed to a calendar.
         transparency: ICalEventTransparency.TRANSPARENT,
-        alarms: isDefined(alarm) && id !== "sunrise"
+        alarms: isDefined(alarm)
           ? [{ type: ICalAlarmType.display, triggerBefore: alarm * 60, description: name[lang] }]
           : [],
       });

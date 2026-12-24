@@ -110,6 +110,7 @@ it.describe("responsive", () => {
       for (const [style, content] of Object.entries(STYLES)) {
         it(`should fit every screen ${style}`, async ({ page }) => {
           await open(page);
+          await page.locator("#feed-prayers summary").click();
 
           // The policy of the page does not allow a style that is not its own, a sheet of the document is.
           await page.evaluate((css) => {

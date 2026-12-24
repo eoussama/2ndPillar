@@ -89,6 +89,7 @@ https://2ndpillar-api.ouss.es/api/v1/ical/timings.ics?city=14&lang=en&alarm=10
 | `city` | Identifier of the city, as listed by `/api/v1/timings/cities` | `14` (Tangier) |
 | `lang` | `ar`, `en`, `es` or `fr` | `ar` |
 | `alarm` | Minutes before a prayer to be reminded of it, from `0` to `60` | No reminders |
+| `prayers` | Prayers to include, among `fajr`, `dhuhr`, `asr`, `maghrib` and `isha`. A number after one replaces `alarm` for it: `fajr:30,maghrib` | All of them |
 | `sunrise` | Whether to include the sunrise | `false` |
 
 `/api/v1/ical/events.ics?lang=en` is the calendar of Ramadan, the Eids and the other notable dates.

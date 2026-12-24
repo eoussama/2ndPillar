@@ -57,6 +57,36 @@ it.describe("subscribe", () => {
     await check();
   });
 
+  it("should lead to a calendar with the prayers that were picked", async ({ page }) => {
+    await open(page);
+
+    const pick = (name: string) => page.getByRole("combobox", { name, exact: true });
+
+    await expect(pick("Fajr")).toBeHidden();
+    await page.getByText("Choose the prayers").click();
+
+    await pick("Fajr").selectOption({ label: "30 minutes before" });
+
+    for (const name of ["Dhuhr", "Asr", "Isha"]) {
+      await pick(name).selectOption({ label: "Not in the calendar" });
+    }
+
+    const apple = page.getByRole("link", { name: "Add to iPhone, iPad or Mac" });
+
+    await expect(apple).toHaveAttribute("href", /prayers=fajr%3A30%2Cmaghrib$/);
+
+    const calendar = await subscribe(page, await apple.getAttribute("href") ?? "");
+    const names = new Set(calendar.match(/(?<=^SUMMARY:).+(?=\r$)/gm));
+
+    expect([...names]).toEqual(["Fajr", "Maghrib"]);
+    expect(calendar.split("TRIGGER:-PT30M").length).toEqual(calendar.split("SUMMARY:Fajr").length);
+
+    // They are still there the next time.
+    await reload(page);
+    await expect(pick("Fajr")).toHaveValue("30");
+    await expect(pick("Isha")).toHaveValue("false");
+  });
+
   it("should lead to the notable dates", async ({ page }) => {
     await open(page);
     expect(await subscribe(page, await page.locator("#events-apple").getAttribute("href") ?? "")).toContain("Ramadan");

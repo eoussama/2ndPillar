@@ -32,7 +32,7 @@ describe("subscribe", () => {
     await enter("#feed-alarm", "0");
     expect(link("#feed-apple")).toContain("&alarm=0&");
 
-    await enter("#feed-alarm", "");
+    await enter("#feed-alarm", "null");
     await click("#feed-sunrise");
     expect(link("#feed-apple")).toMatch(/\?city=14&lang=en$/);
     expect(preferences()).toMatchObject({ alarm: null, sunrise: false });
@@ -41,12 +41,63 @@ describe("subscribe", () => {
   it("should start with what was picked earlier", async () => {
     const reminder = () => find<HTMLSelectElement>("#feed-alarm").value;
 
-    expect(reminder()).toEqual("");
+    expect(reminder()).toEqual("null");
     setPreferences({ alarm: 10, sunrise: true });
     await settle();
 
     expect(reminder()).toEqual("10");
     expect(find<HTMLInputElement>("#feed-sunrise").checked).toBe(true);
+  });
+
+  describe("each prayer", () => {
+    const params = () => {
+      const { searchParams } = new URL(link("#feed-apple") ?? "");
+
+      return [searchParams.get("alarm"), searchParams.get("prayers")];
+    };
+
+    it("should go by its own reminder, or be left out", async () => {
+      expect(find<HTMLDetailsElement>("#feed-prayers").open).toBe(false);
+      expect(read("#feed-prayers label > span")).toEqual(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]);
+
+      await enter("#feed-alarm", "10");
+      expect(find<HTMLSelectElement>("#feed-asr").value).toEqual("10");
+
+      await enter("#feed-fajr", "30");
+      await enter("#feed-asr", "false");
+      expect(params()).toEqual([null, "fajr:30,dhuhr:10,maghrib:10,isha:10"]);
+      expect(preferences()).toMatchObject({ alarm: 10, prayers: { fajr: 30, asr: false } });
+
+      // The same reminder for all of them, but the one that is left out.
+      await enter("#feed-alarm", "5");
+      expect(params()).toEqual(["5", "fajr,dhuhr,maghrib,isha"]);
+      expect(find<HTMLSelectElement>("#feed-fajr").value).toEqual("5");
+      expect(find<HTMLSelectElement>("#feed-asr").value).toEqual("false");
+
+      await enter("#feed-asr", "null");
+      expect(params()).toEqual([null, "fajr:5,dhuhr:5,asr,maghrib:5,isha:5"]);
+    });
+
+    it("should leave at least one of them", async () => {
+      const canLeaveOut = (id: string) => !find<HTMLOptionElement>(`#feed-${id} option[value=false]`).disabled;
+
+      for (const id of ["fajr", "dhuhr", "asr"]) {
+        await enter(`#feed-${id}`, "false");
+      }
+
+      expect(["fajr", "maghrib", "isha"].map(canLeaveOut)).toEqual([true, true, true]);
+      await enter("#feed-isha", "false");
+      expect(["fajr", "maghrib", "isha"].map(canLeaveOut)).toEqual([true, false, true]);
+    });
+
+    it("should be on show when some of them were picked earlier", async () => {
+      setPreferences({ prayers: { fajr: 30 } });
+      await settle();
+
+      const page = await mount(() => <Subscribe />);
+
+      expect(page.querySelector<HTMLDetailsElement>("#feed-prayers")?.open).toBe(true);
+    });
   });
 
   it("should be in the language of the page, unless another one is picked", async () => {

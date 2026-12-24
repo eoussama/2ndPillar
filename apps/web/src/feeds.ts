@@ -1,8 +1,16 @@
-import type { Language } from "@2ndpillar/core";
+import type { Language, TTimings } from "@2ndpillar/core";
 import type { TNullable } from "@eoussama/core";
+import { PRAYERS } from "@2ndpillar/core";
 import { getUrl } from "./url";
 
 
+
+/**
+ * @description
+ * When to be reminded of a prayer: a number of minutes before it, null for no reminders, and false
+ * for the calendar not to have the prayer at all.
+ */
+export type TChoice = TNullable<number> | false;
 
 /**
  * @description
@@ -30,10 +38,48 @@ export type TFeedOptions = {
 
   /**
    * @description
+   * The prayers that don't go by it.
+   */
+  prayers: Partial<Record<keyof TTimings, TChoice>>;
+
+  /**
+   * @description
    * Whether to include the sunrise.
    */
   sunrise: boolean;
 };
+
+/**
+ * @description
+ * Gets what was chosen for a prayer.
+ *
+ * @param options The options of the calendar.
+ * @param prayer The prayer.
+ * @returns When to be reminded of it, which is the same as the others unless it has its own.
+ */
+export function getChoice(options: Pick<TFeedOptions, "alarm" | "prayers">, prayer: keyof TTimings): TChoice {
+  const own = options.prayers[prayer];
+
+  return own === undefined ? options.alarm : own;
+}
+
+/**
+ * @description
+ * Sums up when to be reminded of each prayer.
+ *
+ * @param options The options of the calendar.
+ * @returns The parameters of the calendar, the shortest ones there are.
+ */
+function getReminders(options: TFeedOptions): { alarm: TNullable<number>; prayers: TNullable<string> } {
+  const kept = PRAYERS.map(id => ({ id, choice: getChoice(options, id) })).filter(({ choice }) => choice !== false);
+  const [first] = kept;
+
+  if (kept.every(({ choice }) => choice === first.choice)) {
+    return { alarm: first.choice as TNullable<number>, prayers: kept.length < PRAYERS.length ? kept.map(({ id }) => id).join(",") : null };
+  }
+
+  return { alarm: null, prayers: kept.map(({ id, choice }) => choice === null ? id : `${id}:${choice}`).join(",") };
+}
 
 /**
  * @description
@@ -44,9 +90,9 @@ export type TFeedOptions = {
  * @returns The address, without the options that are left to their default value.
  */
 export function getTimingsFeed(api: string, options: TFeedOptions): string {
-  const { city, lang, alarm, sunrise } = options;
+  const { city, lang, sunrise } = options;
 
-  return getUrl(api, "ical/timings.ics", { city, lang, alarm, sunrise: sunrise || null }).href;
+  return getUrl(api, "ical/timings.ics", { city, lang, ...getReminders(options), sunrise: sunrise || null }).href;
 }
 
 /**

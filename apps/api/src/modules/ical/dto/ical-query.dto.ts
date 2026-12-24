@@ -1,11 +1,17 @@
 import { Language } from "@2ndpillar/core";
 import { ApiPropertyOptional, IntersectionType } from "@nestjs/swagger";
 import { Transform } from "class-transformer";
-import { IsBoolean, IsEnum, IsInt, IsOptional, Max, Min } from "class-validator";
+import { IsBoolean, IsEnum, IsInt, IsOptional, Matches, Max, Min } from "class-validator";
 import { ToNumber } from "../../../core";
 import { CityQueryDto } from "../../timings/dto";
 
 
+
+/**
+ * @description
+ * Prayers, each of which may come with its own reminder: `fajr:30,maghrib`.
+ */
+const PRAYER_LIST = /^(?:fajr|dhuhr|asr|maghrib|isha)(?::(?:[0-5]?\d|60))?(?:,(?:fajr|dhuhr|asr|maghrib|isha)(?::(?:[0-5]?\d|60))?)*$/;
 
 export class EventsFeedQueryDto {
   @ApiPropertyOptional({
@@ -33,6 +39,15 @@ export class TimingsFeedQueryDto extends IntersectionType(CityQueryDto, EventsFe
   @Min(0)
   @Max(60)
   alarm?: number;
+
+  @ApiPropertyOptional({
+    description: "The prayers to include, all of them by default. A number of minutes after one replaces `alarm` for it: `fajr:30,maghrib` reminds of the Fajr half an hour before.",
+    pattern: PRAYER_LIST.source,
+    example: "fajr:30,maghrib",
+  })
+  @IsOptional()
+  @Matches(PRAYER_LIST, { message: "prayers must be a list of fajr, dhuhr, asr, maghrib or isha, each of which may come with its own reminder, such as fajr:30,maghrib" })
+  prayers?: string;
 
   @ApiPropertyOptional({ description: "Whether to include the sunrise.", default: false, example: false })
   @IsOptional()

@@ -14,7 +14,7 @@ beforeEach(async () => {
   // Once the browser has what it needs to load it.
   const { setPreferences } = await import("../preferences");
 
-  setPreferences({ lang: Language.English, city: 14, alarm: null, sunrise: false, theme: "auto" });
+  setPreferences({ lang: Language.English, city: 14, alarm: null, prayers: {}, sunrise: false, theme: "auto" });
   flush();
   localStorage.clear();
   browser.isStill = true;

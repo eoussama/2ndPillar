@@ -27,6 +27,7 @@ it.describe("accessibility", () => {
 
         it("should have nothing in the way", async ({ page }) => {
           await open(page);
+          await page.locator("#feed-prayers summary").click();
           await check(page);
 
           await page.setViewportSize({ width: 390, height: 844 });

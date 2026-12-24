@@ -850,6 +850,20 @@ h1 { font-size: 1.35rem; }
   cursor: pointer;
 }
 
+details { margin-top: 1.25rem; }
+summary { display: inline-flex; align-items: center; gap: .5rem; min-height: 1.75rem; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary .icon { --icon: var(--chevron); width: .8em; height: .8em; transition: rotate .3s var(--smooth); }
+details[open] summary .icon { rotate: 180deg; }
+details .options { padding-block: .75rem .25rem; }
+
+/* The browsers that cannot tell how tall it will be open it right away. */
+@supports (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content { height: 0; overflow: clip; transition: height .4s var(--smooth), content-visibility .4s allow-discrete; }
+  details[open]::details-content { height: auto; }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

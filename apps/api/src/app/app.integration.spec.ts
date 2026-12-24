@@ -304,7 +304,7 @@ describe("app", () => {
     });
 
     it("should reject options that are not valid", async () => {
-      for (const query of ["lang=de", "alarm=", "alarm=1&alarm=2", "alarm=61", "alarm=-1", "alarm=soon", "sunrise=maybe", "city=rabat"]) {
+      for (const query of ["lang=de", "alarm=", "alarm=1&alarm=2", "alarm=61", "alarm=-1", "alarm=soon", "sunrise=maybe", "city=rabat", "prayers=", "prayers=sunrise", "prayers=fajr:61", "prayers=fajr,", "prayers=fajr:", "prayers=fajr&prayers=asr"]) {
         expect((await json(`/api/v1/ical/timings.ics?${query}`)).status).toEqual(400);
       }
 
@@ -318,6 +318,11 @@ describe("app", () => {
       expect(events.length).toEqual(31 * 6);
       expect(events.filter(event => event.getFirstSubcomponent("valarm")).length).toEqual(31 * 5);
       expect((await request("/api/v1/ical/timings.ics?sunrise=false")).body).not.toContain("الشروق");
+
+      const some = await request("/api/v1/ical/timings.ics?prayers=fajr:30,maghrib");
+
+      expect(some.body.split("BEGIN:VEVENT").length - 1).toEqual(31 * 2);
+      expect(some.body.split("TRIGGER:-PT30M").length - 1).toEqual(31);
     });
   });
 

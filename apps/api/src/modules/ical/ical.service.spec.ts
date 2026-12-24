@@ -84,6 +84,26 @@ describe("icalService", () => {
       expect(sunrise.getFirstSubcomponent("valarm")).toBeNull();
     });
 
+    it("should only include the prayers that are asked for, each with its own reminder", async () => {
+      const read = async (options: { prayers: string; alarm?: number; sunrise?: boolean }) =>
+        parse(await service.getTimings({ lang: Language.English, ...options })).getAllSubcomponents("vevent").slice(0, 3).map((event) => {
+          const trigger = event.getFirstSubcomponent("valarm")?.getFirstPropertyValue("trigger");
+
+          return `${event.getFirstPropertyValue("summary")} ${trigger ? (trigger as ICAL.Duration).toSeconds() / 60 : "-"}`;
+        });
+
+      expect(await read({ prayers: "maghrib" })).toEqual(["Maghrib -", "Maghrib -", "Maghrib -"]);
+      expect(await read({ prayers: "maghrib,fajr:30" })).toEqual(["Fajr -30", "Maghrib -", "Fajr -30"]);
+      expect(await read({ prayers: "fajr:30,maghrib", alarm: 5 })).toEqual(["Fajr -30", "Maghrib -5", "Fajr -30"]);
+      expect(await read({ prayers: "asr:0", alarm: 5, sunrise: true })).toEqual(["Sunrise -", "Asr 0", "Sunrise -"]);
+    });
+
+    it("should be the same calendar whether the prayers are listed or not", async () => {
+      const [all, listed] = await Promise.all([undefined, "fajr,dhuhr,asr,maghrib,isha"].map(async prayers => service.getTimings({ lang: Language.English, alarm: 10, prayers })));
+
+      expect(listed).toEqual(all);
+    });
+
     it("should date the events from the day they take place, for them not to change", async () => {
       const [event] = parse(await service.getTimings({ lang: Language.English })).getAllSubcomponents("vevent");
 

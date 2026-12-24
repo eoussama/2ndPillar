@@ -1,7 +1,8 @@
-import type { TFeedOptions } from "./feeds";
+import type { TChoice, TFeedOptions } from "./feeds";
 import type { TPageLanguage } from "./i18n";
 import type { TLink } from "./link";
 import { HABOUS_DEFAULT_CITY } from "@2ndpillar/adhan";
+import { PRAYERS } from "@2ndpillar/core";
 import { createSignal } from "solid-js";
 import { isLanguage, pickLanguage } from "./i18n";
 import { readLink, writeLink } from "./link";
@@ -25,6 +26,21 @@ const KEY = "2ndpillar:preferences";
 
 /**
  * @description
+ * Reads what the visitor chose earlier for the prayers that are not like the others.
+ *
+ * @param stored What was stored.
+ * @returns What is valid of it, nothing when no prayer would be left.
+ */
+function readPrayers(stored: unknown): TPreferences["prayers"] {
+  const choices: Record<string, unknown> = { ...(stored as object) };
+  const isChoice = (choice: unknown): choice is TChoice => choice === null || choice === false || Number.isInteger(choice);
+  const prayers = Object.fromEntries(PRAYERS.filter(id => isChoice(choices[id])).map(id => [id, choices[id]]));
+
+  return PRAYERS.every(id => prayers[id] === false) ? {} : prayers as TPreferences["prayers"];
+}
+
+/**
+ * @description
  * Reads what the visitor chose earlier.
  *
  * @returns The preferences, with default values for what is missing or not valid.
@@ -43,6 +59,7 @@ function read(): TPreferences {
     lang: isLanguage(stored.lang) ? stored.lang : pickLanguage(navigator.languages),
     city: Number.isInteger(stored.city) ? stored.city as number : HABOUS_DEFAULT_CITY,
     alarm: Number.isInteger(stored.alarm) ? stored.alarm as number : null,
+    prayers: readPrayers(stored.prayers),
     sunrise: stored.sunrise === true,
     theme: THEMES.find(theme => theme === stored.theme) ?? "auto",
   };
