@@ -1164,7 +1164,7 @@ dialog[open], dialog[open]::backdrop { opacity: 1; translate: 0; }
   70%, to { opacity: 0; scale: 2.2; }
 }
 
-/* Each part shows up as it is scrolled to. */
+/* Each part shows up as it is scrolled to, unless the visitor asked for less motion. */
 .part > h2,
 .part > .content > *,
 footer > * { transition: opacity .8s var(--smooth), translate .9s var(--smooth); }
@@ -1173,7 +1173,7 @@ footer > * { transition: opacity .8s var(--smooth), translate .9s var(--smooth);
 .part > .content > :nth-child(3) { transition-delay: .14s; }
 .part > .content > :nth-child(n + 4) { transition-delay: .21s; }
 
-@media screen {
+@media screen and (prefers-reduced-motion: no-preference) {
   .part:not([data-seen])::before { scale: 0 1; }
   .part:not([data-seen]) > h2 { opacity: 0; translate: calc(-1rem * var(--dir)) 0; }
   .part:not([data-seen]) > h2::before { rotate: -180deg; scale: 0; }
