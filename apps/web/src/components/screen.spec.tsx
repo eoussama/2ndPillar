@@ -110,6 +110,31 @@ describe("screen", () => {
     expect(preferences().city).toEqual(1);
   });
 
+  it("should wait for the times of its city when a month is published late", async () => {
+    visit("/?view=screen&city=58");
+    vi.resetModules();
+
+    const { Screen } = await import("./screen");
+    const { mount } = await import("../testing");
+    const publish = ["timings", "timings/next"].map(path => api.refuse(path, 404));
+    const root = await mount(() => <Screen />);
+
+    expect(read("[role=alert]", root)).toHaveLength(1);
+    expect(api.requests).toContain("timings/cities");
+    expect(location.search).toEqual("?view=screen&city=58");
+
+    // Nobody knows which cities there are.
+    const list = api.refuse("timings/cities");
+
+    await settle(60_000);
+    expect(location.search).toEqual("?view=screen&city=58");
+
+    [list, ...publish].forEach(restore => restore());
+    await settle(60_000);
+    expect(read(".screen h1", root)).toEqual(["Prayer times in Casablanca"]);
+    expect(location.search).toEqual("?view=screen&city=58");
+  });
+
   it("should only leave the times once nobody is there", async () => {
     await open(at(13, 0));
     expect(find(".screen").classList).not.toContain("idle");

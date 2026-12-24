@@ -1,9 +1,10 @@
 import type { Accessor } from "solid-js";
 import type { TTodayQuery } from "./today";
+import { tryCatch } from "@eoussama/core";
 import { createEffect, onSettled } from "solid-js";
-import { RequestError } from "../api";
+import { api, RequestError } from "../api";
 import { getDirection } from "../i18n";
-import { leaveLink, preferences } from "../preferences";
+import { leaveLink, linked, preferences } from "../preferences";
 import { lang, nameOf, t } from "../text";
 import { startClock } from "./clock";
 
@@ -24,6 +25,21 @@ export function getCityTitle(today: TTodayQuery): string | undefined {
 
 /**
  * @description
+ * Goes back to the city of the visitor when the one of a link does not exist. The API has nothing
+ * either about the cities there are when a month is published late, which is only worth waiting for.
+ *
+ * @returns A promise that resolves once it is known whether it does.
+ */
+async function leaveUnknownCity(): Promise<void> {
+  const [, cities] = await tryCatch(api.cities());
+
+  if (cities && !cities.some(({ id }) => id === linked().city)) {
+    leaveLink(["city"]);
+  }
+}
+
+/**
+ * @description
  * Takes care of what every view of the website has: its clock, its title, its language and its
  * theme, and what its address asks for that does not exist.
  *
@@ -39,10 +55,9 @@ export function createPage(today: TTodayQuery, title: Accessor<string | undefine
     document.title = page.title ?? document.title;
   });
 
-  // The city of a link may not exist: the one of the visitor does.
   createEffect(() => today.error(), (error) => {
     if (error instanceof RequestError && error.status === 404) {
-      leaveLink(["city"]);
+      void leaveUnknownCity();
     }
   });
 
