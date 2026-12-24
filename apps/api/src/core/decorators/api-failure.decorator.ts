@@ -25,7 +25,7 @@ const descriptions: Partial<Record<HttpStatus, string>> = {
  * @returns The decorator.
  */
 export function ApiFailure(...statuses: HttpStatus[]) {
-  const all = [...new Set([...statuses, HttpStatus.TOO_MANY_REQUESTS])].sort((a, b) => a - b);
+  const all = [...new Set([...statuses, HttpStatus.TOO_MANY_REQUESTS])];
 
   return applyDecorators(
     ...all.map(status => ApiResponse({

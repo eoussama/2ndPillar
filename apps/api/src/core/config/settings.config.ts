@@ -1,5 +1,5 @@
-import type { TNullable } from "@eoussama/core";
 import process from "node:process";
+import { HABOUS_URL } from "@2ndpillar/adhan";
 
 
 
@@ -38,13 +38,13 @@ export function readNumber(name: string, fallback: number): number {
  * Trusting them all would let anyone make up an address to get around
  * the rate limits, `true` is therefore read as a single proxy.
  *
- * @returns A number of proxies or a list of addresses, null when none is trusted.
+ * @returns A number of proxies or a list of addresses, false when none is trusted.
  */
-export function readTrustedProxies(): TNullable<number | string> {
+export function readTrustedProxies(): false | number | string {
   const value = readString("API_TRUST_PROXY", "false");
 
-  if (value === "false" || value === "0") {
-    return null;
+  if (value === "false") {
+    return false;
   }
 
   if (value === "true") {
@@ -79,7 +79,7 @@ export const settings = {
   get redisUrl() { return readString("REDIS_URL", "redis://localhost:6379"); },
   get historyPath() { return readString("HISTORY_PATH", "data/history.db"); },
 
-  get habousUrl() { return readString("HABOUS_URL", ""); },
+  get habousUrl() { return readString("HABOUS_URL", HABOUS_URL); },
   get habousTimeout() { return readNumber("HABOUS_TIMEOUT", 10_000); },
   get habousCacheTtl() { return readNumber("HABOUS_CACHE_TTL", 3_600_000); },
 };

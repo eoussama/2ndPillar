@@ -2,7 +2,7 @@ import type { THabousMonth } from "@2ndpillar/adhan";
 import type { TDateParts, THijriAnchor } from "@2ndpillar/core";
 import type { TNullable } from "@eoussama/core";
 import { setTimeout as wait } from "node:timers/promises";
-import { CITIES, getHorairesPath, HABOUS_HIJRI_PATH, HABOUS_REACH, HABOUS_URL, parseHijri, parseHoraires } from "@2ndpillar/adhan";
+import { CITIES, getHorairesPath, HABOUS_HIJRI_PATH, HABOUS_REACH, parseHijri, parseHoraires } from "@2ndpillar/adhan";
 import { addMonths, fromEpochDay, getToday, HijriCalendar, MS_PER_DAY, toMonthIndex } from "@2ndpillar/core";
 import { retry, toError, tryCatch } from "@eoussama/core";
 import { BadGatewayException, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from "@nestjs/common";
@@ -471,7 +471,7 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
     const known = entry?.value ?? stored?.value ?? file.recall();
 
     // Already outdated, it is only there for whoever does not wait for the website.
-    if (known !== null && !entry?.value) {
+    if (known !== null) {
       this.keep(path, known, 0);
     }
 
@@ -604,15 +604,12 @@ export class HabousService implements OnApplicationBootstrap, OnModuleDestroy {
    * @returns The content of the file, null when it is not published.
    */
   private async fetch(path: string): Promise<TNullable<string>> {
-    const base = (settings.habousUrl || HABOUS_URL).replace(/\/+$/, "");
+    const base = settings.habousUrl.replace(/\/+$/, "");
 
     return retry(async () => {
       const response = await fetch(`${base}/${path}`, {
         signal: AbortSignal.timeout(settings.habousTimeout),
-        headers: {
-          "Accept": "*/*",
-          "User-Agent": "2ndPillar (+https://github.com/eoussama/2ndPillar)",
-        },
+        headers: { "User-Agent": "2ndPillar (+https://github.com/eoussama/2ndPillar)" },
       });
 
       if (response.status === 404) {

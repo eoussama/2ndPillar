@@ -62,15 +62,14 @@ export class ExceptionsFilter implements ExceptionFilter {
     }
 
     const status = exception.getStatus();
-    const response = exception.getResponse();
-    const message = typeof response === "string" ? response : (response as { message?: unknown }).message;
+    const { message } = exception.getResponse() as { message?: unknown };
 
     // The validation pipe reports every validation error at once.
     if (Array.isArray(message)) {
       return this.build(status, "Validation failed", message.map(String));
     }
 
-    return this.build(status, typeof message === "string" ? message : exception.message);
+    return this.build(status, exception.message);
   }
 
   /**

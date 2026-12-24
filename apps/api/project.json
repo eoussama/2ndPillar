@@ -4,6 +4,9 @@
   "sourceRoot": "apps/api/src",
   "projectType": "application",
   "tags": [],
+  "namedInputs": {
+    "default": ["{projectRoot}/**/*", "sharedGlobals", "{workspaceRoot}/.env.example"]
+  },
   "targets": {
     "serve": {
       "executor": "@nx/js:node",

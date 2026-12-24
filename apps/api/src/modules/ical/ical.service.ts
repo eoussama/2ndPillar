@@ -163,7 +163,7 @@ export class IcalService {
     return ical({
       name,
       description: SOURCE[lang],
-      prodId: { company: "2ndPillar", product: "2ndPillar", language: lang.toUpperCase() },
+      prodId: { company: "2ndPillar", product: "2ndPillar", language: lang },
       method: ICalCalendarMethod.PUBLISH,
       ttl: FEED_TTL,
     });

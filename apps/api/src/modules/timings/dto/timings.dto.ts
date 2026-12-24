@@ -7,8 +7,6 @@ import { CoordinatesDto, MonthDto, TarikhDto, TranslationDto } from "../../../co
 
 
 
-const month = { number: 12, name: { ar: "دجنبر", en: "December", es: "Diciembre", fr: "Décembre" } };
-
 @ApiSchema({ name: "City" })
 export class CityDto implements TCity {
   @ApiProperty({ description: "Identifier of the city.", example: 14 })
@@ -115,7 +113,11 @@ export class TimingMonthDto implements TTimingMonth {
   @ApiProperty({ description: "Gregorian year.", example: 2026 })
   year: number;
 
-  @ApiProperty({ description: "Gregorian month.", type: MonthDto, example: month })
+  @ApiProperty({
+    description: "Gregorian month.",
+    type: MonthDto,
+    example: { number: 12, name: { ar: "دجنبر", en: "December", es: "Diciembre", fr: "Décembre" } },
+  })
   month: MonthDto;
 }
 

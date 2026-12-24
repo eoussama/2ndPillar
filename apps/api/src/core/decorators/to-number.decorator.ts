@@ -17,5 +17,5 @@ export function ToNumber() {
     }
 
     return typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
-  }, { toClassOnly: true });
+  });
 }

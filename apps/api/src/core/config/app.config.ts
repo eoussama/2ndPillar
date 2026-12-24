@@ -20,11 +20,7 @@ export const HEALTH_PATH = "healthz";
  * @param app The application.
  */
 export function setupApp(app: NestExpressApplication): void {
-  const proxies = settings.trustedProxies;
-
-  if (proxies !== null) {
-    app.set("trust proxy", proxies);
-  }
+  app.set("trust proxy", settings.trustedProxies);
 
   app.use(helmet({
     // The API only serves data, the documentation page sets its own policy.
