@@ -4,11 +4,11 @@
 
 import type { Page } from "@playwright/test";
 import { Buffer } from "node:buffer";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
-import { CARD } from "./plugins/pages.mts";
+import { CARD, LANGUAGES } from "./plugins/pages.mts";
 import { STRINGS } from "./src/i18n/strings.ts";
 
 
@@ -82,7 +82,7 @@ async function drawIcons(page: Page): Promise<void> {
  * @returns A promise that resolves once they are saved.
  */
 async function drawCards(page: Page): Promise<void> {
-  for (const lang of ["ar", "en", "es", "fr"] as const) {
+  for (const lang of LANGUAGES) {
     const [title, name] = STRINGS[lang].pageTitle.split(" · ");
 
     await page.setContent(`<!doctype html>
@@ -131,8 +131,6 @@ async function drawCards(page: Page): Promise<void> {
 async function draw(): Promise<void> {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: CARD.width, height: CARD.height } });
-
-  mkdirSync(join(folder, "cards"), { recursive: true });
 
   try {
     await drawIcons(page);

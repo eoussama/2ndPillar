@@ -20,12 +20,19 @@ describe("the policy", () => {
     expect(read(transform(policy("https://api.example.com/v2", true)))).toEqual(expect.arrayContaining(["default-src 'none'", "script-src 'self'", "connect-src https://api.example.com"]));
   });
 
+  it("should reach the API while the rest is loading", () => {
+    expect(transform(policy("https://api.example.com/v2", true))).toContain(`<link rel="preconnect" href="https://api.example.com" crossorigin />`);
+  });
+
   it.each(["", "/"])("should allow the website alone when the API is %j", (api) => {
-    expect(read(transform(policy(api, true)))).toContain("connect-src 'self'");
+    const html = transform(policy(api, true));
+
+    expect(read(html)).toContain("connect-src 'self'");
+    expect(html).not.toContain("preconnect");
   });
 
   it("should not get in the way of the development server", () => {
-    expect(transform(policy("", false))).not.toContain("policy");
+    expect(transform(policy("https://api.example.com", false))).not.toMatch(/policy|preconnect/i);
   });
 });
 
@@ -44,7 +51,7 @@ describe("the build", () => {
   const list = (page: Document, selector: string, attribute: string) => [...page.querySelectorAll(selector)].map(element => element.getAttribute(attribute));
 
   // The pages are written once, there are hundreds of them.
-  const home = transform(pages("", SITE)).replace("./src/main.tsx", "./assets/index-1.js");
+  const home = transform(pages("", SITE), transform(policy("https://api.example.com", true))).replace("./src/main.tsx", "./assets/index-1.js");
   const written = writePages(home, `${SITE}/`, "assets/logo-1.webp");
   const open = (path: string) => parse(written.get(path)!);
 
@@ -88,6 +95,7 @@ describe("the build", () => {
     expect(list(page, "[property='og:title']", "content")).toEqual([page.title]);
     expect(list(page, "[property='og:url'], [rel=canonical]", "content")[1]).toEqual(`${SITE}/fr/tanger/`);
     expect(list(page, "script", "src")).toEqual(["../../theme.js", "../../assets/index-1.js"]);
+    expect(list(page, "[rel=preconnect]", "href")).toEqual(["https://api.example.com"]);
     expect(page.querySelector("#app")?.textContent).not.toContain("API");
 
     expect(Object.fromEntries([...page.querySelectorAll("link[rel=alternate]")].map(link => [link.getAttribute("hreflang"), link.getAttribute("href")]))).toEqual({
@@ -107,6 +115,7 @@ describe("the build", () => {
     const links = list(page, ".cities a", "href");
 
     expect(list(page, "script", "src")).toEqual(["../theme.js"]);
+    expect(list(page, "[rel=preconnect]", "href")).toEqual([]);
     expect(list(page, "nav a", "href")).toEqual(["../ar/", "../en/", "../fr/"]);
     expect(list(page, ".brand, .brand img", "src")).toEqual([null, "../assets/logo-1.webp"]);
     expect(links).toHaveLength(190);

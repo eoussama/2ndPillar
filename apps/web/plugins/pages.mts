@@ -45,7 +45,7 @@ const TEXTS = {
 
 type TPageLang = keyof typeof TEXTS;
 
-const LANGUAGES = Object.keys(TEXTS) as TPageLang[];
+export const LANGUAGES = Object.keys(TEXTS) as TPageLang[];
 
 /**
  * @description
@@ -96,7 +96,7 @@ const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "
  * @param site The address of the website.
  * @returns The tags.
  */
-export function describePage(about: TAbout, site: string): string {
+function describePage(about: TAbout, site: string): string {
   const { title, description, lang, path, versions = {} } = about;
   const url = `${site}${path}`;
 
@@ -183,8 +183,8 @@ export function writePages(home: string, site: string, logo: string): Map<string
         </ul>
       </main>`);
 
-    // It is only made of links: there is nothing to run.
-    pages.set(`${lang}/`, pages.get(`${lang}/`)!.replaceAll(/\n *<(?:script type="module"|link rel="modulepreload")[^>]*>(?:<\/script>)?/g, ""));
+    // It is only made of links: there is nothing to run, nor to ask the API for.
+    pages.set(`${lang}/`, pages.get(`${lang}/`)!.replaceAll(/\n *<(?:script type="module"|link rel="(?:modulepreload|preconnect)")[^>]*>(?:<\/script>)?/g, ""));
   }
 
   return pages;
