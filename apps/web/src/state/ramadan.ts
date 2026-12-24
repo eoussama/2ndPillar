@@ -5,6 +5,7 @@ import type { TToday } from "./deadlines";
 import type { TQuery } from "./query";
 import type { TTodayQuery } from "./today";
 import { fromEpochDay, fromMonthIndex, parseTimezone, SECONDS_PER_DAY, toMonthIndex, toTimestamp } from "@2ndpillar/core";
+import { tryCatch } from "@eoussama/core";
 import { api } from "../api";
 import { createQuery } from "./query";
 
@@ -71,7 +72,8 @@ export type TFast = {
 /**
  * @description
  * Loads the days of Ramadan whose times are published. The ministry publishes them a month
- * at a time, while Ramadan is over two of them.
+ * at a time, while Ramadan is over two of them. There are none for a city that has nothing on the
+ * device, without a connection: when Ramadan starts is worth telling anyway.
  *
  * @param city The city.
  * @param start The first day, as a number of days since 1970-01-01.
@@ -80,7 +82,8 @@ export type TFast = {
  */
 async function fetchDays(city: number, start: number, end: number): Promise<TDayTimings[]> {
   const [first, last] = [start, end - 1].map(fromEpochDay).map(({ year, month }) => toMonthIndex(year, month));
-  const months = (await api.months(city)).map(({ year, month }) => toMonthIndex(year, month.number)).filter(index => index >= first && index <= last);
+  const [, published] = await tryCatch(api.months(city));
+  const months = (published ?? []).map(({ year, month }) => toMonthIndex(year, month.number)).filter(index => index >= first && index <= last);
   const tables = await Promise.all(months.map(async index => api.month(city, fromMonthIndex(index))));
 
   return tables

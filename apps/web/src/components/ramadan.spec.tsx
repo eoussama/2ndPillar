@@ -35,6 +35,14 @@ describe("ramadan", () => {
     expect(api.requests.filter(request => request.startsWith("timings/month?"))).toEqual([]);
   });
 
+  it("should tell when it starts even when the months cannot be listed", async () => {
+    api.refuse("timings/months");
+    await open(at(10));
+
+    expect(read(".summary")).toEqual(["Ramadan 1448 begins on Monday 8 February 2027, in 47 days."]);
+    expect(read(".note")).toHaveLength(1);
+  });
+
   it("should only be there around it", async () => {
     await open(at(10, 0, FIRST - 61));
     expect(read("#ramadan")).toEqual([]);
