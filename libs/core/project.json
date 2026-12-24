@@ -4,5 +4,7 @@
   "sourceRoot": "libs/core/src",
   "projectType": "library",
   "tags": ["type:lib"],
-  "targets": {}
+  "targets": {
+    "mutation": {}
+  }
 }

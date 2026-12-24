@@ -9,12 +9,20 @@
       "!{projectRoot}/src/testing/**/*",
       "!{projectRoot}/tsconfig.spec.json",
       "!{projectRoot}/jest.config.[jt]s",
-      "!{projectRoot}/vitest.config.mts"
+      "!{projectRoot}/vitest.config.mts",
+      "!{projectRoot}/stryker.config.mjs"
     ],
     "sharedGlobals": [
-      "{workspaceRoot}/.github/workflows/ci.yml",
       "{workspaceRoot}/tsconfig.base.json"
     ]
+  },
+  "targetDefaults": {
+    "mutation": {
+      "command": "stryker run {projectRoot}/stryker.config.mjs",
+      "cache": true,
+      "inputs": ["default", "^production", "{workspaceRoot}/stryker.{preset,runner}.mjs", "{workspaceRoot}/jest.preset.js", { "externalDependencies": ["@stryker-mutator/core"] }],
+      "outputs": ["{workspaceRoot}/coverage/mutation/{projectRoot}"]
+    }
   },
   "plugins": [
     {

@@ -25,6 +25,7 @@
       "inputs": ["default", "^production", { "externalDependencies": ["vitest", "jsdom"] }],
       "outputs": ["{workspaceRoot}/coverage/apps/web"]
     },
+    "mutation": {},
     "container-build": {
       "command": "podman build -f infra/Containerfile --target website -t eoussama/2ndpillar-website:dev .",
       "dependsOn": [{ "projects": ["api"], "target": "container-build" }]

@@ -24,6 +24,7 @@
         }
       }
     },
+    "mutation": {},
     "container-build": {
       "command": "podman build -f infra/Containerfile -t eoussama/2ndpillar:dev ."
     }
